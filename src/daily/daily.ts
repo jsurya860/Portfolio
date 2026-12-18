@@ -1,0 +1,127 @@
+import { STARTER_QUESTIONS, type DailyQuestion } from './questions';
+
+/** Day #1 of QA Daily. Day numbers count up from here in the visitor's local time. */
+const LAUNCH = { y: 2026, m: 12, d: 18 };
+export const LAUNCH_KEY = '2026-12-18';
+const STORE_KEY = 'qa-daily-v1';
+
+export interface AnswerRecord {
+  id: string;
+  choice: number;
+  correct: boolean;
+}
+
+interface Store {
+  answers: Record<string, AnswerRecord>; // keyed by date "YYYY-MM-DD"
+}
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+export function dateKey(date: Date): string {
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+function dayIndexOf(date: Date): number {
+  const utc = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+  const launch = Date.UTC(LAUNCH.y, LAUNCH.m - 1, LAUNCH.d);
+  return Math.round((utc - launch) / 86_400_000);
+}
+
+/** "QA Daily #N" — 1 on launch day. Before launch it is still at least 1. */
+export function dayNumber(date: Date): number {
+  return Math.max(1, dayIndexOf(date) + 1);
+}
+
+/**
+ * Same question for everyone on a given day, walking the bank in order so no
+ * question repeats until the whole bank has been used.
+ */
+export function questionFor(date: Date, bank: DailyQuestion[]): DailyQuestion {
+  const n = bank.length;
+  const i = ((dayIndexOf(date) % n) + n) % n;
+  return bank[i];
+}
+
+export function addDays(date: Date, days: number): Date {
+  const d = new Date(date);
+  d.setDate(d.getDate() + days);
+  return d;
+}
+
+function read(): Store {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Store;
+      if (parsed && typeof parsed.answers === 'object') return parsed;
+    }
+  } catch {
+    /* corrupt or blocked storage: start fresh */
+  }
+  return { answers: {} };
+}
+
+export function loadAnswers(): Record<string, AnswerRecord> {
+  return read().answers;
+}
+
+export function saveAnswer(key: string, record: AnswerRecord): Record<string, AnswerRecord> {
+  const store = read();
+  if (!store.answers[key]) store.answers[key] = record; // first answer counts
+  try {
+    localStorage.setItem(STORE_KEY, JSON.stringify(store));
+  } catch {
+    /* storage full or blocked: keep it in memory only */
+  }
+  return store.answers;
+}
+
+export interface Stats {
+  streak: number;
+  best: number;
+  answered: number;
+  correct: number;
+}
+
+/** Streak = consecutive days answered, ending today (or yesterday if today is still open). */
+export function computeStats(answers: Record<string, AnswerRecord>, today: Date): Stats {
+  const keys = Object.keys(answers).sort();
+  const correct = keys.filter((k) => answers[k].correct).length;
+
+  let streak = 0;
+  let cursor = answers[dateKey(today)] ? today : addDays(today, -1);
+  while (answers[dateKey(cursor)]) {
+    streak++;
+    cursor = addDays(cursor, -1);
+  }
+
+  let best = 0;
+  let run = 0;
+  let prev: string | null = null;
+  for (const k of keys) {
+    if (prev && dateKey(addDays(new Date(`${prev}T12:00:00`), 1)) === k) run++;
+    else run = 1;
+    best = Math.max(best, run);
+    prev = k;
+  }
+
+  return { streak, best: Math.max(best, streak), answered: keys.length, correct };
+}
+
+export function shareText(n: number, correct: boolean, streak: number): string {
+  const lines = [
+    `QA Daily #${n} ${correct ? '✅' : '❌'}`,
+    streak > 1 ? `🔥 ${streak}-day streak` : null,
+    'One ISTQB-style testing question a day:',
+    'https://joshisurya.com.np/daily',
+  ];
+  return lines.filter(Boolean).join('\n');
+}
+
+export function msUntilTomorrow(now: Date): number {
+  const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  return next.getTime() - now.getTime();
+}
+
+export { STARTER_QUESTIONS };
+export type { DailyQuestion };

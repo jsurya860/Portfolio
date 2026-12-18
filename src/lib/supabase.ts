@@ -461,3 +461,42 @@ export const resetTechStackData = () => clearTableRows('portfolio_tech_stack');
 export const resetSocialLinksData = () => clearTableRows('portfolio_social_links');
 export const resetSettingsData = () => clearTableRows('portfolio_settings');
 
+
+// ── QA Question of the Day ─────────────────────────────────────────
+// Rows override starter questions with the same id; new ids extend the bank.
+
+export interface QaQuestionRow {
+  id: string;
+  question: string;
+  options: string[];
+  answer_index: number;
+  explanation: string;
+  topic: string;
+  k_level: 'K1' | 'K2' | 'K3';
+  active: boolean;
+  created_at?: string;
+}
+
+export async function fetchQaQuestions(): Promise<QaQuestionRow[] | null> {
+  const { data, error } = await supabase
+    .from('qa_questions')
+    .select('*')
+    .order('created_at', { ascending: true })
+    .order('id', { ascending: true });
+  if (error) {
+    // Table not created yet or offline: callers fall back to the starter bank.
+    return null;
+  }
+  return data || [];
+}
+
+export async function upsertQaQuestions(rows: Omit<QaQuestionRow, 'created_at'>[]): Promise<boolean> {
+  const { error } = await supabase.from('qa_questions').upsert(rows, { onConflict: 'id' });
+  if (error) {
+    console.error('Error saving qa_questions:', error);
+    return false;
+  }
+  return true;
+}
+
+export const deleteQaQuestion = (id: string) => deleteItem('qa_questions', id);

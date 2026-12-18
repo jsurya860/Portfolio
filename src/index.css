@@ -559,3 +559,43 @@ html.lenis {
     scroll-behavior: auto !important;
   }
 }
+/* ── Cookie notice (all public pages) ─────────────────────────── */
+.consent {
+  position: fixed;
+  z-index: 80;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  max-width: 460px;
+  margin-left: auto;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: rgba(17, 17, 20, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #e4e4e7;
+  font: 14px/1.5 'Inter Variable', system-ui, sans-serif;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+}
+.consent__actions {
+  margin-top: 12px;
+  display: flex;
+  gap: 8px;
+}
+.consent__btn {
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #e4e4e7;
+  font-size: 13.5px;
+  font-weight: 550;
+}
+.consent__btn--yes {
+  background: #4ade80;
+  border-color: #4ade80;
+  color: #04120a;
+}
+.page-loading {
+  min-height: 100vh;
+  background: #050506;
+}

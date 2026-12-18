@@ -1,0 +1,232 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Check, Copy, Linkedin, Share2 } from 'lucide-react';
+import PageShell from './PageShell';
+import { pageMeta } from '../lib/seo';
+import { track } from '../lib/analytics';
+import { useQuestionBank } from '../daily/useQuestionBank';
+import {
+  addDays,
+  computeStats,
+  dateKey,
+  dayNumber,
+  LAUNCH_KEY,
+  loadAnswers,
+  msUntilTomorrow,
+  questionFor,
+  saveAnswer,
+  shareText,
+  type AnswerRecord,
+  type DailyQuestion,
+} from '../daily/daily';
+
+const KEYS = ['A', 'B', 'C', 'D', 'E', 'F'];
+
+function QuestionCard({ q, picked, onPick, label }: {
+  q: DailyQuestion;
+  picked: number | null;
+  onPick: (i: number) => void;
+  label: string;
+}) {
+  const answered = picked !== null;
+  return (
+    <div>
+      <div className="quiz-meta">
+        <span className="tag tag--accent">{label}</span>
+        <span className="tag">{q.topic}</span>
+        <span className="tag">{q.k_level}</span>
+      </div>
+      <h2 className="quiz-q">{q.question}</h2>
+      <div className="quiz-options" role="group" aria-label="Answer options">
+        {q.options.map((opt, i) => {
+          const state = !answered ? '' : i === q.answer ? 'is-correct' : i === picked ? 'is-wrong' : '';
+          return (
+            <button key={i} type="button" className={`quiz-opt ${state}`} disabled={answered} onClick={() => onPick(i)}>
+              <span className="quiz-opt__key">{KEYS[i]}</span>
+              <span>{opt}</span>
+            </button>
+          );
+        })}
+      </div>
+      {answered && (
+        <div className="quiz-explain" aria-live="polite">
+          <p className="mb-2" style={{ color: picked === q.answer ? '#4ade80' : '#ff8a8b', fontWeight: 600 }}>
+            {picked === q.answer ? 'Correct.' : `Not quite. The answer is ${KEYS[q.answer]}.`}
+          </p>
+          {q.explanation}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Countdown() {
+  const [ms, setMs] = useState(() => msUntilTomorrow(new Date()));
+  useEffect(() => {
+    const t = window.setInterval(() => setMs(msUntilTomorrow(new Date())), 1000);
+    return () => window.clearInterval(t);
+  }, []);
+  const s = Math.floor(ms / 1000);
+  const hh = String(Math.floor(s / 3600)).padStart(2, '0');
+  const mm = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+  const ss = String(s % 60).padStart(2, '0');
+  return <span className="mono">{hh}:{mm}:{ss}</span>;
+}
+
+export default function Daily() {
+  const meta = pageMeta('/daily');
+  const { bank, ready } = useQuestionBank();
+  const [today] = useState(() => new Date());
+  const todayKey = dateKey(today);
+  const [answers, setAnswers] = useState<Record<string, AnswerRecord>>(() => loadAnswers());
+  const [copied, setCopied] = useState(false);
+  const [practice, setPractice] = useState<{ key: string; picked: number | null } | null>(null);
+
+  const q = useMemo(() => questionFor(today, bank), [today, bank]);
+  const n = dayNumber(today);
+  const mine = answers[todayKey];
+  // A stored answer only counts if it was for the question shown today.
+  const picked = mine && mine.id === q.id ? mine.choice : null;
+  const stats = computeStats(answers, today);
+
+  const pick = (i: number) => {
+    const correct = i === q.answer;
+    setAnswers({ ...saveAnswer(todayKey, { id: q.id, choice: i, correct }) });
+    track('quiz_answer', { question_id: q.id, correct, day: n });
+  };
+
+  const text = mine ? shareText(n, mine.correct, stats.streak) : '';
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+      track('share', { channel: 'copy', from: 'daily' });
+    } catch {
+      /* clipboard blocked: the text is still visible to copy by hand */
+    }
+  };
+
+  const nativeShare = async () => {
+    try {
+      await navigator.share({ title: `QA Daily #${n}`, text });
+      track('share', { channel: 'native', from: 'daily' });
+    } catch {
+      /* cancelled */
+    }
+  };
+
+  const last14 = Array.from({ length: 14 }, (_, i) => addDays(today, i - 13));
+  const archive = Array.from({ length: 10 }, (_, i) => addDays(today, -(i + 1)))
+    .filter((d) => dateKey(d) >= LAUNCH_KEY);
+  const practiceDate = practice ? new Date(`${practice.key}T12:00:00`) : null;
+  const practiceQ = practiceDate ? questionFor(practiceDate, bank) : null;
+
+  return (
+    <PageShell
+      meta={meta}
+      eyebrow={`QA Daily #${n}`}
+      intro={<p>One ISTQB Foundation-style testing question a day. Same question for everyone, new one at midnight. Keep your streak going.</p>}
+    >
+      <div className="card">
+        {!ready ? (
+          <p className="muted">Loading today’s question…</p>
+        ) : (
+          <QuestionCard q={q} picked={picked} onPick={pick} label={`Day ${n}`} />
+        )}
+
+        {mine && picked !== null && (
+          <div className="stack" style={{ marginTop: 28 }}>
+            <p className="label">Share your result</p>
+            <pre className="output">{text}</pre>
+            <div className="toolbar">
+              <button type="button" className="btn btn--primary btn--sm" onClick={copy}>
+                {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                {copied ? 'Copied' : 'Copy result'}
+              </button>
+              <a
+                className="btn btn--ghost btn--sm"
+                href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent('https://joshisurya.com.np/daily')}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => track('share', { channel: 'linkedin', from: 'daily' })}
+              >
+                <Linkedin className="w-4 h-4" /> Share on LinkedIn
+              </a>
+              {typeof navigator !== 'undefined' && 'share' in navigator && (
+                <button type="button" className="btn btn--ghost btn--sm" onClick={nativeShare}>
+                  <Share2 className="w-4 h-4" /> Share
+                </button>
+              )}
+            </div>
+            <p className="muted small">Next question in <Countdown />. Bookmark this page and come back tomorrow.</p>
+          </div>
+        )}
+      </div>
+
+      <div className="card">
+        <p className="label mb-4">Your stats (saved in this browser)</p>
+        <div className="quiz-stats">
+          <div className="quiz-stat"><div className="quiz-stat__v">🔥 {stats.streak}</div><div className="quiz-stat__l">Day streak</div></div>
+          <div className="quiz-stat"><div className="quiz-stat__v">{stats.best}</div><div className="quiz-stat__l">Best streak</div></div>
+          <div className="quiz-stat"><div className="quiz-stat__v">{stats.answered}</div><div className="quiz-stat__l">Answered</div></div>
+          <div className="quiz-stat">
+            <div className="quiz-stat__v">{stats.answered ? Math.round((stats.correct / stats.answered) * 100) : 0}%</div>
+            <div className="quiz-stat__l">Correct</div>
+          </div>
+        </div>
+        <div className="streak-dots" style={{ marginTop: 18 }} aria-label="Last 14 days">
+          {last14.map((d) => {
+            const a = answers[dateKey(d)];
+            return (
+              <span
+                key={dateKey(d)}
+                className={`streak-dot ${a ? (a.correct ? 'is-right' : 'is-wrong') : ''}`}
+                title={`${dateKey(d)}: ${a ? (a.correct ? 'correct' : 'wrong') : 'not answered'}`}
+              />
+            );
+          })}
+        </div>
+      </div>
+
+      {archive.length > 0 && (
+        <div className="card">
+          <p className="label mb-4">Missed a day? Practise past questions</p>
+          <p className="muted small mb-4">Practice answers don’t change your streak.</p>
+          {practice && practiceQ ? (
+            <div className="stack">
+              <QuestionCard
+                q={practiceQ}
+                picked={practice.picked}
+                onPick={(i) => setPractice({ ...practice, picked: i })}
+                label={`Day ${dayNumber(practiceDate!)}`}
+              />
+              <button type="button" className="btn btn--ghost btn--sm" onClick={() => setPractice(null)}>Back to the list</button>
+            </div>
+          ) : (
+            <div className="archive-list">
+              {archive.map((d) => {
+                const aq = questionFor(d, bank);
+                return (
+                  <button key={dateKey(d)} type="button" className="archive-item" onClick={() => setPractice({ key: dateKey(d), picked: null })}>
+                    <span className="mono small" style={{ color: 'var(--fg-3)' }}>#{dayNumber(d)}</span>
+                    <span>{aq.question.length > 90 ? `${aq.question.slice(0, 90)}…` : aq.question}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      <div className="card">
+        <p className="card-title">Want more practice?</p>
+        <p className="muted" style={{ marginTop: 8 }}>
+          Try the <Link className="accent" to="/tools/boundary-value-calculator">boundary value calculator</Link>, or hunt bugs in the{' '}
+          <Link className="accent" to="/playground">Bug Hunt playground</Link>.
+        </p>
+      </div>
+    </PageShell>
+  );
+}

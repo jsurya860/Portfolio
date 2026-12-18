@@ -1,5 +1,6 @@
 import { Linkedin, Github, Mail, Terminal, Loader, Twitter, Facebook, Instagram, Youtube, Globe } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { fetchSocialLinks, fetchPortfolioSettings, SocialLink, PortfolioSettings } from '../lib/supabase';
 
 const socialIconMap: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -130,6 +131,13 @@ export default function Footer() {
             <span className="text-xs text-[#9CA3AF] dark:text-[#4B5563]">
               © {currentYear} {settings.site_title.split(' - ')[0]}. All rights reserved.
             </span>
+            <nav aria-label="Free QA practice" className="flex items-center gap-3 text-xs text-[#9CA3AF] dark:text-[#4B5563]">
+              <Link to="/daily" className="hover:text-[#4CAF7A] dark:hover:text-[#22C55E] transition-colors">QA Daily</Link>
+              <span aria-hidden="true">·</span>
+              <Link to="/tools" className="hover:text-[#4CAF7A] dark:hover:text-[#22C55E] transition-colors">Free QA tools</Link>
+              <span aria-hidden="true">·</span>
+              <Link to="/playground" className="hover:text-[#4CAF7A] dark:hover:text-[#22C55E] transition-colors">Bug Hunt</Link>
+            </nav>
             <div className="flex items-center gap-1.5 text-xs text-[#9CA3AF] dark:text-[#4B5563]">
               <span className="relative flex h-1.5 w-1.5">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#4CAF7A] dark:bg-[#22C55E] opacity-60" />
