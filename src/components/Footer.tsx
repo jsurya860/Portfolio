@@ -1,4 +1,4 @@
-import { Linkedin, Github, Mail, Terminal, Loader, Twitter, Facebook, Instagram, Youtube, Globe } from 'lucide-react';
+import { Linkedin, Github, Mail, Terminal, Twitter, Facebook, Instagram, Youtube, Globe } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { fetchSocialLinks, fetchPortfolioSettings, SocialLink, PortfolioSettings } from '../lib/supabase';
@@ -50,7 +50,6 @@ export default function Footer() {
   const currentYear = new Date().getFullYear();
   const [socialLinks, setSocialLinks] = useState<SocialLink[]>(defaultSocialLinks);
   const [settings, setSettings] = useState<PortfolioSettings>(defaultSettings);
-  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const loadData = async () => {
@@ -58,24 +57,12 @@ export default function Footer() {
 
       if (links && links.length > 0) setSocialLinks(links);
       if (sett) setSettings(sett);
-
-      setLoading(false);
     };
 
     loadData();
   }, []);
 
-  if (loading) {
-    return (
-      <footer className="relative py-12 px-6 border-t border-[#E2E8F0]">
-        <div className="absolute inset-0 bg-primary" />
-        <div className="max-w-6xl mx-auto relative z-10 flex items-center justify-center">
-          <Loader className="w-6 h-6 text-gray-400 animate-spin" />
-        </div>
-      </footer>
-    );
-  }
-
+  // Defaults render at once; saved links and settings replace them when Supabase answers.
   return (
     <footer className="relative py-10 px-6 border-t border-card bg-primary overflow-hidden">
 
