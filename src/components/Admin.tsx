@@ -3,8 +3,9 @@ import { useTheme } from '../contexts/ThemeContext';
 import {
   LogOut, Save, AlertCircle, X, Settings, Sun, Moon,
   Layout, User, Briefcase, Award, GraduationCap, Bug,
-  Share2, Plus, Trash2, ChevronRight, Eye, ChevronLeft, Menu
+  Share2, Plus, Trash2, ChevronRight, Eye, ChevronLeft, Menu, HelpCircle
 } from 'lucide-react';
+import QuestionsAdmin from './QuestionsAdmin';
 import {
   supabase, HeroContent, AboutContent, QAProject, Achievement, Education, Skill, TechStack, SocialLink, PortfolioSettings,
   fetchHeroContent, fetchAboutContent, fetchProjects, fetchAchievements, fetchEducation, fetchSkills, fetchTechStack, fetchSocialLinks, fetchPortfolioSettings,
@@ -14,7 +15,7 @@ import {
   resetHeroData, resetAboutData, resetProjectsData, resetAchievementsData, resetEducationData, resetSkillsData, resetTechStackData, resetSocialLinksData, resetSettingsData
 } from '../lib/supabase';
 
-type Tab = 'hero' | 'about' | 'achievements' | 'projects' | 'education' | 'social' | 'settings';
+type Tab = 'hero' | 'about' | 'achievements' | 'projects' | 'education' | 'social' | 'settings' | 'questions';
 
 type ShowMessage = (type: 'success' | 'error', text: string) => void;
 
@@ -217,6 +218,7 @@ export default function Admin() {
           <SidebarItem id="education" label="Education" icon={GraduationCap} />
           <SidebarItem id="social" label="Social Links" icon={Share2} />
           <SidebarItem id="settings" label="Site Settings" icon={Settings} />
+          <SidebarItem id="questions" label="Daily Questions" icon={HelpCircle} />
         </nav>
 
         <div className="pt-6 border-t border-card">
@@ -284,6 +286,9 @@ export default function Admin() {
             </div>
           )}
 
+          {activeTab === 'questions' ? (
+            <QuestionsAdmin showMessage={showMessage} setSaving={setSaving} />
+          ) : (
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-6 md:gap-8 lg:gap-12 max-w-[1600px] mx-auto px-2 md:px-4">
             {/* Editor Side */}
             <div className="space-y-6 md:space-y-8">
@@ -310,6 +315,7 @@ export default function Admin() {
               </div>
             </div>
           </div>
+          )}
         </main>
       </div>
     </div>

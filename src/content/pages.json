@@ -1,0 +1,65 @@
+{
+  "site": {
+    "url": "https://joshisurya.com.np",
+    "name": "Surya Joshi",
+    "author": "Surya Joshi",
+    "jobTitle": "QA Engineer",
+    "ogImage": "/og.png"
+  },
+  "pages": [
+    {
+      "path": "/",
+      "title": "Surya Joshi — QA Engineer",
+      "description": "Surya Joshi is a QA engineer who finds the bug before your users do — manual, API and automated testing for software that holds up.",
+      "heading": "Surya Joshi — QA Engineer"
+    },
+    {
+      "path": "/daily",
+      "title": "QA Question of the Day — ISTQB practice | Surya Joshi",
+      "description": "One new ISTQB Foundation-style software testing question every day. Answer, learn why, keep your streak and share your result.",
+      "heading": "QA Question of the Day"
+    },
+    {
+      "path": "/tools",
+      "title": "Free QA Tools for Software Testers | Surya Joshi",
+      "description": "Free browser-based tools for testers: test case generator, bug report formatter, JSON response checker, boundary value calculator and test data generator.",
+      "heading": "Free QA tools"
+    },
+    {
+      "path": "/tools/test-case-generator",
+      "title": "Test Case Generator — free template, export to CSV & Markdown",
+      "description": "Write clear test cases fast. Fill in steps and expected results, then export to CSV for Excel or Jira, or copy as Markdown.",
+      "heading": "Test Case Generator"
+    },
+    {
+      "path": "/tools/bug-report-formatter",
+      "title": "Bug Report Formatter — clean Jira & Markdown bug reports",
+      "description": "Turn messy notes into a clear bug report with title, steps to reproduce, expected vs actual result, environment and severity.",
+      "heading": "Bug Report Formatter"
+    },
+    {
+      "path": "/tools/json-checker",
+      "title": "JSON & API Response Checker — format, validate schema, diff",
+      "description": "Pretty-print JSON, validate an API response against a JSON Schema, and diff two responses to spot what changed.",
+      "heading": "JSON & API Response Checker"
+    },
+    {
+      "path": "/tools/boundary-value-calculator",
+      "title": "Boundary Value & Equivalence Partition Calculator",
+      "description": "Enter a valid range and get the boundary values and equivalence partitions to test — the ISTQB black-box techniques, done for you.",
+      "heading": "Boundary Value & Equivalence Partition Calculator"
+    },
+    {
+      "path": "/tools/test-data-generator",
+      "title": "Test Data Generator — names, emails, phones & edge cases",
+      "description": "Generate realistic test data including Nepali phone numbers, plus edge-case strings: unicode, very long input, SQL-looking and script-looking text.",
+      "heading": "Test Data Generator"
+    },
+    {
+      "path": "/playground",
+      "title": "Bug Hunt — find the planted bugs | Surya Joshi",
+      "description": "A tiny shop with bugs planted on purpose. Explore it like a tester, report what you find, get a score and learn what each bug teaches.",
+      "heading": "Bug Hunt playground"
+    }
+  ]
+}

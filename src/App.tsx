@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from './lib/supabase';
 import Hero from './components/Hero';
 import FaviconAnimator from './components/FaviconAnimator';
@@ -17,61 +18,21 @@ import SystemIntro from './components/SystemIntro';
 import FloatingElements from './components/FloatingElements';
 import Experience from './components/Experience';
 import ThemeToggle from './components/ThemeToggle';
+import Analytics from './components/Analytics';
 
+// The learning hub pages are lazy-loaded so the homepage bundle is unchanged.
+const Daily = lazy(() => import('./pages/Daily'));
+const Tools = lazy(() => import('./pages/tools/ToolsIndex'));
+const TestCaseGenerator = lazy(() => import('./pages/tools/TestCaseGenerator'));
+const BugReportFormatter = lazy(() => import('./pages/tools/BugReportFormatter'));
+const JsonChecker = lazy(() => import('./pages/tools/JsonChecker'));
+const BoundaryCalculator = lazy(() => import('./pages/tools/BoundaryCalculator'));
+const TestDataGenerator = lazy(() => import('./pages/tools/TestDataGenerator'));
+const Playground = lazy(() => import('./pages/Playground'));
+const NotFound = lazy(() => import('./pages/NotFound'));
 
-
-function App() {
-  const [page, setPage] = useState<'home' | 'admin' | 'reset-password'>('home');
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-
-  useEffect(() => {
-    const checkAuth = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      setIsAuthenticated(!!session);
-    };
-
-    checkAuth();
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      setIsAuthenticated(!!session);
-      if (event === 'SIGNED_OUT' && page === 'admin') {
-        setPage('home');
-      } else if (event === 'PASSWORD_RECOVERY') {
-        setPage('reset-password');
-      }
-    });
-
-    return () => subscription?.unsubscribe();
-  }, [page]);
-
-  useEffect(() => {
-    // Check for admin URL parameter (mobile access)
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('admin') === 'true') {
-      setPage('admin');
-    }
-
-    const handleKeyPress = (e: KeyboardEvent) => {
-      if (e.ctrlKey && e.altKey && (e.key === 'a' || e.key === 'A')) {
-        setPage('admin');
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyPress);
-    return () => window.removeEventListener('keydown', handleKeyPress);
-  }, []);
-
-  if (page === 'reset-password') {
-    return <ResetPassword onSuccess={() => setPage('admin')} />;
-  }
-
-  if (page === 'admin') {
-    if (!isAuthenticated) {
-      return <AdminLogin onLoginSuccess={() => setPage('admin')} onBack={() => setPage('home')} />;
-    }
-    return <Admin />;
-  }
-
+/** The portfolio homepage, exactly as deployed. */
+function Home() {
   return (
     <div className="min-h-screen bg-primary text-primary selection:bg-accent-primary/30 transition-colors duration-300">
       <ThemeToggle />
@@ -89,6 +50,83 @@ function App() {
       <Contact />
       <Footer />
     </div>
+  );
+}
+
+function AdminPage() {
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => setIsAuthenticated(!!session));
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setIsAuthenticated(!!session);
+    });
+    return () => subscription?.unsubscribe();
+  }, []);
+
+  if (isAuthenticated === null) return null;
+  return isAuthenticated ? <Admin /> : <AdminLogin onLoginSuccess={() => setIsAuthenticated(true)} onBack={() => window.location.assign('/')} />;
+}
+
+/** Keeps the existing admin entry points (?admin=true, Ctrl+Alt+A) and the password-recovery flow working. */
+function LegacyEntryPoints() {
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (params.get('admin') === 'true') navigate('/admin', { replace: true });
+  }, [location.search, navigate]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey && e.altKey && (e.key === 'a' || e.key === 'A')) navigate('/admin');
+    };
+    window.addEventListener('keydown', onKey);
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'PASSWORD_RECOVERY') navigate('/reset-password');
+    });
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      subscription?.unsubscribe();
+    };
+  }, [navigate]);
+
+  return null;
+}
+
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    if (pathname !== '/') window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+}
+
+function App() {
+  return (
+    <BrowserRouter>
+      <LegacyEntryPoints />
+      <ScrollToTop />
+      <Analytics />
+      <Suspense fallback={<div className="page-loading" aria-hidden="true" />}>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/daily" element={<Daily />} />
+          <Route path="/tools" element={<Tools />} />
+          <Route path="/tools/test-case-generator" element={<TestCaseGenerator />} />
+          <Route path="/tools/bug-report-formatter" element={<BugReportFormatter />} />
+          <Route path="/tools/json-checker" element={<JsonChecker />} />
+          <Route path="/tools/boundary-value-calculator" element={<BoundaryCalculator />} />
+          <Route path="/tools/test-data-generator" element={<TestDataGenerator />} />
+          <Route path="/playground" element={<Playground />} />
+          <Route path="/admin" element={<AdminPage />} />
+          <Route path="/reset-password" element={<ResetPassword onSuccess={() => window.location.assign('/admin')} />} />
+          <Route path="/index.html" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </Suspense>
+    </BrowserRouter>
   );
 }
 
