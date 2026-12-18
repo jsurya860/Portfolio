@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Terminal, Download, ArrowRight } from 'lucide-react';
+import { Terminal, Download, ArrowRight, Brain } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import HeroPipeline from './HeroPipeline';
 import { fetchHeroContent, HeroContent } from '../lib/supabase';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -254,7 +255,7 @@ export default function Hero() {
               {heroContent.description}
             </p>
 
-            <div className="flex flex-col sm:flex-row gap-4">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap gap-4">
               <Magnetic>
                 <a
                   href="#projects"
@@ -282,6 +283,18 @@ export default function Hero() {
                   <Download className="w-4 h-4" />
                   Download Resume
                 </a>
+              </Magnetic>
+              <Magnetic>
+                <Link
+                  to="/daily"
+                  className="inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-xl font-bold text-sm
+                    border border-[#2563EB]/50 text-[#2563EB] hover:bg-[#EFF6FF] hover:border-[#2563EB] hover:shadow-[0_4px_14px_rgba(37,99,235,0.18)]
+                    dark:border-[#3B82F6]/40 dark:text-[#3B82F6] dark:hover:bg-[rgba(59,130,246,0.08)] dark:hover:border-[#3B82F6] dark:hover:shadow-[0_4px_14px_rgba(59,130,246,0.22)]
+                    transition-all duration-300 w-full sm:w-auto"
+                >
+                  <Brain className="w-4 h-4" />
+                  Daily QA Challenge
+                </Link>
               </Magnetic>
             </div>
           </motion.div>
