@@ -50,7 +50,7 @@ function QuestionCard({ q, picked, onPick, label }: {
       </div>
       {answered && (
         <div className="quiz-explain" aria-live="polite">
-          <p className="mb-2" style={{ color: picked === q.answer ? '#4ade80' : '#ff8a8b', fontWeight: 600 }}>
+          <p className="mb-2" style={{ color: picked === q.answer ? 'var(--accent)' : 'var(--bug)', fontWeight: 600 }}>
             {picked === q.answer ? 'Correct.' : `Not quite. The answer is ${KEYS[q.answer]}.`}
           </p>
           {q.explanation}

@@ -1,6 +1,6 @@
 /* ════════════════════════════════════════════════════════════════
    Learning hub pages (/daily, /tools, /playground)
-   Same dark stage and green accent as the homepage, lighter layout.
+   Same colours, light/dark theme and type as the homepage.
    ════════════════════════════════════════════════════════════════ */
 
 .site.page {
@@ -15,11 +15,61 @@
   margin-bottom: clamp(36px, 6vw, 64px);
 }
 .site .page-title {
-  font-size: clamp(2.2rem, 5.2vw, 4.25rem);
-  font-weight: 650;
-  line-height: 1.02;
-  letter-spacing: -0.04em;
+  font-size: clamp(2.2rem, 5.2vw, 4rem);
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
   text-wrap: balance;
+}
+.site .page-title__accent {
+  color: var(--accent);
+}
+.site .page-title__bar {
+  width: 48px;
+  height: 2px;
+  margin-top: 18px;
+  background: var(--accent);
+}
+/* Same dot grid that sits behind the homepage hero. */
+.site.page .page-main {
+  position: relative;
+}
+.site.page .page-main::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 520px;
+  background-image:
+    radial-gradient(circle, var(--grid-dot-color) 1.2px, transparent 1.2px),
+    linear-gradient(to right, var(--grid-line-color) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line-color) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: linear-gradient(to bottom, #000 30%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, #000 30%, transparent);
+  pointer-events: none;
+}
+.site.page .page-main > * {
+  position: relative;
+}
+/* Eyebrow as the homepage's "QA System · Online" status pill. */
+.site.page .page-head .eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  font: 600 10px/1 var(--mono);
+  letter-spacing: 0.16em;
+}
+.site.page .page-head .eyebrow::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: pulse 2s ease-in-out infinite;
 }
 .site .page-head .section-intro {
   margin-top: 20px;
@@ -36,7 +86,15 @@
   background: var(--surface-2);
 }
 .site.page .site-nav__brand {
-  color: var(--fg);
+  font-weight: 900;
+  background: linear-gradient(90deg, #4CAF7A, #22C55E, #3B82F6);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+.site.page .card,
+.site.page .tool-card {
+  box-shadow: var(--card-shadow);
 }
 .site .site-nav__sheet a {
   display: block;
@@ -65,7 +123,7 @@
   font-size: 13px;
 }
 .site .mono {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: var(--mono);
 }
 .site .stack > * + * {
   margin-top: 16px;
@@ -98,7 +156,7 @@
 /* Form controls */
 .site .in-label {
   display: block;
-  font: 500 11.5px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font: 500 11.5px/1 var(--mono);
   letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--fg-3);
@@ -108,7 +166,7 @@
 .site .in-area,
 .site .in-select {
   width: 100%;
-  background: rgba(255, 255, 255, 0.03);
+  background: color-mix(in srgb, var(--fg) 3%, transparent);
   border: 1px solid var(--line);
   border-radius: 12px;
   color: var(--fg);
@@ -121,16 +179,16 @@
 .site .in-area {
   min-height: 120px;
   resize: vertical;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: var(--mono);
   font-size: 13px;
 }
 .site .in:focus,
 .site .in-area:focus,
 .site .in-select:focus {
-  border-color: rgba(74, 222, 128, 0.6);
+  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
 }
 .site .in-select option {
-  background: #111;
+  background: var(--bg-secondary);
 }
 .site .field-row {
   display: grid;
@@ -145,11 +203,11 @@
   }
 }
 .site .output {
-  background: #0a0a0c;
+  background: var(--field);
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 16px;
-  font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font: 13px/1.6 var(--mono);
   color: var(--fg-2);
   white-space: pre-wrap;
   word-break: break-word;
@@ -163,14 +221,14 @@
   border: 1px solid var(--line);
 }
 .site .notice--ok {
-  border-color: rgba(74, 222, 128, 0.35);
-  background: rgba(74, 222, 128, 0.08);
-  color: #bbf7d0;
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  color: var(--accent);
 }
 .site .notice--bad {
-  border-color: rgba(255, 77, 79, 0.4);
-  background: rgba(255, 77, 79, 0.08);
-  color: #fecaca;
+  border-color: color-mix(in srgb, var(--bug) 40%, transparent);
+  background: color-mix(in srgb, var(--bug) 8%, transparent);
+  color: var(--bug);
 }
 .site .tag {
   display: inline-flex;
@@ -178,7 +236,7 @@
   height: 24px;
   padding: 0 10px;
   border-radius: 999px;
-  font: 500 11px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font: 500 11px/1 var(--mono);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--fg-2);
@@ -186,7 +244,7 @@
 }
 .site .tag--accent {
   color: var(--accent);
-  border-color: rgba(74, 222, 128, 0.35);
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
 }
 .site table.data {
   width: 100%;
@@ -201,7 +259,7 @@
   vertical-align: top;
 }
 .site table.data th {
-  font: 500 11px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font: 500 11px/1.2 var(--mono);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--fg-3);
@@ -221,8 +279,8 @@
   justify-content: space-between;
   padding: clamp(24px, 4vw, 40px);
   border-radius: 24px;
-  border: 1px solid rgba(74, 222, 128, 0.25);
-  background: radial-gradient(120% 140% at 0% 0%, rgba(74, 222, 128, 0.12), transparent 60%), var(--surface);
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 60%), var(--surface);
 }
 .site .author-cta__name {
   font-size: 1.35rem;
@@ -268,7 +326,7 @@
   transition: border-color 0.25s var(--ease), transform 0.25s var(--ease), background-color 0.25s var(--ease);
 }
 .site .hub-card:hover {
-  border-color: rgba(74, 222, 128, 0.4);
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
   background: var(--surface-2);
   transform: translateY(-2px);
 }
@@ -321,13 +379,13 @@
   padding: 14px 16px;
   border-radius: 14px;
   border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.02);
+  background: color-mix(in srgb, var(--fg) 3%, transparent);
   font-size: 15px;
   line-height: 1.5;
   transition: border-color 0.2s var(--ease), background-color 0.2s var(--ease);
 }
 .site .quiz-opt:not([disabled]):hover {
-  border-color: rgba(255, 255, 255, 0.25);
+  border-color: color-mix(in srgb, var(--fg) 20%, transparent);
   background: var(--surface-2);
 }
 .site .quiz-opt__key {
@@ -337,22 +395,22 @@
   border-radius: 8px;
   display: grid;
   place-items: center;
-  font: 600 12px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font: 600 12px/1 var(--mono);
   border: 1px solid var(--line);
   color: var(--fg-2);
 }
 .site .quiz-opt.is-correct {
-  border-color: rgba(74, 222, 128, 0.6);
-  background: rgba(74, 222, 128, 0.1);
+  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
 }
 .site .quiz-opt.is-correct .quiz-opt__key {
   background: var(--accent);
-  color: #04120a;
+  color: var(--on-accent);
   border-color: var(--accent);
 }
 .site .quiz-opt.is-wrong {
-  border-color: rgba(255, 77, 79, 0.6);
-  background: rgba(255, 77, 79, 0.1);
+  border-color: color-mix(in srgb, var(--bug) 60%, transparent);
+  background: color-mix(in srgb, var(--bug) 10%, transparent);
 }
 .site .quiz-opt.is-wrong .quiz-opt__key {
   background: var(--bug);
@@ -366,7 +424,7 @@
   margin-top: 22px;
   padding: 18px 20px;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.03);
+  background: color-mix(in srgb, var(--fg) 3%, transparent);
   border-left: 3px solid var(--accent);
   line-height: 1.6;
   color: var(--fg-2);
@@ -389,7 +447,7 @@
 }
 .site .quiz-stat__l {
   margin-top: 4px;
-  font: 500 11px/1.2 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font: 500 11px/1.2 var(--mono);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--fg-3);
@@ -403,7 +461,7 @@
   width: 14px;
   height: 14px;
   border-radius: 4px;
-  background: rgba(255, 255, 255, 0.06);
+  background: color-mix(in srgb, var(--fg) 5%, transparent);
 }
 .site .streak-dot.is-right {
   background: var(--accent);
@@ -428,7 +486,7 @@
   color: var(--fg-2);
 }
 .site .archive-item:hover {
-  border-color: rgba(255, 255, 255, 0.2);
+  border-color: color-mix(in srgb, var(--fg) 16%, transparent);
   color: var(--fg);
 }
 
@@ -565,15 +623,15 @@
   line-height: 1.5;
 }
 .site .bug-log__item.is-found {
-  border-color: rgba(74, 222, 128, 0.4);
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
 }
 .site .bug-log__item.is-miss {
-  border-color: rgba(255, 77, 79, 0.35);
+  border-color: color-mix(in srgb, var(--bug) 35%, transparent);
 }
 .site .progress {
   height: 8px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
+  background: color-mix(in srgb, var(--fg) 5%, transparent);
   overflow: hidden;
 }
 .site .progress > span {

@@ -5,6 +5,7 @@ import '@fontsource-variable/inter';
 import './site-base.css';
 import './pages.css';
 import { useSeo, type PageMeta } from '../lib/seo';
+import ThemeToggle from '../components/ThemeToggle';
 
 const SOCIAL = [
   { id: 'linkedin', platform: 'LinkedIn', url: 'https://linkedin.com/in/jsurya860' },
@@ -116,6 +117,19 @@ function ShellFooter() {
   );
 }
 
+/** Homepage heading style: last word in the accent colour, short bar below. */
+function PageTitle({ text }: { text: string }) {
+  const cut = text.lastIndexOf(' ');
+  return (
+    <>
+      <h1 className="page-title">
+        {cut > 0 ? <>{text.slice(0, cut + 1)}<span className="page-title__accent">{text.slice(cut + 1)}</span></> : text}
+      </h1>
+      <div className="page-title__bar" aria-hidden="true" />
+    </>
+  );
+}
+
 export default function PageShell({ meta, eyebrow, intro, children, wide = false, hideCta = false }: {
   meta: PageMeta;
   eyebrow: string;
@@ -125,7 +139,7 @@ export default function PageShell({ meta, eyebrow, intro, children, wide = false
   hideCta?: boolean;
 }) {
   useSeo(meta);
-  // Dark stage for these pages, whatever theme the homepage toggle left on <html>.
+  // Page background on <html>/<body>; colours follow the shared light/dark theme.
   useEffect(() => {
     const root = document.documentElement;
     root.classList.add('site-root');
@@ -138,7 +152,7 @@ export default function PageShell({ meta, eyebrow, intro, children, wide = false
         <div className={wide ? 'container' : 'container-narrow'}>
           <header className="page-head">
             <p className="eyebrow">{eyebrow}</p>
-            <h1 className="page-title">{meta.heading ?? meta.title}</h1>
+            <PageTitle text={meta.heading ?? meta.title} />
             {intro && <div className="section-intro">{intro}</div>}
           </header>
           {children}
@@ -146,6 +160,7 @@ export default function PageShell({ meta, eyebrow, intro, children, wide = false
         </div>
       </main>
       <ShellFooter />
+      <ThemeToggle />
     </div>
   );
 }

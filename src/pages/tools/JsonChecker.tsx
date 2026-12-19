@@ -172,7 +172,7 @@ export default function JsonChecker() {
                   <tbody>
                     {changes.map((c, i) => (
                       <tr key={i}>
-                        <td style={{ color: c.kind === 'added' ? '#4ade80' : c.kind === 'removed' ? '#ff8a8b' : '#fbbf24' }}>{c.kind}</td>
+                        <td style={{ color: c.kind === 'added' ? 'var(--accent)' : c.kind === 'removed' ? 'var(--bug)' : 'var(--warn)' }}>{c.kind}</td>
                         <td>{c.path}</td>
                         <td>{c.before ?? ''}</td>
                         <td>{c.after ?? ''}</td>
