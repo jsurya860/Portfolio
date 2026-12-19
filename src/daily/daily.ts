@@ -131,6 +131,21 @@ export function computeStats(answers: Record<string, { correct: boolean }>, toda
   return { streak, best: Math.max(best, streak), answered: keys.length, correct };
 }
 
+/**
+ * Questions answered in total: on the day or later in practice. A question
+ * counts as correct once you have got it right either way. Streaks still only
+ * count answers given on the day (see computeStats).
+ */
+export function answeredTotals(
+  answers: Record<string, AnswerRecord>,
+  practiced: Record<string, AnswerRecord>,
+): { answered: number; correct: number } {
+  const keys = new Set([...Object.keys(answers), ...Object.keys(practiced)]);
+  let correct = 0;
+  for (const k of keys) if (answers[k]?.correct || practiced[k]?.correct) correct++;
+  return { answered: keys.size, correct };
+}
+
 export function shareText(correct: boolean, streak: number): string {
   const lines = [
     correct ? `I answered today's QA Question of the Day correctly.` : `I missed today's QA Question of the Day.`,

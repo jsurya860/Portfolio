@@ -9,6 +9,7 @@ import { CHAPTERS, loadHistory } from '../exam/exam';
 import { loadTaskAnswers, taskFor } from '../daily/task';
 import {
   addDays,
+  answeredTotals,
   computeStats,
   dateKey,
   dayNumber,
@@ -98,6 +99,7 @@ export default function Daily() {
   // A stored answer only counts if it was for the question shown today.
   const picked = mine && mine.id === q.id ? mine.choice : null;
   const stats = computeStats(answers, today);
+  const totals = answeredTotals(answers, practiced);
 
   const pick = (i: number) => {
     const correct = i === q.answer;
@@ -217,9 +219,9 @@ export default function Daily() {
             <div className="quiz-stats quiz-stats--compact">
               <div className="quiz-stat"><div className="quiz-stat__v"><Flame className={`streak-icon ${stats.streak > 0 ? 'is-on' : ''}`} aria-hidden="true" />{stats.streak}</div><div className="quiz-stat__l">Day streak</div></div>
               <div className="quiz-stat"><div className="quiz-stat__v">{stats.best}</div><div className="quiz-stat__l">Best streak</div></div>
-              <div className="quiz-stat"><div className="quiz-stat__v">{stats.answered}</div><div className="quiz-stat__l">Answered</div></div>
+              <div className="quiz-stat"><div className="quiz-stat__v">{totals.answered}</div><div className="quiz-stat__l">Answered</div></div>
               <div className="quiz-stat">
-                <div className="quiz-stat__v">{stats.answered ? Math.round((stats.correct / stats.answered) * 100) : 0}%</div>
+                <div className="quiz-stat__v">{totals.answered ? Math.round((totals.correct / totals.answered) * 100) : 0}%</div>
                 <div className="quiz-stat__l">Correct</div>
               </div>
             </div>
@@ -236,7 +238,7 @@ export default function Daily() {
                 );
               })}
             </div>
-            <p className="muted small" style={{ marginTop: 10 }}>Saved in this browser only.</p>
+            <p className="muted small" style={{ marginTop: 10 }}>Answered and Correct include past questions answered in practice. Streaks count answers on the day. Saved in this browser only.</p>
           </div>
 
           <div className="card exam-cta">
