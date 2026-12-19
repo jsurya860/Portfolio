@@ -1113,3 +1113,15 @@
   color: var(--fg-3);
   margin-right: 6px;
 }
+
+/* Wide learning pages use more of large screens; nav and footer line up with them. */
+.site.page .container,
+.site.page .site-nav__inner {
+  max-width: 1680px;
+}
+@media (min-width: 1500px) {
+  .site .daily-layout {
+    grid-template-columns: 320px minmax(0, 1fr) 360px;
+    gap: 32px;
+  }
+}
