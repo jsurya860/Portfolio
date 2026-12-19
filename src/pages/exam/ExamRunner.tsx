@@ -68,8 +68,8 @@ function Runner({ info }: { info: PaperInfo }) {
     const minutes = extended ? EXAM.extendedMinutes : EXAM.minutes;
     const next: ExamSession = {
       paperId: info.id,
-      // Fixed papers keep the same option order for everyone; the others are new each attempt.
-      seed: info.kind === 'fixed' ? 'v1' : Date.now().toString(36),
+      // New question and option order on every attempt; fixed papers keep the same 40 questions.
+      seed: Date.now().toString(36),
       startedAt: Date.now(),
       durationMs: info.timed ? minutes * 60_000 : 0,
       answers: {},
@@ -360,7 +360,7 @@ function Intro({ info, extended, setExtended, onStart }: {
         ) : (
           <li>No time limit. Submit whenever you are ready.</li>
         )}
-        <li>You can change answers, skip questions and flag them to come back to later.</li>
+        <li>Questions and answer options are shuffled on every attempt. You can change answers, skip questions and flag them to come back to later.</li>
         <li>Your progress is saved in this browser, so a reload or closed tab does not lose your answers.</li>
         <li>Keyboard: 1–4 or A–D to answer, ← → to move, F to flag.</li>
       </ul>

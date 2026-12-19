@@ -4,8 +4,8 @@
  * The pool is the Foundation-level part of the daily starter bank plus the
  * exam banks. Papers 1–3 are fixed (same questions for everyone, so scores can
  * be compared); "random" draws a new paper each time. Every paper follows the
- * real exam's chapter weighting. Options are shuffled with a seeded generator
- * so the correct letter is spread evenly and stays the same on a reload.
+ * real exam's chapter weighting. Each attempt shuffles the question order and
+ * the options with a seeded generator, so the order stays the same on a reload.
  */
 import { STARTER_QUESTIONS } from '../daily/questions';
 import { BANK_A } from './bank-a';
@@ -153,8 +153,9 @@ export function buildPaper(info: PaperInfo, seed: string): ExamQuestion[] {
   let qs: ExamQuestion[];
   if (info.kind === 'fixed') qs = fixedPaper(FIXED_PAPERS.indexOf(info.id as (typeof FIXED_PAPERS)[number]));
   else if (info.kind === 'random') qs = randomPaper(seed);
-  else qs = shuffle(chapterPool(info.chapter!), seed);
-  return qs.map((q) => withShuffledOptions(q, `${info.id}:${seed}`));
+  else qs = chapterPool(info.chapter!);
+  // Every attempt gets its own question order and option order; the seed keeps them stable across a reload.
+  return shuffle(qs, `${info.id}:${seed}:order`).map((q) => withShuffledOptions(q, `${info.id}:${seed}`));
 }
 
 // ── Session (survives a reload) and history ────────────────────
