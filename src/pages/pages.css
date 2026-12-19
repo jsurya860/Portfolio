@@ -1741,3 +1741,11 @@
   border-color: color-mix(in srgb, var(--fg) 40%, transparent);
   background: var(--surface-2);
 }
+
+/* Block headings ("Your stats", "Missed questions", "Share your result"…):
+   they title a card, so they use the text face in the heading colour, not muted mono. */
+.site.page .label {
+  font: 700 15px/1.3 'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+}

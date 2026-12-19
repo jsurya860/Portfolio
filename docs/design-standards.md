@@ -35,9 +35,10 @@ Titles must stand apart from body text at a glance. Use weight **and** size toge
 | Page title (h1) | `clamp(2rem, 4.4vw, 3.25rem)`, tracking −0.035em | **800** (homepage hero name: 900) | "QA Question of the Day" |
 | Section and card titles (h2) | 20–28px | **700** | `.card-title`, `.res-h2`, `.exam-h2`, score values |
 | Sub-headings, quiz questions (h3) | 17–19px | **650** | `.res-h3`, `.quiz-q`, glossary terms |
+| Block headings (`.label`) | 15px, Inter, `--fg` | **700** | "Your stats", "Missed questions", "Share your result" |
 | Body text | 15–17px, line-height 1.55–1.65 | 400 | paragraphs, explanations |
 | Buttons | 14px | 700 | `.btn` |
-| Labels and meta | 12–13px mono | 500 | "Your stats", "Ch.4", timers |
+| Labels and meta | 12–13px mono, `--fg-3` | 500 | stat labels, "Ch.4", timers, table headers |
 
 - The weights live in the "Heading weights" block at the end of `pages.css`. Add any new title class to that block rather than setting a weight inline.
 - Use **sentence case** for everything: titles, buttons, labels. Do not use uppercase labels with wide letter spacing.
