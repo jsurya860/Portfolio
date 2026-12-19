@@ -1726,35 +1726,170 @@
   font-weight: 700;
 }
 
-/* ── Author card: quiet surface, a soft green light on the right and a
-   hairline along the top that fades out. No dots, no stripes. */
+/* ── Author card: monogram, divider, two soft green waves in the
+   top-left and bottom-right corners. ─────────────────────────── */
 .site.page .author-cta {
+  --cta-deep: color-mix(in srgb, var(--accent) 68%, #0b3d24);
   position: relative;
+  isolation: isolate;
   overflow: hidden;
-  border-radius: 16px;
-  border-color: var(--line);
-  background:
-    radial-gradient(70% 140% at 100% 100%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%),
-    linear-gradient(120deg, var(--surface) 45%, color-mix(in srgb, var(--accent) 4%, var(--surface)));
+  display: flex;
+  align-items: center;
+  gap: 24px 32px;
+  padding: clamp(24px, 3.4vw, 40px) clamp(24px, 4vw, 56px);
+  border-radius: 24px;
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line));
+  background: linear-gradient(100deg, var(--surface) 55%, color-mix(in srgb, var(--accent) 5%, var(--surface)));
+  box-shadow: 0 24px 48px -28px color-mix(in srgb, var(--accent) 35%, transparent);
 }
+.dark .site.page .author-cta {
+  --cta-deep: var(--accent);
+  box-shadow: 0 24px 48px -28px rgba(0, 0, 0, 0.6);
+}
+/* Corner waves: large soft ellipses, only their edges show. */
+.site.page .author-cta::before,
 .site.page .author-cta::after {
   content: '';
   position: absolute;
-  top: 0;
-  left: 24px;
-  right: 24px;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--accent) 55%, transparent), transparent);
+  z-index: -1;
+  border-radius: 50%;
   pointer-events: none;
 }
+.site.page .author-cta::before {
+  width: 420px;
+  height: 260px;
+  left: -230px;
+  top: -150px;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  transform: rotate(-18deg);
+}
+.site.page .author-cta::after {
+  width: 560px;
+  height: 240px;
+  right: -200px;
+  bottom: -170px;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--accent) 8%, transparent), color-mix(in srgb, var(--accent) 26%, transparent));
+  transform: rotate(-14deg);
+}
+.site.page .author-cta__who {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  flex: 1 1 520px;
+  min-width: 0;
+}
+.site.page .author-cta__mono {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--accent) 70%, transparent);
+  background: var(--surface);
+}
+.site.page .author-cta__mono span {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--cta-deep);
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.site.page .author-cta__body {
+  min-width: 0;
+  padding-left: 32px;
+  border-left: 1px solid var(--line);
+}
+.site.page .author-cta__by {
+  font-size: 18px;
+  color: var(--fg-2);
+}
+.site.page .author-cta__name {
+  margin-top: 4px;
+  font-size: clamp(1.4rem, 2.2vw, 1.75rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  color: var(--fg);
+}
+.site.page .author-cta__text {
+  margin-top: 12px;
+  max-width: 38rem;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--fg-2);
+}
+.site.page .author-cta__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-left: auto;
+}
+.site.page .author-cta .btn {
+  height: 52px;
+  padding: 0 28px;
+  border-radius: 999px;
+  font-size: 15px;
+}
+.site.page .author-cta .btn--primary {
+  background: var(--cta-deep);
+  color: #fff;
+  box-shadow: none;
+}
+.dark .site.page .author-cta .btn--primary {
+  color: var(--on-accent);
+}
+.site.page .author-cta .btn--primary:hover {
+  background: color-mix(in srgb, var(--cta-deep) 88%, #000);
+}
+.site.page .author-cta .btn--primary svg {
+  transition: transform 0.2s var(--ease);
+}
+.site.page .author-cta .btn--primary:hover svg {
+  transform: translateX(3px);
+}
 .site.page .author-cta .btn--ghost {
-  border-color: var(--line);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
   color: var(--fg);
   box-shadow: none;
 }
 .site.page .author-cta .btn--ghost:hover {
-  border-color: color-mix(in srgb, var(--fg) 40%, transparent);
-  background: var(--surface-2);
+  border-color: var(--accent);
+  background: var(--surface);
+}
+@media (max-width: 760px) {
+  .site.page .author-cta {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .site.page .author-cta__who {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
+    flex-basis: auto;
+  }
+  .site.page .author-cta__mono {
+    width: 72px;
+    height: 72px;
+  }
+  .site.page .author-cta__mono span {
+    width: 54px;
+    height: 54px;
+    font-size: 22px;
+  }
+  .site.page .author-cta__body {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .site.page .author-cta__actions {
+    margin-left: 0;
+  }
 }
 
 /* Block headings ("Your stats", "Missed questions", "Share your result"…):
@@ -1763,4 +1898,104 @@
   font: 700 15px/1.3 'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   letter-spacing: -0.01em;
   color: var(--fg);
+}
+
+/* ── Footer: same layout as the homepage footer ──────────────────
+   Brand and tagline left, icon buttons right; a bottom bar with the
+   copyright, the learning pages (icon + label) and the status. */
+.site .shell-footer {
+  position: relative;
+  border-top: 1px solid var(--line);
+  padding: 40px 0 24px;
+}
+.site .shell-footer__main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.site .shell-footer__name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--fg);
+}
+.site .shell-footer__mark {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+}
+.site .shell-footer__tag {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--fg-2);
+}
+.site .shell-footer__social {
+  display: flex;
+  gap: 8px;
+}
+.site .icon-btn {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--fg-3);
+  transition: color 0.2s var(--ease), border-color 0.2s var(--ease);
+}
+.site .icon-btn:hover {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+}
+.site .shell-footer__bottom {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  font-size: 13px;
+  color: var(--fg-3);
+}
+.site .shell-footer__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+.site .shell-footer__links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--fg-2);
+  transition: color 0.2s var(--ease);
+}
+.site .shell-footer__links a:hover {
+  color: var(--accent);
+}
+.site .shell-footer__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+@media print {
+  .site .shell-footer { display: none; }
+}
+/* Keep the status clear of the fixed theme toggle in the corner. */
+@media (min-width: 640px) {
+  .site .shell-footer__bottom {
+    padding-right: 56px;
+  }
 }
