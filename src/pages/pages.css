@@ -1624,3 +1624,76 @@
   margin-top: 2px;
   color: var(--fg-3);
 }
+
+/* ── Tighter vertical rhythm on the learning pages ───────────── */
+
+.site.page .page-main {
+  padding: calc(56px + clamp(24px, 4vw, 48px)) 0 clamp(40px, 5vw, 64px);
+}
+.site.page .page-head {
+  margin-bottom: clamp(24px, 3vw, 32px);
+}
+.site.page .page-head .eyebrow {
+  margin-bottom: 12px;
+}
+.site.page .page-title {
+  font-size: clamp(2rem, 4.4vw, 3.25rem);
+}
+.site.page .page-title__bar {
+  margin-top: 12px;
+}
+.site.page .page-head .section-intro {
+  margin-top: 16px;
+  max-width: 44rem;
+  font-size: clamp(1rem, 1.2vw, 1.125rem);
+}
+.site.page .card + .card,
+.site.page .daily-layout .card + .card,
+.site.page .daily-left .card + .card,
+.site.page .daily-right .card + .card,
+.site.page .res-content .card + .card {
+  margin-top: 16px;
+}
+.site.page .daily-layout,
+.site.page .exam-layout {
+  gap: 16px;
+}
+@media (min-width: 1100px) {
+  .site.page .daily-layout,
+  .site.page .res-layout {
+    gap: 24px;
+  }
+}
+.site.page .exam-h2 {
+  margin: clamp(28px, 4vw, 40px) 0 16px;
+}
+.site.page .res-body > * + * {
+  margin-top: 12px;
+}
+.site.page .res-h3 {
+  margin-top: 20px;
+}
+.site.page .author-cta {
+  margin-top: clamp(40px, 5vw, 56px);
+  padding: clamp(20px, 3vw, 32px);
+}
+.site.page .site-footer {
+  padding: 48px 0 24px;
+}
+.site.page .footer-grid {
+  gap: 32px;
+}
+.site.page .footer-brand {
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  font-weight: 600;
+}
+.site.page .footer-bottom {
+  margin-top: 40px;
+  padding-top: 20px;
+}
+.site.page .res-side {
+  top: 72px;
+}
+.site.page .exam-bar {
+  margin-bottom: 16px;
+}
