@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, ClipboardCheck, GraduationCap, HelpCircle, PencilRuler } from 'lucide-react';
+import { BookOpen, CircleCheck, ClipboardCheck, GraduationCap, HelpCircle, PencilRuler } from 'lucide-react';
+import { dateKey } from '../daily/daily';
+import { loadTaskAnswers, taskFor } from '../daily/task';
 import { track } from '../lib/analytics';
 
 const LINKS = [
   { to: '/daily', label: 'Daily question', note: 'One ISTQB question a day', Icon: HelpCircle },
-  { to: '/daily/task', label: 'Daily task', note: 'Work out a hands-on problem', Icon: PencilRuler },
   { to: '/exam', label: 'Mock exam', note: '40 questions, 60 minutes', Icon: ClipboardCheck },
   { to: '/exam/resources', label: 'Exam resources', note: 'Theory by chapter', Icon: BookOpen },
 ];
@@ -20,6 +21,14 @@ export default function PracticeDock() {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
+
+  // Whether today's challenge is already done, read when the dock appears.
+  const [doneToday, setDoneToday] = useState(false);
+  useEffect(() => {
+    if (!shown) return;
+    const now = new Date();
+    setDoneToday(loadTaskAnswers()[dateKey(now)]?.id === taskFor(now).id);
+  }, [shown]);
 
   useEffect(() => {
     const onScroll = () => {
@@ -59,6 +68,20 @@ export default function PracticeDock() {
         ${shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2 pointer-events-none'}`}
       aria-hidden={!shown}
     >
+      <Link
+        to="/daily/task"
+        tabIndex={shown ? 0 : -1}
+        onClick={() => track('practice_menu', { to: '/daily/task', from: 'challenge_button' })}
+        title="Today's hands-on testing challenge"
+        className={`h-10 pl-3.5 pr-4 rounded-full border inline-flex items-center gap-2 text-sm font-semibold select-none
+          shadow-md dark:shadow-[0_4px_16px_rgba(0,0,0,0.5)] transition-colors duration-200
+          ${doneToday
+            ? 'border-[color-mix(in_srgb,var(--accent-primary)_45%,transparent)] bg-[#F8FAFC]/90 dark:bg-[rgba(15,23,42,0.85)] text-[var(--accent-primary)] backdrop-blur-md hover:border-[var(--accent-primary)]'
+            : 'border-transparent bg-[var(--accent-primary)] text-white dark:text-[#0F172A] hover:bg-[#22C55E] dark:hover:bg-[#16A34A]'}`}
+      >
+        {doneToday ? <CircleCheck className="w-4 h-4" aria-hidden="true" /> : <PencilRuler className="w-4 h-4" aria-hidden="true" />}
+        {doneToday ? 'Challenge done' : 'Daily challenge'}
+      </Link>
       {open && (
         <nav
           id="practice-menu"
