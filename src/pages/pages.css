@@ -1847,3 +1847,9 @@
 .site .task-field.is-wrong .task-field__result .mono {
   color: var(--fg);
 }
+.site .task-head__streak {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--fg-3);
+}

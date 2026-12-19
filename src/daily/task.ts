@@ -86,7 +86,7 @@ export function taskShareText(task: DailyTask, right: number, total: number, str
         : `I got ${right} of ${total} on today's Daily QA Task: ${task.title}.`,
     streak > 1 ? `Streak: ${streak} days in a row.` : null,
     'One hands-on testing task a day:',
-    'https://joshisurya.com.np/daily/task',
+    'https://joshisurya.com.np/daily',
   ]
     .filter(Boolean)
     .join('\n');

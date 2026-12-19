@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, CircleCheck, ClipboardCheck, GraduationCap, HelpCircle, PencilRuler } from 'lucide-react';
+import { BookOpen, CircleCheck, ClipboardCheck, GraduationCap, PencilRuler } from 'lucide-react';
 import { dateKey, loadAnswers } from '../daily/daily';
 import { track } from '../lib/analytics';
 
 const LINKS = [
-  { to: '/daily', label: 'Daily question', note: 'One ISTQB question a day', Icon: HelpCircle },
-  { to: '/daily/task', label: 'Daily task', note: 'Work out a hands-on problem', Icon: PencilRuler },
   { to: '/exam', label: 'Mock exam', note: '40 questions, 60 minutes', Icon: ClipboardCheck },
   { to: '/exam/resources', label: 'Exam resources', note: 'Theory by chapter', Icon: BookOpen },
 ];

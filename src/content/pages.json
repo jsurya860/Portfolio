@@ -16,14 +16,8 @@
     {
       "path": "/daily",
       "title": "QA Question of the Day — ISTQB practice | Surya Joshi",
-      "description": "One new ISTQB Foundation-style software testing question every day. Answer, learn why, keep your streak and share your result.",
+      "description": "One new ISTQB Foundation-style testing question and one hands-on task every day: boundary values, decision tables, coverage and more. Answer, see the working, keep your streak and share your result.",
       "heading": "QA Question of the Day"
-    },
-    {
-      "path": "/daily/task",
-      "title": "Daily QA Task — hands-on testing practice | Surya Joshi",
-      "description": "One hands-on software testing task a day: boundary values, equivalence partitions, decision tables, state transitions, coverage and estimation. Check your answers and see the full working.",
-      "heading": "Daily QA Task"
     },
     {
       "path": "/tools",
