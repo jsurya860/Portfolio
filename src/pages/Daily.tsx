@@ -13,9 +13,11 @@ import {
   dayNumber,
   LAUNCH_KEY,
   loadAnswers,
+  loadPractice,
   msUntilTomorrow,
   questionFor,
   saveAnswer,
+  savePractice,
   shareText,
   type AnswerRecord,
   type DailyQuestion,
@@ -82,6 +84,7 @@ export default function Daily() {
   const [answers, setAnswers] = useState<Record<string, AnswerRecord>>(() => loadAnswers());
   const [copied, setCopied] = useState(false);
   const [practice, setPractice] = useState<{ key: string; picked: number | null } | null>(null);
+  const [practiced, setPracticed] = useState<Record<string, AnswerRecord>>(() => loadPractice());
 
   const q = useMemo(() => questionFor(today, bank), [today, bank]);
   const n = dayNumber(today);
@@ -126,7 +129,14 @@ export default function Daily() {
 
   const examRuns = loadHistory();
   const examBest = examRuns.length ? Math.max(...examRuns.map((r) => Math.round((r.score / r.total) * 100))) : null;
-  const missedCount = archive.filter((d) => !answers[dateKey(d)]?.correct).length;
+  // A past question is cleared once it was answered correctly on the day or later in practice.
+  const isCleared = (d: Date) => {
+    const key = dateKey(d);
+    const id = questionFor(d, bank).id;
+    return (answers[key]?.id === id && answers[key].correct) || (practiced[key]?.id === id && practiced[key].correct);
+  };
+  const toClear = archive.filter((d) => !isCleared(d));
+  const clearedInPractice = archive.filter((d) => !answers[dateKey(d)]?.correct && isCleared(d)).length;
 
   return (
     <PageShell
@@ -181,9 +191,15 @@ export default function Daily() {
                 <QuestionCard
                   q={practiceQ}
                   picked={practice.picked}
-                  onPick={(i) => setPractice({ ...practice, picked: i })}
+                  onPick={(i) => {
+                    setPractice({ ...practice, picked: i });
+                    setPracticed(savePractice(practice.key, { id: practiceQ.id, choice: i, correct: i === practiceQ.answer }));
+                  }}
                   label={`Day ${dayNumber(practiceDate!)}`}
                 />
+                {practice.picked !== null && practice.picked === practiceQ.answer && (
+                  <p className="notice notice--ok">Cleared from your missed questions.</p>
+                )}
                 <button type="button" className="btn btn--ghost btn--sm" onClick={() => setPractice(null)}>Close practice</button>
               </div>
             </div>
@@ -239,37 +255,39 @@ export default function Daily() {
             <div className="card">
               <p className="label mb-3">Missed questions</p>
               <p className="muted small mb-4">
-                {missedCount > 0
-                  ? `${missedCount} past question${missedCount === 1 ? '' : 's'} still to get right. Tap one to practise it.`
-                  : 'You got every recent question right.'}
+                {toClear.length > 0
+                  ? `${toClear.length} past question${toClear.length === 1 ? '' : 's'} to get right. Answer one correctly to clear it.`
+                  : 'All caught up: every recent question is answered correctly.'}
+                {clearedInPractice > 0 && ` ${clearedInPractice} cleared in practice.`}
               </p>
-              <div className="archive-list">
-                {archive.map((d) => {
-                  const key = dateKey(d);
-                  const aq = questionFor(d, bank);
-                  const a = answers[key];
-                  const status = !a ? 'missed' : a.correct ? 'right' : 'wrong';
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      className={`archive-item archive-item--${status} ${practice?.key === key ? 'is-active' : ''}`}
-                      onClick={() => {
-                        setPractice({ key, picked: null });
-                        window.setTimeout(() => document.getElementById('practice')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0);
-                      }}
-                    >
-                      <span className="archive-item__head">
-                        <span className="mono small" style={{ color: 'var(--fg-3)' }}>#{dayNumber(d)}</span>
-                        <span className={`tag ${status === 'right' ? 'tag--accent' : status === 'wrong' ? 'tag--bug' : ''}`}>
-                          {status === 'missed' ? 'Missed' : status === 'wrong' ? 'Wrong' : 'Correct'}
+              {toClear.length > 0 && (
+                <div className="archive-list">
+                  {toClear.map((d) => {
+                    const key = dateKey(d);
+                    const aq = questionFor(d, bank);
+                    const a = answers[key]?.id === aq.id ? answers[key] : undefined;
+                    const p = practiced[key]?.id === aq.id ? practiced[key] : undefined;
+                    const status = a || p ? 'wrong' : 'missed';
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        className={`archive-item archive-item--${status} ${practice?.key === key ? 'is-active' : ''}`}
+                        onClick={() => {
+                          setPractice({ key, picked: null });
+                          window.setTimeout(() => document.getElementById('practice')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0);
+                        }}
+                      >
+                        <span className="archive-item__head">
+                          <span className="mono small" style={{ color: 'var(--fg-3)' }}>#{dayNumber(d)}</span>
+                          <span className={`tag ${status === 'wrong' ? 'tag--bug' : ''}`}>{status === 'missed' ? 'Missed' : 'Wrong'}</span>
                         </span>
-                      </span>
-                      <span>{aq.question.length > 80 ? `${aq.question.slice(0, 80)}…` : aq.question}</span>
-                    </button>
-                  );
-                })}
-              </div>
+                        <span>{aq.question.length > 80 ? `${aq.question.slice(0, 80)}…` : aq.question}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
 

@@ -76,6 +76,29 @@ export function saveAnswer(key: string, record: AnswerRecord): Record<string, An
   return store.answers;
 }
 
+const PRACTICE_KEY = 'qa-daily-practice-v1';
+
+/** Latest practice attempt at a past day's question, keyed by date. Never affects the streak. */
+export function loadPractice(): Record<string, AnswerRecord> {
+  try {
+    const raw = localStorage.getItem(PRACTICE_KEY);
+    const parsed = raw ? (JSON.parse(raw) as Record<string, AnswerRecord>) : {};
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+export function savePractice(key: string, record: AnswerRecord): Record<string, AnswerRecord> {
+  const all = { ...loadPractice(), [key]: record };
+  try {
+    localStorage.setItem(PRACTICE_KEY, JSON.stringify(all));
+  } catch {
+    /* storage blocked: keep it for this visit */
+  }
+  return all;
+}
+
 export interface Stats {
   streak: number;
   best: number;
