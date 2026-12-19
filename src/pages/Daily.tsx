@@ -1,13 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { Check, Copy, Flame, Linkedin, Share2 } from 'lucide-react';
 import PageShell from './PageShell';
 import { pageMeta } from '../lib/seo';
 import { track } from '../lib/analytics';
 import { useQuestionBank } from '../daily/useQuestionBank';
 import { CHAPTERS, loadHistory } from '../exam/exam';
-import { PastTasksCard, TodayTaskCards } from './DailyTaskSection';
-import { useDailyTask } from '../daily/useDailyTask';
 import {
   addDays,
   answeredTotals,
@@ -83,14 +81,6 @@ export default function Daily() {
   const meta = pageMeta('/daily');
   const { bank, ready } = useQuestionBank();
   const [today] = useState(() => new Date());
-  const dt = useDailyTask(today);
-  const { hash } = useLocation();
-  // Old /daily/task links redirect to /daily#task: bring the task into view.
-  useEffect(() => {
-    if (hash !== '#task') return;
-    const t = window.setTimeout(() => document.getElementById('task')?.scrollIntoView({ block: 'start' }), 150);
-    return () => window.clearTimeout(t);
-  }, [hash]);
   const todayKey = dateKey(today);
   const [answers, setAnswers] = useState<Record<string, AnswerRecord>>(() => loadAnswers());
   const [copied, setCopied] = useState(false);
@@ -154,7 +144,7 @@ export default function Daily() {
     <PageShell
       meta={meta}
       wide
-      intro={<p>One ISTQB Foundation-style question and one hands-on task a day. Same for everyone, new ones at midnight. Keep your streak going.</p>}
+      intro={<p>One ISTQB Foundation-style testing question a day. Same question for everyone, new one at midnight. Keep your streak going.</p>}
     >
       <div className="daily-layout">
         <main className="daily-main">
@@ -216,7 +206,6 @@ export default function Daily() {
             </div>
           )}
 
-          <TodayTaskCards dt={dt} />
         </main>
 
         <aside className="daily-left" aria-label="Your progress">
@@ -303,8 +292,6 @@ export default function Daily() {
               )}
             </div>
           )}
-
-          <PastTasksCard dt={dt} />
 
           <div className="card">
             <p className="label mb-4">Practise by chapter</p>
