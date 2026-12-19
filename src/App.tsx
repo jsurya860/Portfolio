@@ -23,6 +23,7 @@ import Analytics from './components/Analytics';
 
 // The learning hub pages are lazy-loaded so the homepage bundle is unchanged.
 const Daily = lazy(() => import('./pages/Daily'));
+const DailyTask = lazy(() => import('./pages/DailyTask'));
 const Tools = lazy(() => import('./pages/tools/ToolsIndex'));
 const TestCaseGenerator = lazy(() => import('./pages/tools/TestCaseGenerator'));
 const BugReportFormatter = lazy(() => import('./pages/tools/BugReportFormatter'));
@@ -119,6 +120,7 @@ function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/daily" element={<Daily />} />
+          <Route path="/daily/task" element={<DailyTask />} />
           <Route path="/tools" element={<Tools />} />
           <Route path="/tools/test-case-generator" element={<TestCaseGenerator />} />
           <Route path="/tools/bug-report-formatter" element={<BugReportFormatter />} />

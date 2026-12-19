@@ -20,6 +20,12 @@
       "heading": "QA Question of the Day"
     },
     {
+      "path": "/daily/task",
+      "title": "Daily QA Task — hands-on testing practice | Surya Joshi",
+      "description": "One hands-on software testing task a day: boundary values, equivalence partitions, decision tables, state transitions, coverage and estimation. Check your answers and see the full working.",
+      "heading": "Daily QA Task"
+    },
+    {
       "path": "/tools",
       "title": "Free QA Tools for Software Testers | Surya Joshi",
       "description": "Free browser-based tools for testers: test case generator, bug report formatter, JSON response checker, boundary value calculator and test data generator.",

@@ -131,6 +131,7 @@ All colours come from the CSS variables in `src/index.css`. Learning pages read 
 ## 6. Content and data that must not break
 
 - **Daily question bank** (`src/daily/questions.ts`): the question of the day is `bank[dayIndex % bank.length]`. **Never reorder, insert into or remove from it**, because that changes every past and future day. Exam questions go in `src/exam/bank-*.ts` instead.
+- **Daily task bank** (`src/daily/tasks.ts`): same rule. The task of the day is `TASKS[(day − 1) % length]`, so add new tasks only at the end and never change an id. Work every answer out by hand and put the working in the task's `solution`.
 - **Ids are permanent:** exam question ids (`ea01`, `eb01`, …), theory section ids (`t1-1`, …) and paper ids (`paper-1`, …). Users' saved history and progress point at them.
 - **localStorage keys** end in `-v1`. If a stored shape changes incompatibly, use a new key (`-v2`) instead of breaking old data.
 - **Every public route** needs an entry in `src/content/pages.json` (title, description). `scripts/postbuild.mjs` uses it to prerender the HTML and write `sitemap.xml`. A route without an entry is invisible to search engines.

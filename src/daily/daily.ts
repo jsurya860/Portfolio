@@ -107,7 +107,7 @@ export interface Stats {
 }
 
 /** Streak = consecutive days answered, ending today (or yesterday if today is still open). */
-export function computeStats(answers: Record<string, AnswerRecord>, today: Date): Stats {
+export function computeStats(answers: Record<string, { correct: boolean }>, today: Date): Stats {
   const keys = Object.keys(answers).sort();
   const correct = keys.filter((k) => answers[k].correct).length;
 

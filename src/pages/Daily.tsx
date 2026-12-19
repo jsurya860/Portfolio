@@ -6,6 +6,7 @@ import { pageMeta } from '../lib/seo';
 import { track } from '../lib/analytics';
 import { useQuestionBank } from '../daily/useQuestionBank';
 import { CHAPTERS, loadHistory } from '../exam/exam';
+import { loadTaskAnswers, taskFor } from '../daily/task';
 import {
   addDays,
   computeStats,
@@ -80,6 +81,11 @@ export default function Daily() {
   const meta = pageMeta('/daily');
   const { bank, ready } = useQuestionBank();
   const [today] = useState(() => new Date());
+  const todayTask = taskFor(today);
+  const [todayTaskDone] = useState(() => {
+    const r = loadTaskAnswers()[dateKey(today)];
+    return r?.id === todayTask.id ? r : null;
+  });
   const todayKey = dateKey(today);
   const [answers, setAnswers] = useState<Record<string, AnswerRecord>>(() => loadAnswers());
   const [copied, setCopied] = useState(false);
@@ -231,6 +237,23 @@ export default function Daily() {
               })}
             </div>
             <p className="muted small" style={{ marginTop: 10 }}>Saved in this browser only.</p>
+          </div>
+
+          <div className="card exam-cta">
+            <div>
+              <p className="label mb-3">Daily task</p>
+              <p className="card-title">{todayTask.title}</p>
+              <p className="muted small" style={{ marginTop: 8, lineHeight: 1.6 }}>
+                {todayTaskDone
+                  ? todayTaskDone.correct ? 'Solved today. Next task at midnight.' : todayTask.fields.length === 1 ? 'Not right today. See the working.' : `${todayTaskDone.right.length} of ${todayTask.fields.length} right today. See the working.`
+                  : `${todayTask.technique}. Work it out yourself, then check.`}
+              </p>
+            </div>
+            <div className="toolbar">
+              <Link className={`btn btn--sm ${todayTaskDone ? 'btn--ghost' : 'btn--primary'}`} to="/daily/task">
+                {todayTaskDone ? 'View task' : 'Solve today’s task'}
+              </Link>
+            </div>
           </div>
 
           <div className="card exam-cta">
