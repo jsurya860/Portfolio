@@ -110,7 +110,6 @@ export default function TestDataGenerator() {
   return (
     <PageShell
       meta={pageMeta('/tools/test-data-generator')}
-      eyebrow="Tool · test data"
       wide
       intro={<p>Realistic fake records for forms and databases, including Nepali names, cities and mobile numbers. Plus a list of edge-case strings that break real systems.</p>}
     >

@@ -74,7 +74,7 @@ export default function Contact() {
   const labelClass = 'block text-xs font-semibold text-[#0F172A] dark:text-[#9CA3AF] uppercase tracking-widest mb-2';
 
   return (
-    <section id="contact" className="py-14 sm:py-20 md:py-24 px-6 relative bg-[#F8FAFC] dark:bg-[#0F172A]">
+    <section id="contact" className="py-12 sm:py-14 md:py-16 px-6 relative bg-[#F8FAFC] dark:bg-[#0F172A]">
       <div className="max-w-xl mx-auto relative z-10">
 
         {/* Header */}

@@ -122,7 +122,6 @@ export default function BugReportFormatter() {
   return (
     <PageShell
       meta={pageMeta('/tools/bug-report-formatter')}
-      eyebrow="Tool · defect reporting"
       wide
       intro={<p>A bug that can’t be reproduced doesn’t get fixed. Fill this in, paste your rough steps in any format, and copy a report developers can act on.</p>}
     >

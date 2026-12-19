@@ -104,7 +104,7 @@ export default function BoundaryCalculator() {
             <tr key={r.value + r.why}>
               <td className="mono">{r.value}</td>
               <td>{r.partition}</td>
-              <td style={{ color: r.valid ? '#4ade80' : '#ff8a8b' }}>{r.valid ? 'Accept' : 'Reject'}</td>
+              <td style={{ color: r.valid ? 'var(--accent)' : 'var(--bug)' }}>{r.valid ? 'Accept' : 'Reject'}</td>
               <td className="muted">{r.why}</td>
             </tr>
           ))}
@@ -116,7 +116,6 @@ export default function BoundaryCalculator() {
   return (
     <PageShell
       meta={pageMeta('/tools/boundary-value-calculator')}
-      eyebrow="Tool · ISTQB test techniques"
       wide
       intro={<p>Enter the valid range of an input. You get the equivalence partitions and the boundary values to test, using both the 2-value and 3-value methods from the ISTQB syllabus.</p>}
     >

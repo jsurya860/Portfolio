@@ -1,19 +1,44 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { Menu, X } from 'lucide-react';
-import '@fontsource-variable/inter';
+import {
+  ArrowRight,
+  BookOpen,
+  Bug,
+  ClipboardCheck,
+  Github,
+  HelpCircle,
+  Home,
+  Linkedin,
+  Mail,
+  Menu,
+  Terminal,
+  Wrench,
+  X,
+  type LucideIcon,
+} from 'lucide-react';
 import './site-base.css';
 import './pages.css';
 import { useSeo, type PageMeta } from '../lib/seo';
+import ThemeToggle from '../components/ThemeToggle';
 
-const SOCIAL = [
-  { id: 'linkedin', platform: 'LinkedIn', url: 'https://linkedin.com/in/jsurya860' },
-  { id: 'github', platform: 'GitHub', url: 'https://github.com/jsurya860' },
-  { id: 'email', platform: 'Email', url: 'mailto:jsurya860@gmail.com' },
+const SOCIAL: { id: string; platform: string; url: string; Icon: LucideIcon }[] = [
+  { id: 'linkedin', platform: 'LinkedIn', url: 'https://linkedin.com/in/jsurya860', Icon: Linkedin },
+  { id: 'github', platform: 'GitHub', url: 'https://github.com/jsurya860', Icon: Github },
+  { id: 'email', platform: 'Email', url: 'mailto:jsurya860@gmail.com', Icon: Mail },
 ];
 
-const HUB_LINKS = [
+const HUB_ICONS: Record<string, LucideIcon> = {
+  '/daily': HelpCircle,
+  '/exam': ClipboardCheck,
+  '/exam/resources': BookOpen,
+  '/tools': Wrench,
+  '/playground': Bug,
+};
+
+const HUB_LINKS: { to: string; label: string; end?: boolean }[] = [
   { to: '/daily', label: 'Daily' },
+  { to: '/exam', label: 'Mock Exam', end: true },
+  { to: '/exam/resources', label: 'Exam Resources' },
   { to: '/tools', label: 'Tools' },
   { to: '/playground', label: 'Bug Hunt' },
 ];
@@ -27,7 +52,7 @@ function ShellNav() {
         <ul className="site-nav__links">
           {HUB_LINKS.map((l) => (
             <li key={l.to}>
-              <NavLink to={l.to} className={({ isActive }) => (isActive ? 'is-active' : '')}>{l.label}</NavLink>
+              <NavLink to={l.to} end={l.end} className={({ isActive }) => (isActive ? 'is-active' : '')}>{l.label}</NavLink>
             </li>
           ))}
         </ul>
@@ -59,73 +84,97 @@ function ShellNav() {
 /** Recruiter funnel shown at the bottom of every learning page. */
 export function AuthorCta() {
   return (
-    <aside className="author-cta">
-      <div>
-        <p className="label mb-3">Built by</p>
-        <p className="author-cta__name">Surya Joshi, QA Engineer</p>
-        <p className="author-cta__text">
-          I test web apps, APIs and business systems for a living. These tools and questions come from that work.
-        </p>
+    <aside className="author-cta" aria-label="About the author">
+      <div className="author-cta__who">
+        <div className="author-cta__mono" aria-hidden="true"><span>SJ</span></div>
+        <div className="author-cta__body">
+          <p className="author-cta__by">Built by</p>
+          <p className="author-cta__name">Surya Joshi, QA Engineer</p>
+          <p className="author-cta__text">
+            I test web apps, APIs and business systems for a living. These tools and questions come from that work.
+          </p>
+        </div>
       </div>
       <div className="author-cta__actions">
-        <Link className="btn btn--primary" to="/">See my work</Link>
-        <a className="btn btn--ghost" href="mailto:jsurya860@gmail.com">
-          Hire me
-        </a>
+        <Link className="btn btn--primary" to="/">See my work <ArrowRight className="w-4 h-4" aria-hidden="true" /></Link>
+        <a className="btn btn--ghost" href="mailto:jsurya860@gmail.com">Hire me</a>
       </div>
     </aside>
   );
 }
 
+/** Same layout as the homepage footer: brand and socials, then links and status. */
 function ShellFooter() {
   const year = new Date().getFullYear();
   return (
-    <footer className="site-footer">
+    <footer className="shell-footer">
       <div className="container">
-        <div className="footer-grid">
-          <div>
-            <p className="footer-brand">Surya Joshi</p>
-            <p className="footer-tag">QA Engineer. Free daily practice and tools for software testers.</p>
+        <div className="shell-footer__main">
+          <div className="shell-footer__brand">
+            <Link to="/" className="shell-footer__name">
+              <span className="shell-footer__mark" aria-hidden="true"><Terminal className="w-3.5 h-3.5" /></span>
+              Surya Joshi
+            </Link>
+            <p className="shell-footer__tag">QA Engineer. Free daily practice and tools for software testers.</p>
           </div>
-          <div>
-            <p className="label mb-4">Learn</p>
-            <ul className="footer-links">
-              {HUB_LINKS.map((l) => (
-                <li key={l.to}><Link to={l.to}>{l.label}</Link></li>
-              ))}
-            </ul>
-          </div>
-          <div>
-            <p className="label mb-4">Elsewhere</p>
-            <ul className="footer-links">
-              <li><Link to="/">Portfolio</Link></li>
-              {SOCIAL.map((s) => (
-                <li key={s.id}>
-                  <a href={s.url} target={s.url.startsWith('mailto:') ? undefined : '_blank'} rel="noopener noreferrer">{s.platform}</a>
-                </li>
-              ))}
-            </ul>
+          <div className="shell-footer__social">
+            <Link to="/" className="icon-btn" aria-label="Portfolio" title="Portfolio"><Home className="w-4 h-4" /></Link>
+            {SOCIAL.map(({ id, platform, url, Icon }) => (
+              <a
+                key={id}
+                href={url}
+                className="icon-btn"
+                aria-label={platform}
+                title={platform}
+                target={url.startsWith('mailto:') ? undefined : '_blank'}
+                rel="noopener noreferrer"
+              >
+                <Icon className="w-4 h-4" />
+              </a>
+            ))}
           </div>
         </div>
-        <div className="footer-bottom">
+        <div className="shell-footer__bottom">
           <span>© {year} Surya Joshi</span>
-          <span className="flex items-center gap-2"><span className="status-dot" />All tests passing</span>
+          <nav aria-label="Learn" className="shell-footer__links">
+            {HUB_LINKS.map((l) => {
+              const Icon = HUB_ICONS[l.to] ?? HelpCircle;
+              return (
+                <Link key={l.to} to={l.to}>
+                  <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+                  {l.label}
+                </Link>
+              );
+            })}
+          </nav>
+          <span className="shell-footer__status"><span className="status-dot" />All tests passing</span>
         </div>
       </div>
     </footer>
   );
 }
 
-export default function PageShell({ meta, eyebrow, intro, children, wide = false, hideCta = false }: {
+/** Homepage heading style: last word in the accent colour. */
+function PageTitle({ text }: { text: string }) {
+  const cut = text.lastIndexOf(' ');
+  return (
+    <>
+      <h1 className="page-title">
+        {cut > 0 ? <>{text.slice(0, cut + 1)}<span className="page-title__accent">{text.slice(cut + 1)}</span></> : text}
+      </h1>
+    </>
+  );
+}
+
+export default function PageShell({ meta, intro, children, wide = false, hideCta = false }: {
   meta: PageMeta;
-  eyebrow: string;
   intro?: ReactNode;
   children: ReactNode;
   wide?: boolean;
   hideCta?: boolean;
 }) {
   useSeo(meta);
-  // Dark stage for these pages, whatever theme the homepage toggle left on <html>.
+  // Page background on <html>/<body>; colours follow the shared light/dark theme.
   useEffect(() => {
     const root = document.documentElement;
     root.classList.add('site-root');
@@ -137,8 +186,7 @@ export default function PageShell({ meta, eyebrow, intro, children, wide = false
       <main className="page-main">
         <div className={wide ? 'container' : 'container-narrow'}>
           <header className="page-head">
-            <p className="eyebrow">{eyebrow}</p>
-            <h1 className="page-title">{meta.heading ?? meta.title}</h1>
+            <PageTitle text={meta.heading ?? meta.title} />
             {intro && <div className="section-intro">{intro}</div>}
           </header>
           {children}
@@ -146,6 +194,7 @@ export default function PageShell({ meta, eyebrow, intro, children, wide = false
         </div>
       </main>
       <ShellFooter />
+      <ThemeToggle />
     </div>
   );
 }

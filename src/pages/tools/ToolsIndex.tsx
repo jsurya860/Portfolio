@@ -15,7 +15,6 @@ export default function ToolsIndex() {
   return (
     <PageShell
       meta={pageMeta('/tools')}
-      eyebrow="Free · runs in your browser"
       wide
       intro={<p>Small tools I wanted at work, free for every tester. Nothing you type leaves your browser.</p>}
     >

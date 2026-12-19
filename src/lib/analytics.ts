@@ -86,7 +86,7 @@ export function trackPageView(path: string, title: string) {
   dl().push({ event: 'virtual_page_view', page_path: path, page_title: title, page_location: window.location.href });
 }
 
-export type AnalyticsEvent = 'quiz_answer' | 'tool_used' | 'bug_found' | 'hunt_finished' | 'cv_download' | 'contact_click' | 'share';
+export type AnalyticsEvent = 'quiz_answer' | 'tool_used' | 'bug_found' | 'hunt_finished' | 'cv_download' | 'contact_click' | 'share' | 'exam_start' | 'exam_finish' | 'practice_menu';
 
 export function track(event: AnalyticsEvent, params: Record<string, string | number | boolean> = {}) {
   if (!started) return;

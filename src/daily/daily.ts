@@ -76,6 +76,29 @@ export function saveAnswer(key: string, record: AnswerRecord): Record<string, An
   return store.answers;
 }
 
+const PRACTICE_KEY = 'qa-daily-practice-v1';
+
+/** Latest practice attempt at a past day's question, keyed by date. Never affects the streak. */
+export function loadPractice(): Record<string, AnswerRecord> {
+  try {
+    const raw = localStorage.getItem(PRACTICE_KEY);
+    const parsed = raw ? (JSON.parse(raw) as Record<string, AnswerRecord>) : {};
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+export function savePractice(key: string, record: AnswerRecord): Record<string, AnswerRecord> {
+  const all = { ...loadPractice(), [key]: record };
+  try {
+    localStorage.setItem(PRACTICE_KEY, JSON.stringify(all));
+  } catch {
+    /* storage blocked: keep it for this visit */
+  }
+  return all;
+}
+
 export interface Stats {
   streak: number;
   best: number;
@@ -84,7 +107,7 @@ export interface Stats {
 }
 
 /** Streak = consecutive days answered, ending today (or yesterday if today is still open). */
-export function computeStats(answers: Record<string, AnswerRecord>, today: Date): Stats {
+export function computeStats(answers: Record<string, { correct: boolean }>, today: Date): Stats {
   const keys = Object.keys(answers).sort();
   const correct = keys.filter((k) => answers[k].correct).length;
 
@@ -108,10 +131,25 @@ export function computeStats(answers: Record<string, AnswerRecord>, today: Date)
   return { streak, best: Math.max(best, streak), answered: keys.length, correct };
 }
 
-export function shareText(n: number, correct: boolean, streak: number): string {
+/**
+ * Questions answered in total: on the day or later in practice. A question
+ * counts as correct once you have got it right either way. Streaks still only
+ * count answers given on the day (see computeStats).
+ */
+export function answeredTotals(
+  answers: Record<string, AnswerRecord>,
+  practiced: Record<string, AnswerRecord>,
+): { answered: number; correct: number } {
+  const keys = new Set([...Object.keys(answers), ...Object.keys(practiced)]);
+  let correct = 0;
+  for (const k of keys) if (answers[k]?.correct || practiced[k]?.correct) correct++;
+  return { answered: keys.size, correct };
+}
+
+export function shareText(correct: boolean, streak: number): string {
   const lines = [
-    `QA Daily #${n} ${correct ? '✅' : '❌'}`,
-    streak > 1 ? `🔥 ${streak}-day streak` : null,
+    correct ? `I answered today's QA Question of the Day correctly.` : `I missed today's QA Question of the Day.`,
+    streak > 1 ? `Streak: ${streak} days in a row.` : null,
     'One ISTQB-style testing question a day:',
     'https://joshisurya.com.np/daily',
   ];

@@ -18,6 +18,7 @@ import SystemIntro from './components/SystemIntro';
 import FloatingElements from './components/FloatingElements';
 import Experience from './components/Experience';
 import ThemeToggle from './components/ThemeToggle';
+import PracticeDock from './components/PracticeDock';
 import Analytics from './components/Analytics';
 
 // The learning hub pages are lazy-loaded so the homepage bundle is unchanged.
@@ -29,6 +30,10 @@ const JsonChecker = lazy(() => import('./pages/tools/JsonChecker'));
 const BoundaryCalculator = lazy(() => import('./pages/tools/BoundaryCalculator'));
 const TestDataGenerator = lazy(() => import('./pages/tools/TestDataGenerator'));
 const Playground = lazy(() => import('./pages/Playground'));
+const ExamHub = lazy(() => import('./pages/exam/ExamHub'));
+const ChapterTheory = lazy(() => import('./pages/exam/ChapterTheory'));
+const ExamResources = lazy(() => import('./pages/exam/ExamResources'));
+const ExamRunner = lazy(() => import('./pages/exam/ExamRunner'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
 /** The portfolio homepage, exactly as deployed. */
@@ -36,6 +41,7 @@ function Home() {
   return (
     <div className="min-h-screen bg-primary text-primary selection:bg-accent-primary/30 transition-colors duration-300">
       <ThemeToggle />
+      <PracticeDock />
       <SystemIntro />
       <FloatingElements />
       <SmoothScroll />
@@ -120,6 +126,10 @@ function App() {
           <Route path="/tools/boundary-value-calculator" element={<BoundaryCalculator />} />
           <Route path="/tools/test-data-generator" element={<TestDataGenerator />} />
           <Route path="/playground" element={<Playground />} />
+          <Route path="/exam" element={<ExamHub />} />
+          <Route path="/exam/resources" element={<ExamResources />} />
+          <Route path="/exam/resources/:chapterId" element={<ChapterTheory />} />
+          <Route path="/exam/:paperId" element={<ExamRunner />} />
           <Route path="/admin" element={<AdminPage />} />
           <Route path="/reset-password" element={<ResetPassword onSuccess={() => window.location.assign('/admin')} />} />
           <Route path="/index.html" element={<Navigate to="/" replace />} />

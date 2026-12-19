@@ -111,7 +111,7 @@ export default function Playground() {
   };
 
   const share = [
-    `🐞 I found ${found.length}/${BUGS.length} planted bugs in the Bug Hunt (score ${points}, ${fmt(elapsed)}).`,
+    `I found ${found.length}/${BUGS.length} planted bugs in the Bug Hunt (score ${points}, ${fmt(elapsed)}).`,
     'Can you beat it? https://joshisurya.com.np/playground',
   ].join('\n');
 
@@ -129,7 +129,6 @@ export default function Playground() {
   return (
     <PageShell
       meta={pageMeta('/playground')}
-      eyebrow={`Bug Hunt · ${BUGS.length} planted bugs`}
       wide
       intro={
         <p>

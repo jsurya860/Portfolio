@@ -1,44 +1,48 @@
 /* ════════════════════════════════════════════════════════════════
    Design system for the learning hub pages (/daily, /tools, /playground).
-   Near-black stage, one signal-green accent. Everything is scoped under
+   Colours come from the homepage tokens in index.css. Everything is scoped under
    .site, so the homepage's own styles are not affected.
    ════════════════════════════════════════════════════════════════ */
 
 .site {
-  --ink: #050506;
-  --ink-2: #0b0b0d;
-  --surface: rgba(255, 255, 255, 0.035);
-  --surface-2: rgba(255, 255, 255, 0.06);
-  --line: rgba(255, 255, 255, 0.09);
-  --fg: #f5f5f7;
-  --fg-2: #a1a1a6;
-  --fg-3: #6e6e73;
-  --accent: #4ade80;
-  --accent-soft: rgba(74, 222, 128, 0.14);
-  --bug: #ff4d4f;
+  /* Same tokens as the homepage (src/index.css), so light/dark follow the
+     shared theme toggle. */
+  --ink: var(--bg-primary);
+  --ink-2: var(--bg-secondary);
+  --surface: var(--card-bg);
+  --surface-2: color-mix(in srgb, var(--text-primary) 5%, transparent);
+  --line: var(--card-border);
+  --field: var(--bg-secondary);
+  --fg: var(--text-primary);
+  --fg-2: var(--text-secondary);
+  --fg-3: var(--text-tertiary);
+  --accent: var(--accent-primary);
+  --accent-2: var(--accent-secondary);
+  --accent-soft: var(--glow-green);
+  --accent-hover: #22C55E;
+  --on-accent: #fff;
+  --bug: var(--accent-error);
+  --warn: var(--accent-warning);
+  --mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, Consolas, monospace;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --gutter: clamp(20px, 5vw, 64px);
 
   background: var(--ink);
   color: var(--fg);
   font-family: 'Inter Variable', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  font-feature-settings: 'ss01', 'cv11';
   -webkit-font-smoothing: antialiased;
   min-height: 100vh;
   overflow-x: clip;
 }
-
-/* index.css transitions every colour property on every element for the
-   theme toggle; that fights scroll-driven styles. Zero specificity so any
-   component rule below can opt back in. */
-:where(.site, .site *, .site *::before, .site *::after) {
-  transition: none;
+.dark .site {
+  --field: rgba(0, 0, 0, 0.25);
+  --accent-hover: #16A34A;
+  --on-accent: #0F172A;
 }
 
 html.site-root,
 html.site-root body {
-  background: #050506;
-  color-scheme: dark;
+  background: var(--bg-primary);
 }
 /* framer-motion's useScroll measures targets against <html>. */
 html {
@@ -46,8 +50,7 @@ html {
 }
 
 .site ::selection {
-  background: rgba(74, 222, 128, 0.3);
-  color: #fff;
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
 }
 
 .site :focus-visible {
@@ -59,7 +62,7 @@ html {
 /* ── Type ─────────────────────────────────────────────────────── */
 
 .site .eyebrow {
-  font: 500 12px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font: 500 12px/1 var(--mono);
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: var(--accent);
@@ -87,7 +90,7 @@ html {
   color: var(--accent);
 }
 .site .label {
-  font: 500 12px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font: 500 12px/1 var(--mono);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--fg-3);
@@ -131,9 +134,9 @@ html {
   gap: 10px;
   height: 48px;
   padding: 0 24px;
-  border-radius: 999px;
-  font-size: 15px;
-  font-weight: 550;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 700;
   letter-spacing: -0.01em;
   transition: background-color 0.25s var(--ease), color 0.25s var(--ease), border-color 0.25s var(--ease), transform 0.25s var(--ease);
   justify-content: center;
@@ -148,20 +151,20 @@ html {
 }
 .site .btn--primary {
   background: var(--accent);
-  color: #03140a;
+  color: var(--on-accent);
+  box-shadow: 0 4px 14px var(--glow-green);
 }
 .site .btn--primary:hover {
-  background: #86efac;
+  background: var(--accent-hover);
 }
 .site .btn--ghost {
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--fg);
-  backdrop-filter: blur(12px);
+  border: 1px solid color-mix(in srgb, var(--accent-2) 50%, transparent);
+  color: var(--accent-2);
 }
 .site .btn--ghost:hover {
-  border-color: rgba(255, 255, 255, 0.28);
-  background: var(--surface-2);
+  border-color: var(--accent-2);
+  background: color-mix(in srgb, var(--accent-2) 8%, transparent);
+  box-shadow: 0 4px 14px var(--glow-blue);
 }
 .site .link-arrow {
   display: inline-flex;
@@ -183,7 +186,7 @@ html {
   border-radius: 999px;
   background: var(--accent-soft);
   color: var(--accent);
-  font: 600 10px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font: 600 10px/1 var(--mono);
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -206,7 +209,7 @@ html {
   height: 100svh;
   overflow: hidden;
   background:
-    radial-gradient(120% 80% at 50% 38%, #0d0f0e 0%, var(--ink) 62%);
+    radial-gradient(120% 80% at 50% 38%, var(--ink-2) 0%, var(--ink) 62%);
 }
 .site .film-canvas {
   position: absolute;
@@ -218,7 +221,7 @@ html {
   position: absolute;
   inset: auto 0 0 0;
   height: 42%;
-  background: linear-gradient(to top, var(--ink) 18%, rgba(5, 5, 6, 0.75) 55%, transparent);
+  background: linear-gradient(to top, var(--ink) 18%, color-mix(in srgb, var(--ink) 75%, transparent) 55%, transparent);
   pointer-events: none;
 }
 
@@ -291,7 +294,7 @@ html {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font: 500 11px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font: 500 11px/1 var(--mono);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--fg-3);
@@ -336,7 +339,7 @@ html {
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  font: 500 11px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font: 500 11px/1 var(--mono);
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--fg-3);
@@ -352,7 +355,7 @@ html {
   position: absolute;
   right: var(--gutter);
   bottom: 24px;
-  font: 500 11px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font: 500 11px/1 var(--mono);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--fg-3);
@@ -369,7 +372,7 @@ html {
   position: fixed;
   inset: 0 0 auto 0;
   z-index: 50;
-  background: rgba(5, 5, 6, 0.72);
+  background: color-mix(in srgb, var(--ink) 80%, transparent);
   backdrop-filter: saturate(160%) blur(18px);
   -webkit-backdrop-filter: saturate(160%) blur(18px);
   border-bottom: 1px solid var(--line);
@@ -415,14 +418,15 @@ html {
   align-items: center;
   padding: 0 14px;
   border-radius: 999px;
-  background: var(--fg);
-  color: var(--ink);
+  border: 1px solid color-mix(in srgb, var(--accent-2) 50%, transparent);
+  color: var(--accent-2);
   font-size: 13px;
-  font-weight: 600;
-  transition: background-color 0.2s;
+  font-weight: 700;
+  transition: background-color 0.2s, border-color 0.2s;
 }
 .site .site-nav__cta:hover {
-  background: var(--accent);
+  border-color: var(--accent-2);
+  background: color-mix(in srgb, var(--accent-2) 8%, transparent);
 }
 .site .site-nav__learn {
   display: none;
@@ -430,7 +434,7 @@ html {
   align-items: center;
   padding: 0 14px;
   border-radius: 999px;
-  border: 1px solid rgba(74, 222, 128, 0.4);
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
   color: var(--accent);
   font-size: 13px;
   font-weight: 600;
@@ -545,7 +549,7 @@ html {
   border-bottom: 1px solid var(--line);
 }
 .site .craft-item__index {
-  font: 500 13px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font: 500 13px/1 var(--mono);
   color: var(--accent);
 }
 .site .craft-item__name {
@@ -584,7 +588,7 @@ html {
 }
 .site .marquee__item--outline {
   color: transparent;
-  -webkit-text-stroke: 1px rgba(255, 255, 255, 0.28);
+  -webkit-text-stroke: 1px color-mix(in srgb, var(--fg) 22%, transparent);
 }
 .site .marquee__dot {
   margin: 0 0.5em;
@@ -614,7 +618,7 @@ html {
 }
 .site .chip:hover {
   color: var(--fg);
-  border-color: rgba(74, 222, 128, 0.5);
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
 }
 
 /* ── Rows (journey) ───────────────────────────────────────────── */
@@ -632,7 +636,7 @@ html {
   display: flex;
   align-items: center;
   gap: 12px;
-  font: 500 13px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font: 500 13px/1.4 var(--mono);
   color: var(--fg-3);
 }
 .site .row__title h3 {
@@ -686,12 +690,12 @@ html {
   min-height: 300px;
   padding: clamp(24px, 3vw, 40px);
   border-radius: 28px;
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.015));
+  background: linear-gradient(160deg, color-mix(in srgb, var(--fg) 4%, transparent), color-mix(in srgb, var(--fg) 3%, transparent));
   border: 1px solid var(--line);
   transition: border-color 0.3s var(--ease), transform 0.4s var(--ease), background-color 0.3s;
 }
 .site .work-card:hover {
-  border-color: rgba(74, 222, 128, 0.4);
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
   transform: translateY(-4px);
 }
 .site .work-card--skeleton {
@@ -705,7 +709,7 @@ html {
   justify-content: space-between;
   align-items: center;
   color: var(--fg-3);
-  font: 500 13px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font: 500 13px/1 var(--mono);
 }
 .site .work-card__arrow {
   width: 22px;
@@ -845,7 +849,7 @@ html {
   width: 1100px;
   height: 900px;
   translate: -50% 0;
-  background: radial-gradient(closest-side, rgba(74, 222, 128, 0.12), transparent);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 12%, transparent), transparent);
   pointer-events: none;
 }
 .site .closing-grid {
@@ -861,7 +865,7 @@ html {
   gap: 16px;
   padding: clamp(24px, 3vw, 36px);
   border-radius: 28px;
-  background: rgba(255, 255, 255, 0.04);
+  background: color-mix(in srgb, var(--fg) 3%, transparent);
   border: 1px solid var(--line);
   backdrop-filter: blur(20px);
 }
@@ -883,7 +887,7 @@ html {
   gap: 8px;
 }
 .site .field > span {
-  font: 500 11px/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font: 500 11px/1 var(--mono);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--fg-3);
@@ -894,11 +898,11 @@ html {
   width: 100%;
   padding: 13px 16px;
   border-radius: 14px;
-  background: rgba(0, 0, 0, 0.35);
+  background: var(--field);
   border: 1px solid var(--line);
   color: var(--fg);
   font-size: 15px;
-  color-scheme: dark;
+  
   transition: border-color 0.2s;
 }
 .site .field textarea {
@@ -913,7 +917,7 @@ html {
   display: flex;
   gap: 10px;
   align-items: center;
-  color: #ff8a8b;
+  color: var(--bug);
   font-size: 14px;
 }
 
