@@ -99,7 +99,7 @@ export default function Daily() {
     track('quiz_answer', { question_id: q.id, correct, day: n });
   };
 
-  const text = mine ? shareText(n, mine.correct, stats.streak) : '';
+  const text = mine ? shareText(mine.correct, stats.streak) : '';
 
   const copy = async () => {
     try {
@@ -114,7 +114,7 @@ export default function Daily() {
 
   const nativeShare = async () => {
     try {
-      await navigator.share({ title: `QA Daily #${n}`, text });
+      await navigator.share({ title: 'QA Question of the Day', text });
       track('share', { channel: 'native', from: 'daily' });
     } catch {
       /* cancelled */
@@ -141,7 +141,6 @@ export default function Daily() {
   return (
     <PageShell
       meta={meta}
-      eyebrow={`QA Daily #${n}`}
       wide
       intro={<p>One ISTQB Foundation-style testing question a day. Same question for everyone, new one at midnight. Keep your streak going.</p>}
     >

@@ -1697,3 +1697,31 @@
 .site.page .exam-bar {
   margin-bottom: 16px;
 }
+
+/* ── Heading weights: titles stand clearly apart from body text ─ */
+/* Scale (docs/design-standards.md): page title 800, section and card
+   titles 700, sub-headings and questions 650, body 400, labels 500. */
+.site.page .page-title {
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+.site.page .card-title,
+.site.page .res-h2,
+.site.page .exam-h2,
+.site.page .hub-card__title,
+.site.page .author-cta__name,
+.site.page .footer-brand,
+.site.page .quiz-stat__v,
+.site.page .exam-score__value,
+.site.page .res-step__title,
+.site.page .res-chapter-card__title {
+  font-weight: 700;
+}
+.site.page .res-h3,
+.site.page .quiz-q,
+.site.page .res-glossary dt {
+  font-weight: 650;
+}
+.site.page .site-nav__brand {
+  font-weight: 700;
+}

@@ -5,7 +5,6 @@ export default function NotFound() {
   return (
     <PageShell
       meta={{ path: '/404', title: 'Page not found | Surya Joshi', description: 'This page does not exist.', heading: '404: test failed' }}
-      eyebrow="Expected: page · Actual: nothing"
       intro={<p>That page doesn’t exist. Good catch, though.</p>}
     >
       <div className="toolbar">

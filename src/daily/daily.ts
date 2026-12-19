@@ -131,10 +131,10 @@ export function computeStats(answers: Record<string, AnswerRecord>, today: Date)
   return { streak, best: Math.max(best, streak), answered: keys.length, correct };
 }
 
-export function shareText(n: number, correct: boolean, streak: number): string {
+export function shareText(correct: boolean, streak: number): string {
   const lines = [
-    `QA Daily #${n} ${correct ? '✅' : '❌'}`,
-    streak > 1 ? `🔥 ${streak}-day streak` : null,
+    correct ? `I answered today's QA Question of the Day correctly.` : `I missed today's QA Question of the Day.`,
+    streak > 1 ? `Streak: ${streak} days in a row.` : null,
     'One ISTQB-style testing question a day:',
     'https://joshisurya.com.np/daily',
   ];

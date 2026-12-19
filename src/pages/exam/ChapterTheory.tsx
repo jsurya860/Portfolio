@@ -52,9 +52,8 @@ function Theory({ n }: { n: Chapter }) {
   return (
     <PageShell
       meta={pageMeta(`/exam/resources/chapter-${n}`)}
-      eyebrow={`Chapter ${n} theory · ${c.weight} of 40 exam questions`}
       wide
-      intro={<p>{theory.summary} Read each section, tick it off, then test yourself with the chapter practice set.</p>}
+      intro={<p>{theory.summary} This chapter carries {c.weight} of the 40 exam questions. Read each section, tick it off, then test yourself with the chapter practice set.</p>}
     >
       <div className="res-layout">
         <nav className="res-side no-print" aria-label="Sections in this chapter">

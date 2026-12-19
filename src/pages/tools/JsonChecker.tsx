@@ -89,7 +89,6 @@ export default function JsonChecker() {
   return (
     <PageShell
       meta={pageMeta('/tools/json-checker')}
-      eyebrow="Tool · API testing"
       wide
       intro={<p>Paste an API response. Format it, check it against the contract, or compare it with another response to see exactly what changed.</p>}
     >

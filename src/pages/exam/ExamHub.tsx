@@ -30,7 +30,6 @@ export default function ExamHub() {
   return (
     <PageShell
       meta={pageMeta('/exam')}
-      eyebrow="ISTQB CTFL v4.0 style · free"
       wide
       intro={
         <p>

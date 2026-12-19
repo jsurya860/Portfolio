@@ -4,6 +4,11 @@ export default {
   darkMode: 'class',
   theme: {
     extend: {
+      // One standard type system for the whole site (docs/design-standards.md).
+      fontFamily: {
+        sans: ["'Inter Variable'", "'Inter'", '-apple-system', 'BlinkMacSystemFont', "'Segoe UI'", 'Roboto', 'sans-serif'],
+        mono: ["'JetBrains Mono Variable'", "'JetBrains Mono'", 'ui-monospace', 'Consolas', 'monospace'],
+      },
       backgroundColor: {
         primary:   'var(--bg-primary)',
         secondary: 'var(--bg-secondary)',

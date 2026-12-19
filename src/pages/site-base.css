@@ -23,7 +23,7 @@
   --on-accent: #fff;
   --bug: var(--accent-error);
   --warn: var(--accent-warning);
-  --mono: 'JetBrains Mono', 'Fira Code', ui-monospace, Consolas, monospace;
+  --mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, Consolas, monospace;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --gutter: clamp(20px, 5vw, 64px);
 

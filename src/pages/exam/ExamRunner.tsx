@@ -170,7 +170,7 @@ function Runner({ info }: { info: PaperInfo }) {
 
   if (view === 'intro') {
     return (
-      <PageShell meta={meta} eyebrow={info.timed ? 'Timed mock exam' : 'Untimed chapter practice'} intro={<IntroText info={info} />}>
+      <PageShell meta={meta} intro={<IntroText info={info} />}>
         <Intro info={info} extended={extended} setExtended={setExtended} onStart={start} />
       </PageShell>
     );
@@ -178,7 +178,7 @@ function Runner({ info }: { info: PaperInfo }) {
 
   if (view === 'result' && session) {
     return (
-      <PageShell meta={meta} eyebrow="Your result">
+      <PageShell meta={meta}>
         <Result info={info} session={session} questions={questions} onRetake={retake} />
       </PageShell>
     );
@@ -194,7 +194,7 @@ function Runner({ info }: { info: PaperInfo }) {
   const chapter = CHAPTERS[q.chapter - 1];
 
   return (
-    <PageShell meta={meta} eyebrow={info.timed ? 'Exam in progress' : 'Practice in progress'} hideCta>
+    <PageShell meta={meta} hideCta>
       <div className="exam-bar" role="region" aria-label="Exam status">
         <div className="exam-bar__row">
           {remaining !== null ? (
@@ -408,7 +408,7 @@ function Result({ info, session, questions, onRetake }: {
   const wrongCount = questions.filter((q) => session.answers[q.id] !== q.answer).length;
 
   const shareUrl = `${SITE.url}/exam`;
-  const shareText = `I scored ${r.score}/${r.total} (${pct}%) on ${info.title}, a free ISTQB CTFL-style mock exam. ${r.passed ? 'Passed ✅' : 'Back to revising 📚'} ${shareUrl}`;
+  const shareText = `I scored ${r.score}/${r.total} (${pct}%) on ${info.title}, a free ISTQB CTFL-style mock exam. ${r.passed ? 'Passed.' : 'Still revising.'} ${shareUrl}`;
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(shareText);

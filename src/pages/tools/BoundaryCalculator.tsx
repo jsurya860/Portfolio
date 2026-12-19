@@ -116,7 +116,6 @@ export default function BoundaryCalculator() {
   return (
     <PageShell
       meta={pageMeta('/tools/boundary-value-calculator')}
-      eyebrow="Tool · ISTQB test techniques"
       wide
       intro={<p>Enter the valid range of an input. You get the equivalence partitions and the boundary values to test, using both the 2-value and 3-value methods from the ISTQB syllabus.</p>}
     >

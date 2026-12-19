@@ -1,7 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
-import '@fontsource-variable/inter';
 import './site-base.css';
 import './pages.css';
 import { useSeo, type PageMeta } from '../lib/seo';
@@ -132,9 +131,8 @@ function PageTitle({ text }: { text: string }) {
   );
 }
 
-export default function PageShell({ meta, eyebrow, intro, children, wide = false, hideCta = false }: {
+export default function PageShell({ meta, intro, children, wide = false, hideCta = false }: {
   meta: PageMeta;
-  eyebrow: string;
   intro?: ReactNode;
   children: ReactNode;
   wide?: boolean;
@@ -153,7 +151,6 @@ export default function PageShell({ meta, eyebrow, intro, children, wide = false
       <main className="page-main">
         <div className={wide ? 'container' : 'container-narrow'}>
           <header className="page-head">
-            <p className="eyebrow">{eyebrow}</p>
             <PageTitle text={meta.heading ?? meta.title} />
             {intro && <div className="section-intro">{intro}</div>}
           </header>

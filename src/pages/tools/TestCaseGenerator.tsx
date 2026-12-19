@@ -87,7 +87,6 @@ export default function TestCaseGenerator() {
   return (
     <PageShell
       meta={pageMeta('/tools/test-case-generator')}
-      eyebrow="Tool · test design"
       wide
       intro={<p>Write test cases the way reviewers like them: one action per step, one observable expected result per step. Export when you’re done.</p>}
     >

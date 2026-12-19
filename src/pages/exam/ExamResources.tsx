@@ -145,7 +145,6 @@ export default function ExamResources() {
   return (
     <PageShell
       meta={pageMeta('/exam/resources')}
-      eyebrow="ISTQB CTFL v4.0 · revision"
       wide
       intro={
         <p>
