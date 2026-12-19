@@ -15,6 +15,7 @@ const SOCIAL = [
 
 const HUB_LINKS = [
   { to: '/daily', label: 'Daily' },
+  { to: '/exam', label: 'Mock Exam' },
   { to: '/tools', label: 'Tools' },
   { to: '/playground', label: 'Bug Hunt' },
 ];

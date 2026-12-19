@@ -223,7 +223,8 @@ export default function Daily() {
       <div className="card">
         <p className="card-title">Want more practice?</p>
         <p className="muted" style={{ marginTop: 8 }}>
-          Try the <Link className="accent" to="/tools/boundary-value-calculator">boundary value calculator</Link>, or hunt bugs in the{' '}
+          Take a full <Link className="accent" to="/exam">40-question timed mock exam</Link>, try the{' '}
+          <Link className="accent" to="/tools/boundary-value-calculator">boundary value calculator</Link>, or hunt bugs in the{' '}
           <Link className="accent" to="/playground">Bug Hunt playground</Link>.
         </p>
       </div>

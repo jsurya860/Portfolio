@@ -60,6 +60,36 @@
       "title": "Bug Hunt — find the planted bugs | Surya Joshi",
       "description": "A tiny shop with bugs planted on purpose. Explore it like a tester, report what you find, get a score and learn what each bug teaches.",
       "heading": "Bug Hunt playground"
+    },
+    {
+      "path": "/exam",
+      "title": "Free ISTQB CTFL Mock Exams — timed, 40 questions | Surya Joshi",
+      "description": "Free timed ISTQB Foundation Level (CTFL v4.0) style mock exams: 40 questions in 60 minutes, pass mark 26, with a score, chapter breakdown and explanations.",
+      "heading": "ISTQB Foundation mock exams"
+    },
+    {
+      "path": "/exam/resources",
+      "title": "ISTQB CTFL v4.0 Study Guide — cheat sheets, study plan & glossary | Surya Joshi",
+      "description": "Free ISTQB Foundation Level revision: exam format, 2- and 4-week study plans, cheat sheets for EP, BVA, decision tables, state transitions and coverage, formulas, glossary and exam tips.",
+      "heading": "Exam resources"
+    },
+    {
+      "path": "/exam/paper-1",
+      "title": "ISTQB CTFL Mock Exam 1 — free 40-question timed paper | Surya Joshi",
+      "description": "Mock exam 1: 40 ISTQB Foundation Level v4.0 style questions in 60 minutes, weighted by chapter. Instant score, pass/fail and an explanation for every answer.",
+      "heading": "Mock exam 1"
+    },
+    {
+      "path": "/exam/paper-2",
+      "title": "ISTQB CTFL Mock Exam 2 — free 40-question timed paper | Surya Joshi",
+      "description": "Mock exam 2: 40 ISTQB Foundation Level v4.0 style questions in 60 minutes, weighted by chapter. Instant score, pass/fail and an explanation for every answer.",
+      "heading": "Mock exam 2"
+    },
+    {
+      "path": "/exam/paper-3",
+      "title": "ISTQB CTFL Mock Exam 3 — free 40-question timed paper | Surya Joshi",
+      "description": "Mock exam 3: 40 ISTQB Foundation Level v4.0 style questions in 60 minutes, weighted by chapter. Instant score, pass/fail and an explanation for every answer.",
+      "heading": "Mock exam 3"
     }
   ]
 }

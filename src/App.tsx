@@ -29,6 +29,9 @@ const JsonChecker = lazy(() => import('./pages/tools/JsonChecker'));
 const BoundaryCalculator = lazy(() => import('./pages/tools/BoundaryCalculator'));
 const TestDataGenerator = lazy(() => import('./pages/tools/TestDataGenerator'));
 const Playground = lazy(() => import('./pages/Playground'));
+const ExamHub = lazy(() => import('./pages/exam/ExamHub'));
+const ExamResources = lazy(() => import('./pages/exam/ExamResources'));
+const ExamRunner = lazy(() => import('./pages/exam/ExamRunner'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
 /** The portfolio homepage, exactly as deployed. */
@@ -120,6 +123,9 @@ function App() {
           <Route path="/tools/boundary-value-calculator" element={<BoundaryCalculator />} />
           <Route path="/tools/test-data-generator" element={<TestDataGenerator />} />
           <Route path="/playground" element={<Playground />} />
+          <Route path="/exam" element={<ExamHub />} />
+          <Route path="/exam/resources" element={<ExamResources />} />
+          <Route path="/exam/:paperId" element={<ExamRunner />} />
           <Route path="/admin" element={<AdminPage />} />
           <Route path="/reset-password" element={<ResetPassword onSuccess={() => window.location.assign('/admin')} />} />
           <Route path="/index.html" element={<Navigate to="/" replace />} />

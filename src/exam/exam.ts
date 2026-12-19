@@ -212,6 +212,12 @@ export function loadSession(paperId: string): ExamSession | null {
   return s && s.paperId === paperId ? s : null;
 }
 
+/** Any unfinished attempt, whichever paper it belongs to. */
+export function currentSession(): ExamSession | null {
+  const s = read<ExamSession | null>(SESSION_KEY, null);
+  return s && !s.submittedAt ? s : null;
+}
+
 export function saveSession(s: ExamSession) {
   write(SESSION_KEY, s);
 }
