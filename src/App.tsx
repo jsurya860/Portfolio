@@ -18,6 +18,7 @@ import SystemIntro from './components/SystemIntro';
 import FloatingElements from './components/FloatingElements';
 import Experience from './components/Experience';
 import ThemeToggle from './components/ThemeToggle';
+import PracticeDock from './components/PracticeDock';
 import Analytics from './components/Analytics';
 
 // The learning hub pages are lazy-loaded so the homepage bundle is unchanged.
@@ -40,6 +41,7 @@ function Home() {
   return (
     <div className="min-h-screen bg-primary text-primary selection:bg-accent-primary/30 transition-colors duration-300">
       <ThemeToggle />
+      <PracticeDock />
       <SystemIntro />
       <FloatingElements />
       <SmoothScroll />
