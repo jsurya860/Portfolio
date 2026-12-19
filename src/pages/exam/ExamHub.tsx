@@ -69,7 +69,7 @@ export default function ExamHub() {
             <Link key={id} to={`/exam/${id}`} className="hub-card">
               <span className="hub-card__title"><FileText className="w-5 h-5" style={{ color: 'var(--accent)' }} />Mock exam {i + 1}</span>
               <span className="hub-card__desc">
-                {EXAM.questions} questions · {EXAM.minutes} minutes. The same paper for everyone, so you can compare scores and retake it.
+                {EXAM.questions} questions · {EXAM.minutes} minutes. The same questions for everyone, shuffled on every attempt, so you can compare scores and retake it.
               </span>
               <span className="hub-card__desc small mono">
                 {b === null ? 'Not attempted yet' : `Best: ${b}/${EXAM.questions} ${b >= EXAM.passMark ? '· passed' : ''}`}
@@ -94,7 +94,9 @@ export default function ExamHub() {
       </div>
 
       <h2 className="exam-h2">Practise by chapter</h2>
-      <p className="muted" style={{ marginBottom: 16 }}>Untimed, so you can take your time on the chapters you find hardest.</p>
+      <p className="muted" style={{ marginBottom: 16 }}>
+        Untimed and shuffled. New to a chapter? Read its <Link className="accent" to="/exam/resources">theory notes</Link> first, then practise here.
+      </p>
       <div className="hub-grid hub-grid--3">
         {CHAPTERS.map((c) => (
           <Link key={c.n} to={`/exam/chapter-${c.n}`} className="hub-card">

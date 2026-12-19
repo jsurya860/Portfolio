@@ -74,6 +74,42 @@
       "heading": "Exam resources"
     },
     {
+      "path": "/exam/resources/chapter-1",
+      "title": "ISTQB CTFL v4.0 Chapter 1: Fundamentals of Testing — study notes | Surya Joshi",
+      "description": "Free ISTQB Foundation Level Chapter 1 theory: the seven testing principles, test objectives, error/defect/failure, test activities, testware, roles and independence. Then practise with chapter questions.",
+      "heading": "Chapter 1: Fundamentals of Testing"
+    },
+    {
+      "path": "/exam/resources/chapter-2",
+      "title": "ISTQB CTFL v4.0 Chapter 2: Testing Throughout the SDLC — study notes | Surya Joshi",
+      "description": "Free ISTQB Foundation Level Chapter 2 theory: SDLC models, TDD, ATDD, BDD, DevOps, shift left, the five test levels, test types, confirmation and regression testing, maintenance testing. Then practise with chapter questions.",
+      "heading": "Chapter 2: Testing Throughout the SDLC"
+    },
+    {
+      "path": "/exam/resources/chapter-3",
+      "title": "ISTQB CTFL v4.0 Chapter 3: Static Testing — study notes | Surya Joshi",
+      "description": "Free ISTQB Foundation Level Chapter 3 theory: static testing, the review process, review roles and the four review types: informal, walkthrough, technical review and inspection. Then practise with chapter questions.",
+      "heading": "Chapter 3: Static Testing"
+    },
+    {
+      "path": "/exam/resources/chapter-4",
+      "title": "ISTQB CTFL v4.0 Chapter 4: Test Analysis and Design — study notes | Surya Joshi",
+      "description": "Free ISTQB Foundation Level Chapter 4 theory: equivalence partitioning, boundary value analysis, decision tables, state transitions, statement and branch coverage, experience-based and collaborative techniques. Then practise with chapter questions.",
+      "heading": "Chapter 4: Test Analysis and Design"
+    },
+    {
+      "path": "/exam/resources/chapter-5",
+      "title": "ISTQB CTFL v4.0 Chapter 5: Managing the Test Activities — study notes | Surya Joshi",
+      "description": "Free ISTQB Foundation Level Chapter 5 theory: test plans, entry and exit criteria, estimation, prioritisation, test pyramid, quadrants, risk management, reporting, configuration and defect management. Then practise with chapter questions.",
+      "heading": "Chapter 5: Managing the Test Activities"
+    },
+    {
+      "path": "/exam/resources/chapter-6",
+      "title": "ISTQB CTFL v4.0 Chapter 6: Test Tools — study notes | Surya Joshi",
+      "description": "Free ISTQB Foundation Level Chapter 6 theory: test tool types and the benefits and risks of test automation. Then practise with chapter questions.",
+      "heading": "Chapter 6: Test Tools"
+    },
+    {
       "path": "/exam/paper-1",
       "title": "ISTQB CTFL Mock Exam 1 — free 40-question timed paper | Surya Joshi",
       "description": "Mock exam 1: 40 ISTQB Foundation Level v4.0 style questions in 60 minutes, weighted by chapter. Instant score, pass/fail and an explanation for every answer.",

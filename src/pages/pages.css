@@ -1473,3 +1473,154 @@
   color: var(--warn);
   border-color: color-mix(in srgb, var(--warn) 50%, transparent);
 }
+
+/* ── Chapter theory pages ────────────────────────────────────── */
+
+.site .theory-progress {
+  height: 6px;
+  margin: 8px 0 12px;
+}
+.site .res-side .theory-toc {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  line-height: 1.4;
+}
+.site .theory-toc__num {
+  color: var(--fg-3);
+  flex: none;
+  padding-top: 1px;
+}
+.site .theory-tick {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  border-radius: 4px;
+  border: 1px solid color-mix(in srgb, var(--fg) 22%, transparent);
+}
+.site .theory-tick.is-done {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.site .theory-section .res-h2 {
+  margin-top: 4px;
+}
+.site .theory-section__foot {
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.site .theory-cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: center;
+  justify-content: space-between;
+  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.site .theory-cta > div:first-child {
+  flex: 1 1 360px;
+}
+.site .theory-pager {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 20px;
+}
+.site .theory-pager__link {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 20px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  color: var(--fg);
+  font-weight: 500;
+  transition: border-color 0.2s var(--ease), background-color 0.2s var(--ease);
+}
+.site .theory-pager__link:hover {
+  border-color: color-mix(in srgb, var(--fg) 25%, transparent);
+  background: var(--surface-2);
+}
+.site .theory-pager__link--next {
+  grid-column: 2;
+  text-align: right;
+}
+.site .md-pre {
+  max-height: none;
+}
+.site .md-code {
+  font: 0.9em var(--mono);
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--fg) 7%, transparent);
+}
+.site .md-tip {
+  padding: 12px 16px;
+  border-radius: 12px;
+  border-left: 3px solid var(--warn);
+  background: color-mix(in srgb, var(--warn) 7%, transparent);
+}
+.site .res-body table.data td:first-child {
+  color: var(--fg);
+}
+.site .res-steps {
+  display: grid;
+  gap: 12px;
+  margin-top: 20px;
+}
+@media (min-width: 640px) {
+  .site .res-steps {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.site .res-step {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  transition: border-color 0.2s var(--ease), background-color 0.2s var(--ease);
+}
+.site .res-step:hover {
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  background: var(--surface-2);
+}
+.site .res-step__n {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  color: var(--accent);
+  font-size: 13px;
+}
+.site .res-step__title {
+  display: block;
+  color: var(--fg);
+  font-weight: 600;
+}
+.site .res-step__meta {
+  display: block;
+  margin-top: 2px;
+  color: var(--fg-3);
+}
+@media print {
+  .site .theory-section {
+    break-inside: auto;
+  }
+}
+.site .theory-arrow {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  color: var(--fg-3);
+}

@@ -4,6 +4,12 @@ import { Printer } from 'lucide-react';
 import PageShell from '../PageShell';
 import { pageMeta } from '../../lib/seo';
 import { CHAPTERS, chapterPool, EXAM, type Chapter } from '../../exam/exam';
+import { loadStudied, theoryFor } from '../../exam/theory';
+
+function studiedIn(n: Chapter) {
+  const done = loadStudied();
+  return theoryFor(n).sections.filter((s) => done.includes(s.id)).length;
+}
 
 const K_LEVELS: Record<Chapter, string> = { 1: 'K1–K2', 2: 'K1–K2', 3: 'K1–K2', 4: 'K1–K3', 5: 'K1–K3', 6: 'K1–K2' };
 
@@ -95,9 +101,21 @@ function ChapterSection({ n, children, traps }: { n: Chapter; children: ReactNod
         <p className="in-label">Common exam traps</p>
         <ul>{traps.map((t, i) => <li key={i}>{t}</li>)}</ul>
       </div>
-      <div className="toolbar no-print" style={{ marginTop: 20 }}>
-        <Link className="btn btn--primary btn--sm" to={`/exam/chapter-${n}`}>Practise Chapter {n}</Link>
-        <Link className="btn btn--ghost btn--sm" to="/exam">Full mock exam</Link>
+      <div className="res-steps no-print">
+        <Link className="res-step" to={`/exam/resources/chapter-${n}`}>
+          <span className="res-step__n mono">1</span>
+          <span>
+            <span className="res-step__title">Read the theory</span>
+            <span className="res-step__meta mono small">{studiedIn(n)}/{theoryFor(n).sections.length} sections studied</span>
+          </span>
+        </Link>
+        <Link className="res-step" to={`/exam/chapter-${n}`}>
+          <span className="res-step__n mono">2</span>
+          <span>
+            <span className="res-step__title">Practise Chapter {n}</span>
+            <span className="res-step__meta mono small">{chapterPool(n).length} questions · untimed</span>
+          </span>
+        </Link>
       </div>
     </section>
   );
@@ -131,7 +149,7 @@ export default function ExamResources() {
       wide
       intro={
         <p>
-          Revision notes for the Foundation Level exam, chapter by chapter: what to know, the traps examiners like, and a practice set for each chapter.
+          Study for the Foundation Level exam chapter by chapter: a summary of each chapter and its exam traps here, the full theory on its own page, then a practice set to test yourself.
           Pair it with the <Link className="accent" to="/exam">timed mock exams</Link>.
         </p>
       }

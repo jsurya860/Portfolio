@@ -30,6 +30,7 @@ const BoundaryCalculator = lazy(() => import('./pages/tools/BoundaryCalculator')
 const TestDataGenerator = lazy(() => import('./pages/tools/TestDataGenerator'));
 const Playground = lazy(() => import('./pages/Playground'));
 const ExamHub = lazy(() => import('./pages/exam/ExamHub'));
+const ChapterTheory = lazy(() => import('./pages/exam/ChapterTheory'));
 const ExamResources = lazy(() => import('./pages/exam/ExamResources'));
 const ExamRunner = lazy(() => import('./pages/exam/ExamRunner'));
 const NotFound = lazy(() => import('./pages/NotFound'));
@@ -125,6 +126,7 @@ function App() {
           <Route path="/playground" element={<Playground />} />
           <Route path="/exam" element={<ExamHub />} />
           <Route path="/exam/resources" element={<ExamResources />} />
+          <Route path="/exam/resources/:chapterId" element={<ChapterTheory />} />
           <Route path="/exam/:paperId" element={<ExamRunner />} />
           <Route path="/admin" element={<AdminPage />} />
           <Route path="/reset-password" element={<ResetPassword onSuccess={() => window.location.assign('/admin')} />} />
