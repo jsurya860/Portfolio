@@ -118,7 +118,7 @@ function ShellFooter() {
   );
 }
 
-/** Homepage heading style: last word in the accent colour, short bar below. */
+/** Homepage heading style: last word in the accent colour. */
 function PageTitle({ text }: { text: string }) {
   const cut = text.lastIndexOf(' ');
   return (
@@ -126,7 +126,6 @@ function PageTitle({ text }: { text: string }) {
       <h1 className="page-title">
         {cut > 0 ? <>{text.slice(0, cut + 1)}<span className="page-title__accent">{text.slice(cut + 1)}</span></> : text}
       </h1>
-      <div className="page-title__bar" aria-hidden="true" />
     </>
   );
 }

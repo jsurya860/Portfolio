@@ -51,10 +51,9 @@ export default function ExamHub() {
           <div className="quiz-stat"><div className="quiz-stat__v">{EXAM.questions}</div><div className="quiz-stat__l">Questions</div></div>
           <div className="quiz-stat"><div className="quiz-stat__v">{EXAM.minutes}</div><div className="quiz-stat__l">Minutes</div></div>
           <div className="quiz-stat"><div className="quiz-stat__v">{EXAM.passMark}</div><div className="quiz-stat__l">To pass (65%)</div></div>
-          <div className="quiz-stat"><div className="quiz-stat__v">1</div><div className="quiz-stat__l">Mark each</div></div>
         </div>
         <p className="muted small" style={{ marginTop: 16, lineHeight: 1.6 }}>
-          Single-best-answer multiple choice, no negative marking. Questions per chapter follow the syllabus:{' '}
+          Single-best-answer multiple choice, one mark each, no negative marking. Questions per chapter follow the syllabus:{' '}
           {CHAPTERS.map((c) => `Ch.${c.n} ${c.weight}`).join(' · ')}. Candidates sitting the exam in a second language usually get{' '}
           {EXAM.extendedMinutes} minutes, and you can choose that before you start.
         </p>

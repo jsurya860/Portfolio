@@ -90,6 +90,7 @@ All colours come from the CSS variables in `src/index.css`. Learning pages read 
   - 24–32px from the page header to the content;
   - 16px between cards;
   - 48px of padding above the footer.
+- **Homepage rhythm:** sections use `py-12 sm:py-14 md:py-16` (64px top and bottom on desktop) and section headings `mb-8 sm:mb-12`. New homepage sections use the same classes.
 - **Widths:**
   - The learning-page container, nav and footer are capped at **1680px**.
   - The Daily page uses 3 columns on wide screens: `320px | fluid | 360px`.
@@ -105,7 +106,8 @@ All colours come from the CSS variables in `src/index.css`. Learning pages read 
 |---|---|
 | Radius | Controls 8–10px, cards 12–16px, large panels 20px. An inner radius = outer radius − padding, and never less than 4px. Pills (999px) only for small tags. |
 | Buttons | 48px tall (40px compact). At most one primary green button per area, plus one ghost/secondary button beside it. Press = `scale(0.97)`. |
-| Cards | `--surface` background, 1px `--line` border, no shadow on learning pages. |
+| Cards | `--surface` background, 1px `--line` border, no shadow on learning pages. The "Built by" author card is a plain card too: no tint, no gradient. |
+| Page titles | Last word in `--accent`. No bar, line or label above or below the title. |
 | Icons | `lucide-react` only, 16–18px, stroke 1.5–2, coloured like the text next to them. No emoji as icons. |
 | Focus | Every interactive element shows `:focus-visible`: a 2px `--accent` outline with a 3px offset. Never remove it. |
 | Score bars | `.progress` with the **pass line** (`.progress--pass`): a thin mark at 65%, the CTFL pass mark. This is the site's signature detail. Use it wherever a score is compared to passing, and nowhere else. |

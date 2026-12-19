@@ -1725,3 +1725,19 @@
 .site.page .site-nav__brand {
   font-weight: 700;
 }
+
+/* ── Refinements: plain author card, no bar under page titles ─── */
+.site.page .author-cta {
+  border-radius: 16px;
+  border-color: var(--line);
+  background: var(--surface);
+}
+.site.page .author-cta .btn--ghost {
+  border-color: var(--line);
+  color: var(--fg);
+  box-shadow: none;
+}
+.site.page .author-cta .btn--ghost:hover {
+  border-color: color-mix(in srgb, var(--fg) 40%, transparent);
+  background: var(--surface-2);
+}
