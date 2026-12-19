@@ -1726,11 +1726,53 @@
   font-weight: 700;
 }
 
-/* ── Refinements: plain author card, no bar under page titles ─── */
+/* ── Author card: a test-report sheet in the background ──────────
+   Green accent stripe on the left, a faint dot grid fading in from the right,
+   and a soft green light in the top-right corner. Content sits above. */
 .site.page .author-cta {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   border-radius: 16px;
-  border-color: var(--line);
-  background: var(--surface);
+  border-color: color-mix(in srgb, var(--accent) 22%, var(--line));
+  background:
+    radial-gradient(60% 120% at 100% 0%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%),
+    var(--surface);
+  padding-left: clamp(28px, 3.4vw, 40px);
+}
+.site.page .author-cta::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(color-mix(in srgb, var(--fg) 14%, transparent) 1px, transparent 1.5px);
+  background-size: 16px 16px;
+  -webkit-mask-image: linear-gradient(to left, #000 0%, transparent 65%);
+  mask-image: linear-gradient(to left, #000 0%, transparent 65%);
+  pointer-events: none;
+}
+.site.page .author-cta::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 20px;
+  bottom: 20px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--accent);
+}
+.site.page .author-cta .label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.site.page .author-cta .label::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
 }
 .site.page .author-cta .btn--ghost {
   border-color: var(--line);

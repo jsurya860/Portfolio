@@ -107,7 +107,7 @@ All colours come from the CSS variables in `src/index.css`. Learning pages read 
 |---|---|
 | Radius | Controls 8–10px, cards 12–16px, large panels 20px. An inner radius = outer radius − padding, and never less than 4px. Pills (999px) only for small tags. |
 | Buttons | 48px tall (40px compact). At most one primary green button per area, plus one ghost/secondary button beside it. Press = `scale(0.97)`. |
-| Cards | `--surface` background, 1px `--line` border, no shadow on learning pages. The "Built by" author card is a plain card too: no tint, no gradient. |
+| Cards | `--surface` background, 1px `--line` border, no shadow on learning pages. The "Built by" author card is the one decorated card: a green stripe on the left, a faint dot grid fading in from the right and a soft green light in the top-right corner. Do not copy this treatment to other cards. |
 | Page titles | Last word in `--accent`. No bar, line or label above or below the title. |
 | Icons | `lucide-react` only, 16–18px, stroke 1.5–2, coloured like the text next to them. No emoji as icons. |
 | Focus | Every interactive element shows `:focus-visible`: a 2px `--accent` outline with a 3px offset. Never remove it. |
