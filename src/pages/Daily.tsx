@@ -190,6 +190,19 @@ export default function Daily() {
         </div>
       </div>
 
+      <div className="card exam-cta">
+        <div>
+          <p className="card-title">Ready for the full exam?</p>
+          <p className="muted" style={{ marginTop: 8 }}>
+            Take a timed 40-question ISTQB Foundation mock exam: 60 minutes, pass mark 26, with your score and an explanation for every answer.
+          </p>
+        </div>
+        <div className="toolbar">
+          <Link className="btn btn--primary" to="/exam">Take a mock exam</Link>
+          <Link className="btn btn--ghost" to="/exam/resources">Study resources</Link>
+        </div>
+      </div>
+
       {archive.length > 0 && (
         <div className="card">
           <p className="label mb-4">Missed a day? Practise past questions</p>

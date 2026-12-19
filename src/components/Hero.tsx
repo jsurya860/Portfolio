@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Terminal, Download, ArrowRight, Brain } from 'lucide-react';
+import { Terminal, Download, ArrowRight, Brain, ClipboardCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import HeroPipeline from './HeroPipeline';
 import { fetchHeroContent, HeroContent } from '../lib/supabase';
@@ -294,6 +294,18 @@ export default function Hero() {
                 >
                   <Brain className="w-4 h-4" />
                   Daily QA Challenge
+                </Link>
+              </Magnetic>
+              <Magnetic>
+                <Link
+                  to="/exam"
+                  className="inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-xl font-bold text-sm
+                    border border-[#2563EB]/50 text-[#2563EB] hover:bg-[#EFF6FF] hover:border-[#2563EB] hover:shadow-[0_4px_14px_rgba(37,99,235,0.18)]
+                    dark:border-[#3B82F6]/40 dark:text-[#3B82F6] dark:hover:bg-[rgba(59,130,246,0.08)] dark:hover:border-[#3B82F6] dark:hover:shadow-[0_4px_14px_rgba(59,130,246,0.22)]
+                    transition-all duration-300 w-full sm:w-auto"
+                >
+                  <ClipboardCheck className="w-4 h-4" />
+                  ISTQB Mock Exam
                 </Link>
               </Magnetic>
             </div>

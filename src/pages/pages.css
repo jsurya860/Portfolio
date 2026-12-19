@@ -1010,3 +1010,14 @@
     break-inside: auto;
   }
 }
+.site .exam-cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: center;
+  justify-content: space-between;
+  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.site .exam-cta > div:first-child {
+  flex: 1 1 320px;
+}
