@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BookOpen, CircleCheck, ClipboardCheck, GraduationCap, HelpCircle, PencilRuler } from 'lucide-react';
-import { dateKey } from '../daily/daily';
-import { loadTaskAnswers, taskFor } from '../daily/task';
+import { dateKey, loadAnswers } from '../daily/daily';
 import { track } from '../lib/analytics';
 
 const LINKS = [
   { to: '/daily', label: 'Daily question', note: 'One ISTQB question a day', Icon: HelpCircle },
+  { to: '/daily/task', label: 'Daily task', note: 'Work out a hands-on problem', Icon: PencilRuler },
   { to: '/exam', label: 'Mock exam', note: '40 questions, 60 minutes', Icon: ClipboardCheck },
   { to: '/exam/resources', label: 'Exam resources', note: 'Theory by chapter', Icon: BookOpen },
 ];
@@ -22,12 +22,12 @@ export default function PracticeDock() {
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
 
-  // Whether today's challenge is already done, read when the dock appears.
+  // Whether today's question (the Daily QA Challenge) is answered, read when the dock appears.
   const [doneToday, setDoneToday] = useState(false);
   useEffect(() => {
     if (!shown) return;
     const now = new Date();
-    setDoneToday(loadTaskAnswers()[dateKey(now)]?.id === taskFor(now).id);
+    setDoneToday(!!loadAnswers()[dateKey(now)]);
   }, [shown]);
 
   useEffect(() => {
@@ -69,10 +69,10 @@ export default function PracticeDock() {
       aria-hidden={!shown}
     >
       <Link
-        to="/daily/task"
+        to="/daily"
         tabIndex={shown ? 0 : -1}
-        onClick={() => track('practice_menu', { to: '/daily/task', from: 'challenge_button' })}
-        title="Today's hands-on testing challenge"
+        onClick={() => track('practice_menu', { to: '/daily', from: 'challenge_button' })}
+        title="Today's Daily QA Challenge question"
         className={`h-10 pl-3.5 pr-4 rounded-full border inline-flex items-center gap-2 text-sm font-semibold select-none
           shadow-md dark:shadow-[0_4px_16px_rgba(0,0,0,0.5)] transition-colors duration-200
           ${doneToday
