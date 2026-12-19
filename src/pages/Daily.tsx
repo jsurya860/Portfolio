@@ -5,6 +5,7 @@ import PageShell from './PageShell';
 import { pageMeta } from '../lib/seo';
 import { track } from '../lib/analytics';
 import { useQuestionBank } from '../daily/useQuestionBank';
+import { CHAPTERS, loadHistory } from '../exam/exam';
 import {
   addDays,
   computeStats,
@@ -123,123 +124,172 @@ export default function Daily() {
   const practiceDate = practice ? new Date(`${practice.key}T12:00:00`) : null;
   const practiceQ = practiceDate ? questionFor(practiceDate, bank) : null;
 
+  const examRuns = loadHistory();
+  const examBest = examRuns.length ? Math.max(...examRuns.map((r) => Math.round((r.score / r.total) * 100))) : null;
+  const missedCount = archive.filter((d) => !answers[dateKey(d)]?.correct).length;
+
   return (
     <PageShell
       meta={meta}
       eyebrow={`QA Daily #${n}`}
+      wide
       intro={<p>One ISTQB Foundation-style testing question a day. Same question for everyone, new one at midnight. Keep your streak going.</p>}
     >
-      <div className="card">
-        {!ready ? (
-          <p className="muted">Loading today’s question…</p>
-        ) : (
-          <QuestionCard q={q} picked={picked} onPick={pick} label={`Day ${n}`} />
-        )}
+      <div className="daily-layout">
+        <main className="daily-main">
+          <div className="card">
+            {!ready ? (
+              <p className="muted">Loading today’s question…</p>
+            ) : (
+              <QuestionCard q={q} picked={picked} onPick={pick} label={`Day ${n}`} />
+            )}
 
-        {mine && picked !== null && (
-          <div className="stack" style={{ marginTop: 28 }}>
-            <p className="label">Share your result</p>
-            <pre className="output">{text}</pre>
-            <div className="toolbar">
-              <button type="button" className="btn btn--primary btn--sm" onClick={copy}>
-                {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                {copied ? 'Copied' : 'Copy result'}
-              </button>
-              <a
-                className="btn btn--ghost btn--sm"
-                href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent('https://joshisurya.com.np/daily')}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => track('share', { channel: 'linkedin', from: 'daily' })}
-              >
-                <Linkedin className="w-4 h-4" /> Share on LinkedIn
-              </a>
-              {typeof navigator !== 'undefined' && 'share' in navigator && (
-                <button type="button" className="btn btn--ghost btn--sm" onClick={nativeShare}>
-                  <Share2 className="w-4 h-4" /> Share
-                </button>
-              )}
-            </div>
-            <p className="muted small">Next question in <Countdown />. Bookmark this page and come back tomorrow.</p>
-          </div>
-        )}
-      </div>
-
-      <div className="card">
-        <p className="label mb-4">Your stats (saved in this browser)</p>
-        <div className="quiz-stats">
-          <div className="quiz-stat"><div className="quiz-stat__v">🔥 {stats.streak}</div><div className="quiz-stat__l">Day streak</div></div>
-          <div className="quiz-stat"><div className="quiz-stat__v">{stats.best}</div><div className="quiz-stat__l">Best streak</div></div>
-          <div className="quiz-stat"><div className="quiz-stat__v">{stats.answered}</div><div className="quiz-stat__l">Answered</div></div>
-          <div className="quiz-stat">
-            <div className="quiz-stat__v">{stats.answered ? Math.round((stats.correct / stats.answered) * 100) : 0}%</div>
-            <div className="quiz-stat__l">Correct</div>
-          </div>
-        </div>
-        <div className="streak-dots" style={{ marginTop: 18 }} aria-label="Last 14 days">
-          {last14.map((d) => {
-            const a = answers[dateKey(d)];
-            return (
-              <span
-                key={dateKey(d)}
-                className={`streak-dot ${a ? (a.correct ? 'is-right' : 'is-wrong') : ''}`}
-                title={`${dateKey(d)}: ${a ? (a.correct ? 'correct' : 'wrong') : 'not answered'}`}
-              />
-            );
-          })}
-        </div>
-      </div>
-
-      <div className="card exam-cta">
-        <div>
-          <p className="card-title">Ready for the full exam?</p>
-          <p className="muted" style={{ marginTop: 8 }}>
-            Take a timed 40-question ISTQB Foundation mock exam: 60 minutes, pass mark 26, with your score and an explanation for every answer.
-          </p>
-        </div>
-        <div className="toolbar">
-          <Link className="btn btn--primary" to="/exam">Take a mock exam</Link>
-          <Link className="btn btn--ghost" to="/exam/resources">Study resources</Link>
-        </div>
-      </div>
-
-      {archive.length > 0 && (
-        <div className="card">
-          <p className="label mb-4">Missed a day? Practise past questions</p>
-          <p className="muted small mb-4">Practice answers don’t change your streak.</p>
-          {practice && practiceQ ? (
-            <div className="stack">
-              <QuestionCard
-                q={practiceQ}
-                picked={practice.picked}
-                onPick={(i) => setPractice({ ...practice, picked: i })}
-                label={`Day ${dayNumber(practiceDate!)}`}
-              />
-              <button type="button" className="btn btn--ghost btn--sm" onClick={() => setPractice(null)}>Back to the list</button>
-            </div>
-          ) : (
-            <div className="archive-list">
-              {archive.map((d) => {
-                const aq = questionFor(d, bank);
-                return (
-                  <button key={dateKey(d)} type="button" className="archive-item" onClick={() => setPractice({ key: dateKey(d), picked: null })}>
-                    <span className="mono small" style={{ color: 'var(--fg-3)' }}>#{dayNumber(d)}</span>
-                    <span>{aq.question.length > 90 ? `${aq.question.slice(0, 90)}…` : aq.question}</span>
+            {mine && picked !== null && (
+              <div className="stack" style={{ marginTop: 28 }}>
+                <p className="label">Share your result</p>
+                <pre className="output">{text}</pre>
+                <div className="toolbar">
+                  <button type="button" className="btn btn--primary btn--sm" onClick={copy}>
+                    {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                    {copied ? 'Copied' : 'Copy result'}
                   </button>
+                  <a
+                    className="btn btn--ghost btn--sm"
+                    href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent('https://joshisurya.com.np/daily')}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => track('share', { channel: 'linkedin', from: 'daily' })}
+                  >
+                    <Linkedin className="w-4 h-4" /> Share on LinkedIn
+                  </a>
+                  {typeof navigator !== 'undefined' && 'share' in navigator && (
+                    <button type="button" className="btn btn--ghost btn--sm" onClick={nativeShare}>
+                      <Share2 className="w-4 h-4" /> Share
+                    </button>
+                  )}
+                </div>
+                <p className="muted small">Next question in <Countdown />. Bookmark this page and come back tomorrow.</p>
+              </div>
+            )}
+          </div>
+
+          {practice && practiceQ && (
+            <div className="card" id="practice">
+              <p className="label mb-4">Practice: a past question</p>
+              <p className="muted small mb-4">Practice answers don’t change your streak.</p>
+              <div className="stack">
+                <QuestionCard
+                  q={practiceQ}
+                  picked={practice.picked}
+                  onPick={(i) => setPractice({ ...practice, picked: i })}
+                  label={`Day ${dayNumber(practiceDate!)}`}
+                />
+                <button type="button" className="btn btn--ghost btn--sm" onClick={() => setPractice(null)}>Close practice</button>
+              </div>
+            </div>
+          )}
+        </main>
+
+        <aside className="daily-left" aria-label="Your progress">
+          <div className="card">
+            <p className="label mb-4">Your stats</p>
+            <div className="quiz-stats quiz-stats--compact">
+              <div className="quiz-stat"><div className="quiz-stat__v">🔥 {stats.streak}</div><div className="quiz-stat__l">Day streak</div></div>
+              <div className="quiz-stat"><div className="quiz-stat__v">{stats.best}</div><div className="quiz-stat__l">Best streak</div></div>
+              <div className="quiz-stat"><div className="quiz-stat__v">{stats.answered}</div><div className="quiz-stat__l">Answered</div></div>
+              <div className="quiz-stat">
+                <div className="quiz-stat__v">{stats.answered ? Math.round((stats.correct / stats.answered) * 100) : 0}%</div>
+                <div className="quiz-stat__l">Correct</div>
+              </div>
+            </div>
+            <p className="in-label" style={{ marginTop: 18 }}>Last 14 days</p>
+            <div className="streak-dots" aria-label="Last 14 days">
+              {last14.map((d) => {
+                const a = answers[dateKey(d)];
+                return (
+                  <span
+                    key={dateKey(d)}
+                    className={`streak-dot ${a ? (a.correct ? 'is-right' : 'is-wrong') : ''}`}
+                    title={`${dateKey(d)}: ${a ? (a.correct ? 'correct' : 'wrong') : 'not answered'}`}
+                  />
                 );
               })}
             </div>
-          )}
-        </div>
-      )}
+            <p className="muted small" style={{ marginTop: 10 }}>Saved in this browser only.</p>
+          </div>
 
-      <div className="card">
-        <p className="card-title">Want more practice?</p>
-        <p className="muted" style={{ marginTop: 8 }}>
-          Take a full <Link className="accent" to="/exam">40-question timed mock exam</Link>, try the{' '}
-          <Link className="accent" to="/tools/boundary-value-calculator">boundary value calculator</Link>, or hunt bugs in the{' '}
-          <Link className="accent" to="/playground">Bug Hunt playground</Link>.
-        </p>
+          <div className="card exam-cta">
+            <div>
+              <p className="label mb-3">Mock exam</p>
+              <p className="card-title">Ready for the full exam?</p>
+              <p className="muted small" style={{ marginTop: 8, lineHeight: 1.6 }}>
+                40 questions · 60 minutes · pass mark 26. Score and an explanation for every answer.
+              </p>
+              {examBest !== null && <p className="mono small" style={{ marginTop: 10, color: 'var(--accent)' }}>Your best: {examBest}%</p>}
+            </div>
+            <div className="toolbar">
+              <Link className="btn btn--primary btn--sm" to="/exam">Take a mock exam</Link>
+              <Link className="btn btn--ghost btn--sm" to="/exam/resources">Study resources</Link>
+            </div>
+          </div>
+        </aside>
+
+        <aside className="daily-right" aria-label="More practice">
+          {archive.length > 0 && (
+            <div className="card">
+              <p className="label mb-3">Missed questions</p>
+              <p className="muted small mb-4">
+                {missedCount > 0
+                  ? `${missedCount} past question${missedCount === 1 ? '' : 's'} still to get right. Tap one to practise it.`
+                  : 'You got every recent question right.'}
+              </p>
+              <div className="archive-list">
+                {archive.map((d) => {
+                  const key = dateKey(d);
+                  const aq = questionFor(d, bank);
+                  const a = answers[key];
+                  const status = !a ? 'missed' : a.correct ? 'right' : 'wrong';
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      className={`archive-item archive-item--${status} ${practice?.key === key ? 'is-active' : ''}`}
+                      onClick={() => {
+                        setPractice({ key, picked: null });
+                        window.setTimeout(() => document.getElementById('practice')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0);
+                      }}
+                    >
+                      <span className="archive-item__head">
+                        <span className="mono small" style={{ color: 'var(--fg-3)' }}>#{dayNumber(d)}</span>
+                        <span className={`tag ${status === 'right' ? 'tag--accent' : status === 'wrong' ? 'tag--bug' : ''}`}>
+                          {status === 'missed' ? 'Missed' : status === 'wrong' ? 'Wrong' : 'Correct'}
+                        </span>
+                      </span>
+                      <span>{aq.question.length > 80 ? `${aq.question.slice(0, 80)}…` : aq.question}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          <div className="card">
+            <p className="label mb-4">Practise by chapter</p>
+            <ul className="daily-links">
+              {CHAPTERS.map((c) => (
+                <li key={c.n}>
+                  <Link to={`/exam/chapter-${c.n}`}><span className="mono small">Ch.{c.n}</span> {c.short}</Link>
+                </li>
+              ))}
+            </ul>
+            <p className="label mb-3" style={{ marginTop: 20 }}>More practice</p>
+            <ul className="daily-links">
+              <li><Link to="/tools/boundary-value-calculator">Boundary value calculator</Link></li>
+              <li><Link to="/playground">Bug Hunt playground</Link></li>
+              <li><Link to="/tools">All free QA tools</Link></li>
+            </ul>
+          </div>
+        </aside>
       </div>
     </PageShell>
   );
