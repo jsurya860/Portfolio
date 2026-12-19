@@ -13,9 +13,10 @@ const SOCIAL = [
   { id: 'email', platform: 'Email', url: 'mailto:jsurya860@gmail.com' },
 ];
 
-const HUB_LINKS = [
+const HUB_LINKS: { to: string; label: string; end?: boolean }[] = [
   { to: '/daily', label: 'Daily' },
-  { to: '/exam', label: 'Mock Exam' },
+  { to: '/exam', label: 'Mock Exam', end: true },
+  { to: '/exam/resources', label: 'Exam Resources' },
   { to: '/tools', label: 'Tools' },
   { to: '/playground', label: 'Bug Hunt' },
 ];
@@ -29,7 +30,7 @@ function ShellNav() {
         <ul className="site-nav__links">
           {HUB_LINKS.map((l) => (
             <li key={l.to}>
-              <NavLink to={l.to} className={({ isActive }) => (isActive ? 'is-active' : '')}>{l.label}</NavLink>
+              <NavLink to={l.to} end={l.end} className={({ isActive }) => (isActive ? 'is-active' : '')}>{l.label}</NavLink>
             </li>
           ))}
         </ul>
