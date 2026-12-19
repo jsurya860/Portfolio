@@ -434,6 +434,11 @@ function Result({ info, session, questions, onRetake }: {
           </div>
         </div>
 
+        <div className="exam-scorebar" aria-hidden="true">
+          <div className={`progress progress--pass ${r.passed ? '' : 'is-weak'}`}><span style={{ width: `${pct}%` }} /></div>
+          <div className="exam-scorebar__legend"><span>Pass {pass}</span></div>
+        </div>
+
         {r.byChapter.length > 1 && (
           <div className="exam-chapters">
             <p className="in-label">By chapter</p>
@@ -443,11 +448,11 @@ function Result({ info, session, questions, onRetake }: {
                 <div key={c.chapter} className="exam-chapter">
                   <span className="exam-chapter__name">Ch.{c.chapter} {CHAPTERS[c.chapter - 1].title}</span>
                   <span className="mono small">{c.correct}/{c.total}</span>
-                  <div className={`progress ${p < 65 ? 'is-weak' : ''}`}><span style={{ width: `${p}%` }} /></div>
+                  <div className={`progress progress--pass ${p < 65 ? 'is-weak' : ''}`}><span style={{ width: `${p}%` }} /></div>
                 </div>
               );
             })}
-            <p className="muted small" style={{ marginTop: 10 }}>Chapters under 65% are marked in red: revise those first.</p>
+            <p className="muted small" style={{ marginTop: 10 }}>The line marks the 65% pass level. Chapters under it are red: revise those first.</p>
           </div>
         )}
 

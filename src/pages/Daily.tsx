@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, Copy, Linkedin, Share2 } from 'lucide-react';
+import { Check, Copy, Flame, Linkedin, Share2 } from 'lucide-react';
 import PageShell from './PageShell';
 import { pageMeta } from '../lib/seo';
 import { track } from '../lib/analytics';
@@ -194,7 +194,7 @@ export default function Daily() {
           <div className="card">
             <p className="label mb-4">Your stats</p>
             <div className="quiz-stats quiz-stats--compact">
-              <div className="quiz-stat"><div className="quiz-stat__v">🔥 {stats.streak}</div><div className="quiz-stat__l">Day streak</div></div>
+              <div className="quiz-stat"><div className="quiz-stat__v"><Flame className={`streak-icon ${stats.streak > 0 ? 'is-on' : ''}`} aria-hidden="true" />{stats.streak}</div><div className="quiz-stat__l">Day streak</div></div>
               <div className="quiz-stat"><div className="quiz-stat__v">{stats.best}</div><div className="quiz-stat__l">Best streak</div></div>
               <div className="quiz-stat"><div className="quiz-stat__v">{stats.answered}</div><div className="quiz-stat__l">Answered</div></div>
               <div className="quiz-stat">

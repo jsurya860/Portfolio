@@ -1285,3 +1285,191 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+/* ════════════════════════════════════════════════════════════════
+   Polish pass (unslop): quiet chrome, one accent, sentence-case
+   labels, no glows or looping motion. Signature: the pass line at
+   65% on score bars. Remove this block to go back.
+   ════════════════════════════════════════════════════════════════ */
+
+/* Brand and titles */
+.site.page .site-nav__brand {
+  font-weight: 600;
+  background: none;
+  -webkit-text-fill-color: currentColor;
+  color: var(--accent);
+}
+.site.page .page-title {
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+.site.page .page-main::before {
+  display: none;
+}
+.site.page .page-head .eyebrow {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 500 13px/1.2 var(--mono);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--fg-3);
+}
+.site.page .page-head .eyebrow::before {
+  display: none;
+}
+
+/* Labels: sentence case, no wide tracking */
+.site.page .label,
+.site.page .in-label,
+.site.page .quiz-stat__l,
+.site.page table.data th {
+  font: 500 12px/1.3 var(--mono);
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--fg-3);
+}
+.site.page .tag {
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 8px;
+  font: 500 12px/1 var(--mono);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.site.page .exam-yours {
+  font: 500 12px/1 var(--mono);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Headings and figures: hierarchy from size, weights 500–600 */
+.site.page .quiz-stat__v,
+.site.page .exam-h2,
+.site.page .author-cta__name,
+.site.page .res-h2 {
+  font-weight: 600;
+}
+.site.page .quiz-stat__v,
+.site.page .exam-score__value,
+.site.page .exam-clock,
+.site.page .mono {
+  font-variant-numeric: tabular-nums;
+}
+.site.page .exam-score__value {
+  font-weight: 600;
+}
+
+/* Buttons: one accent for the main action, neutral secondary, no glows */
+.site.page .btn {
+  font-weight: 600;
+  letter-spacing: 0;
+  transition: background-color 0.2s var(--ease), color 0.2s var(--ease), border-color 0.2s var(--ease), transform 0.2s var(--ease);
+}
+.site.page .btn--primary {
+  box-shadow: none;
+}
+.site.page .btn--ghost {
+  border: 1px solid color-mix(in srgb, var(--fg) 16%, transparent);
+  color: var(--fg);
+  background: transparent;
+}
+.site.page .btn--ghost:hover {
+  border-color: color-mix(in srgb, var(--fg) 28%, transparent);
+  background: var(--surface-2);
+  box-shadow: none;
+}
+.site.page .site-nav__cta {
+  border-color: color-mix(in srgb, var(--fg) 16%, transparent);
+  color: var(--fg);
+  font-weight: 500;
+  border-radius: 10px;
+}
+.site.page .site-nav__cta:hover {
+  border-color: color-mix(in srgb, var(--fg) 28%, transparent);
+  background: var(--surface-2);
+}
+.site.page .site-nav__links a {
+  border-radius: 8px;
+}
+.site.page .status-dot {
+  box-shadow: none;
+}
+
+/* Cards: surface step on hover, no lift */
+.site.page .hub-card:hover {
+  transform: none;
+}
+
+/* A chosen answer is neutral until marking, so it never reads as "correct" */
+.site.page .quiz-opt.is-picked {
+  border-color: color-mix(in srgb, var(--fg) 55%, transparent);
+  background: color-mix(in srgb, var(--fg) 5%, transparent);
+}
+.site.page .quiz-opt.is-picked .quiz-opt__key {
+  background: var(--fg);
+  border-color: var(--fg);
+  color: var(--ink);
+}
+.site.page .exam-grid__btn.is-answered {
+  background: color-mix(in srgb, var(--fg) 10%, transparent);
+  border-color: color-mix(in srgb, var(--fg) 30%, transparent);
+}
+.site.page .exam-swatch.is-answered {
+  background: color-mix(in srgb, var(--fg) 18%, transparent);
+  border-color: color-mix(in srgb, var(--fg) 40%, transparent);
+}
+
+/* Signature: the pass line at 65% */
+.site .progress--pass {
+  position: relative;
+  overflow: visible;
+}
+.site .progress--pass > span {
+  border-radius: 999px;
+}
+.site .progress--pass::after {
+  content: '';
+  position: absolute;
+  left: 65%;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--fg);
+  opacity: 0.55;
+}
+.site .exam-scorebar {
+  margin-top: 20px;
+}
+.site .exam-scorebar .progress {
+  height: 10px;
+}
+.site .exam-scorebar__legend {
+  position: relative;
+  height: 16px;
+  margin-top: 8px;
+  font: 500 12px/16px var(--mono);
+  color: var(--fg-3);
+}
+.site .exam-scorebar__legend span {
+  position: absolute;
+  left: 65%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.site .streak-icon {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  margin-right: 4px;
+  vertical-align: -2px;
+  color: var(--fg-3);
+}
+.site .streak-icon.is-on {
+  color: var(--warn);
+}
+.site.page .btn.is-flagged {
+  color: var(--warn);
+  border-color: color-mix(in srgb, var(--warn) 50%, transparent);
+}
