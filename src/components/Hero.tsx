@@ -50,29 +50,29 @@ function Magnetic({ children }: { children: React.ReactNode }) {
 }
 
 const STATUS_LINES = [
-  { sym: '▶', text: 'Running test suite...', hex: '#22c55e' },
+  { sym: '▶', text: 'Running test suite...', hex: 'var(--accent-primary)' },
   { sym: '⚠', text: 'Detecting defects...', hex: '#f59e0b' },
-  { sym: '⚡', text: 'Executing automation...', hex: '#38bdf8' },
-  { sym: '✓', text: 'Delivering quality...', hex: '#22c55e' },
-  { sym: '◉', text: 'QA Gate: Approved', hex: '#22c55e' },
+  { sym: '⚡', text: 'Executing automation...', hex: 'var(--accent-secondary)' },
+  { sym: '✓', text: 'Delivering quality...', hex: 'var(--accent-success)' },
+  { sym: '◉', text: 'QA Gate: Approved', hex: 'var(--accent-success)' },
 ];
 
 const LOG_LINES = [
-  { sym: '$', text: 'qa run --suite all --env prod', hex: '#9CA3AF' },
-  { sym: '✓', text: 'Unit tests: 127 passed', hex: '#22c55e' },
-  { sym: '✓', text: 'Integration: 43 passed', hex: '#22c55e' },
+  { sym: '$', text: 'qa run --suite all --env prod', hex: 'var(--text-tertiary)' },
+  { sym: '✓', text: 'Unit tests: 127 passed', hex: 'var(--accent-success)' },
+  { sym: '✓', text: 'Integration: 43 passed', hex: 'var(--accent-success)' },
   { sym: '✗', text: 'Bug #247: null ref in payment', hex: '#ef4444' },
   { sym: '⚙', text: 'Hotfix applied, retrying...', hex: '#f59e0b' },
-  { sym: '✓', text: 'Bug #247 resolved', hex: '#22c55e' },
-  { sym: '✓', text: 'QA Gate: APPROVED', hex: '#22c55e' },
-  { sym: '→', text: 'Deploying to production...', hex: '#38bdf8' },
-  { sym: '✓', text: 'v2.4.1 LIVE', hex: '#22c55e' },
+  { sym: '✓', text: 'Bug #247 resolved', hex: 'var(--accent-success)' },
+  { sym: '✓', text: 'QA Gate: APPROVED', hex: 'var(--accent-success)' },
+  { sym: '→', text: 'Deploying to production...', hex: 'var(--accent-secondary)' },
+  { sym: '✓', text: 'v2.4.1 LIVE', hex: 'var(--accent-success)' },
 ];
 
 const STATS = [
-  { label: 'Test Coverage', value: 92, suffix: '%', hex: '#4CAF7A' },
-  { label: 'Bugs Resolved', value: 150, suffix: '+', hex: '#3B82F6' },
-  { label: 'Automation', value: 40, suffix: '%↑', hex: '#6366F1' },
+  { label: 'Test Coverage', value: 92, suffix: '%', hex: 'var(--accent-primary)' },
+  { label: 'Bugs Resolved', value: 150, suffix: '+', hex: 'var(--accent-secondary)' },
+  { label: 'Automation', value: 40, suffix: '%↑', hex: 'var(--accent-indigo)' },
 ];
 
 // ─── Scrolling terminal log ────────────────────────────────────────────────────
@@ -113,7 +113,7 @@ function TerminalLog() {
             <span className="w-3 shrink-0 text-center text-xs" style={{ color: LOG_LINES[absIdx].hex }}>
               {LOG_LINES[absIdx].sym}
             </span>
-            <span className="font-mono text-xs text-[#475569] dark:text-[#9CA3AF]">
+            <span className="font-mono text-xs text-[var(--text-secondary)] dark:text-[var(--text-secondary)]">
               {LOG_LINES[absIdx].text}
             </span>
           </motion.div>
@@ -165,7 +165,7 @@ export default function Hero() {
   const status = STATUS_LINES[statusIdx];
 
   return (
-    <section className="relative min-h-screen flex items-center overflow-hidden bg-[#F8FAFC] dark:bg-[#0F172A] px-4 sm:px-6">
+    <section className="relative min-h-screen flex items-center overflow-hidden bg-[var(--bg-primary)] dark:bg-[var(--bg-primary)] px-4 sm:px-6">
 
       {/* ── Background: dot grid + directional gradient overlay ── */}
       <div
@@ -186,9 +186,9 @@ export default function Hero() {
       />
 
       <div className="absolute top-1/4 left-1/4 w-64 h-64 rounded-full blur-3xl pointer-events-none z-[1] opacity-20 dark:opacity-10"
-        style={{ background: 'radial-gradient(circle, rgba(34,197,94,0.35), transparent 70%)' }} />
+        style={{ background: 'radial-gradient(circle, rgb(var(--accent-rgb) / 0.35), transparent 70%)' }} />
       <div className="absolute bottom-1/4 right-1/4 w-64 h-64 rounded-full blur-3xl pointer-events-none z-[1] opacity-15 dark:opacity-8"
-        style={{ background: 'radial-gradient(circle, rgba(59,130,246,0.3), transparent 70%)' }} />
+        style={{ background: 'radial-gradient(circle, rgb(var(--accent2-rgb) / 0.3), transparent 70%)' }} />
 
       <div className="relative z-10 w-full max-w-7xl mx-auto py-24 lg:py-0 lg:min-h-screen lg:flex lg:items-center">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 w-full items-center">
@@ -201,11 +201,11 @@ export default function Hero() {
             className="flex flex-col gap-6"
           >
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full w-fit
-              border border-[#CFE5D8] bg-[#DCEFE4] text-[#4CAF7A]
-              dark:border-[rgba(34,197,94,0.25)] dark:bg-[rgba(34,197,94,0.10)] dark:text-[#22C55E]
+              border border-[var(--accent-line)] bg-[var(--accent-soft)] text-[var(--accent-primary)]
+              dark:border-[rgb(var(--accent-rgb)_/_0.25)] dark:bg-[rgb(var(--accent-rgb)_/_0.10)] dark:text-[var(--accent-primary)]
               transition-colors duration-350"
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-[#4CAF7A] dark:bg-[#22C55E] animate-pulse" />
+              <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-primary)] dark:bg-[var(--accent-primary)] animate-pulse" />
               <span className="text-[10px] font-mono font-semibold tracking-widest uppercase">
                 QA System · Online
               </span>
@@ -214,28 +214,28 @@ export default function Hero() {
             <div>
               <h1 className="text-5xl sm:text-6xl lg:text-7xl font-black tracking-tight leading-none">
                 <span
-                  className="bg-gradient-to-r from-[#4CAF7A] via-[#22C55E] to-[#3B82F6] bg-clip-text text-transparent"
+                  className="bg-gradient-to-r from-[var(--accent-primary)] via-[var(--accent-hover)] to-[var(--accent-secondary)] bg-clip-text text-transparent"
                   style={{ WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}
                 >
                   {heroContent.headline}
                 </span>
                 <span
-                  className="inline-block w-[3px] h-[0.85em] bg-[#4CAF7A] dark:bg-[#22C55E] ml-1 align-middle"
+                  className="inline-block w-[3px] h-[0.85em] bg-[var(--accent-primary)] dark:bg-[var(--accent-primary)] ml-1 align-middle"
                   style={{ opacity: cursor ? 1 : 0, transition: 'opacity 0.08s' }}
                   aria-hidden="true"
                 />
               </h1>
-              <div className="mt-2 text-base sm:text-lg font-mono font-semibold text-[#2563EB] dark:text-[#3B82F6] tracking-wide">
+              <div className="mt-2 text-base sm:text-lg font-mono font-semibold text-[var(--accent-secondary)] dark:text-[var(--accent-secondary)] tracking-wide">
                 {heroContent.subheadline}
               </div>
             </div>
 
             <div className="flex items-center gap-2.5 font-mono text-sm rounded-xl px-4 py-2.5 w-fit max-w-xs overflow-hidden
-              border border-[#E5E7EB] bg-[#F1F5F9]
+              border border-[var(--border-color)] bg-[var(--bg-tertiary)]
               dark:border-[rgba(255,255,255,0.08)] dark:bg-[rgba(255,255,255,0.04)]
               glass-card backdrop-blur-sm transition-colors duration-350"
             >
-              <Terminal className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#3B82F6] shrink-0" />
+              <Terminal className="w-3.5 h-3.5 text-[var(--accent-secondary)] dark:text-[var(--accent-secondary)] shrink-0" />
               <AnimatePresence mode="wait">
                 <motion.span
                   key={statusIdx}
@@ -251,7 +251,7 @@ export default function Hero() {
               </AnimatePresence>
             </div>
 
-            <p className="text-sm sm:text-base text-[#475569] dark:text-[#9CA3AF] leading-relaxed max-w-md">
+            <p className="text-sm sm:text-base text-[var(--text-secondary)] dark:text-[var(--text-secondary)] leading-relaxed max-w-md">
               {heroContent.description}
             </p>
 
@@ -261,10 +261,10 @@ export default function Hero() {
                   href="#projects"
                   onClick={(e) => { e.preventDefault(); document.getElementById('projects')?.scrollIntoView({ behavior: 'smooth' }); }}
                   className="inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-xl font-bold text-sm active:scale-95
-                    bg-[#4CAF7A] hover:bg-[#22C55E] text-white
-                    dark:bg-[#22C55E] dark:hover:bg-[#16A34A] dark:text-[#0F172A]
-                    shadow-[0_4px_14px_rgba(76,175,122,0.28)] hover:shadow-[0_6px_20px_rgba(76,175,122,0.44)]
-                    dark:shadow-[0_4px_14px_rgba(34,197,94,0.30)] dark:hover:shadow-[0_6px_20px_rgba(34,197,94,0.50)]
+                    bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-white
+                    dark:bg-[var(--accent-primary)] dark:hover:bg-[var(--accent-hover)] dark:text-[var(--bg-primary)]
+                    shadow-[0_4px_14px_rgb(var(--accent-rgb)_/_0.28)] hover:shadow-[0_6px_20px_rgb(var(--accent-rgb)_/_0.44)]
+                    dark:shadow-[0_4px_14px_rgb(var(--accent-rgb)_/_0.30)] dark:hover:shadow-[0_6px_20px_rgb(var(--accent-rgb)_/_0.50)]
                     transition-all duration-300 w-full sm:w-auto"
                 >
                   View My Work
@@ -276,8 +276,8 @@ export default function Hero() {
                   href="/assets/docs/surya-cv.pdf"
                   download="surya-cv.pdf"
                   className="inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-xl font-bold text-sm
-                    border border-[#2563EB]/50 text-[#2563EB] hover:bg-[#EFF6FF] hover:border-[#2563EB] hover:shadow-[0_4px_14px_rgba(37,99,235,0.18)]
-                    dark:border-[#3B82F6]/40 dark:text-[#3B82F6] dark:hover:bg-[rgba(59,130,246,0.08)] dark:hover:border-[#3B82F6] dark:hover:shadow-[0_4px_14px_rgba(59,130,246,0.22)]
+                    border border-[rgb(var(--accent2-rgb)_/_0.5)] text-[var(--accent-secondary)] hover:bg-[rgb(var(--accent2-rgb)_/_0.08)] hover:border-[var(--accent-secondary)] hover:shadow-[0_4px_14px_rgb(var(--accent2-rgb)_/_0.18)]
+                    dark:border-[rgb(var(--accent2-rgb)_/_0.4)] dark:text-[var(--accent-secondary)] dark:hover:bg-[rgb(var(--accent2-rgb)_/_0.08)] dark:hover:border-[var(--accent-secondary)] dark:hover:shadow-[0_4px_14px_rgb(var(--accent2-rgb)_/_0.22)]
                     transition-all duration-300 w-full sm:w-auto"
                 >
                   <Download className="w-4 h-4" />
@@ -288,8 +288,8 @@ export default function Hero() {
                 <Link
                   to="/daily"
                   className="inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-xl font-bold text-sm
-                    border border-[#2563EB]/50 text-[#2563EB] hover:bg-[#EFF6FF] hover:border-[#2563EB] hover:shadow-[0_4px_14px_rgba(37,99,235,0.18)]
-                    dark:border-[#3B82F6]/40 dark:text-[#3B82F6] dark:hover:bg-[rgba(59,130,246,0.08)] dark:hover:border-[#3B82F6] dark:hover:shadow-[0_4px_14px_rgba(59,130,246,0.22)]
+                    border border-[rgb(var(--accent2-rgb)_/_0.5)] text-[var(--accent-secondary)] hover:bg-[rgb(var(--accent2-rgb)_/_0.08)] hover:border-[var(--accent-secondary)] hover:shadow-[0_4px_14px_rgb(var(--accent2-rgb)_/_0.18)]
+                    dark:border-[rgb(var(--accent2-rgb)_/_0.4)] dark:text-[var(--accent-secondary)] dark:hover:bg-[rgb(var(--accent2-rgb)_/_0.08)] dark:hover:border-[var(--accent-secondary)] dark:hover:shadow-[0_4px_14px_rgb(var(--accent2-rgb)_/_0.22)]
                     transition-all duration-300 w-full sm:w-auto"
                 >
                   <Brain className="w-4 h-4" />
@@ -300,8 +300,8 @@ export default function Hero() {
                 <Link
                   to="/exam"
                   className="inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-xl font-bold text-sm
-                    border border-[#2563EB]/50 text-[#2563EB] hover:bg-[#EFF6FF] hover:border-[#2563EB] hover:shadow-[0_4px_14px_rgba(37,99,235,0.18)]
-                    dark:border-[#3B82F6]/40 dark:text-[#3B82F6] dark:hover:bg-[rgba(59,130,246,0.08)] dark:hover:border-[#3B82F6] dark:hover:shadow-[0_4px_14px_rgba(59,130,246,0.22)]
+                    border border-[rgb(var(--accent2-rgb)_/_0.5)] text-[var(--accent-secondary)] hover:bg-[rgb(var(--accent2-rgb)_/_0.08)] hover:border-[var(--accent-secondary)] hover:shadow-[0_4px_14px_rgb(var(--accent2-rgb)_/_0.18)]
+                    dark:border-[rgb(var(--accent2-rgb)_/_0.4)] dark:text-[var(--accent-secondary)] dark:hover:bg-[rgb(var(--accent2-rgb)_/_0.08)] dark:hover:border-[var(--accent-secondary)] dark:hover:shadow-[0_4px_14px_rgb(var(--accent2-rgb)_/_0.22)]
                     transition-all duration-300 w-full sm:w-auto"
                 >
                   <ClipboardCheck className="w-4 h-4" />
@@ -321,26 +321,26 @@ export default function Hero() {
             <HeroPipeline />
 
             <div className="rounded-2xl overflow-hidden
-              border border-[#E5E7EB] bg-[#FFFFFF] shadow-[0_4px_20px_rgba(0,0,0,0.05)]
+              border border-[var(--border-color)] bg-[var(--bg-secondary)] shadow-[0_4px_20px_rgba(0,0,0,0.05)]
               dark:border-[rgba(255,255,255,0.08)] dark:bg-[rgba(255,255,255,0.03)] dark:shadow-[0_4px_24px_rgba(0,0,0,0.3)]
               backdrop-blur-sm transition-colors duration-350"
             >
               <div className="flex items-center gap-2 px-4 py-2 border-b
-                border-[#E5E7EB] bg-[#F8FAFC]
+                border-[var(--border-color)] bg-[var(--bg-primary)]
                 dark:border-[rgba(255,255,255,0.06)] dark:bg-[rgba(255,255,255,0.03)]
                 transition-colors duration-350"
               >
                 <div className="flex gap-1.5">
                   <div className="w-2.5 h-2.5 rounded-full bg-[#EF4444]" />
                   <div className="w-2.5 h-2.5 rounded-full bg-[#F59E0B]" />
-                  <div className="w-2.5 h-2.5 rounded-full bg-[#22C55E]" />
+                  <div className="w-2.5 h-2.5 rounded-full bg-[var(--accent-hover)]" />
                 </div>
-                <span className="text-[10px] font-mono text-[#64748B] dark:text-[#9CA3AF] tracking-widest uppercase ml-2">
+                <span className="text-[10px] font-mono text-[var(--text-secondary)] dark:text-[var(--text-secondary)] tracking-widest uppercase ml-2">
                   qa_terminal · live
                 </span>
-                <span className="ml-auto w-1.5 h-1.5 rounded-full bg-[#22C55E] animate-pulse" />
+                <span className="ml-auto w-1.5 h-1.5 rounded-full bg-[var(--accent-hover)] animate-pulse" />
               </div>
-              <div className="p-4 bg-[#FFFFFF] dark:bg-[rgba(255,255,255,0.02)]">
+              <div className="p-4 bg-[var(--bg-secondary)] dark:bg-[rgba(255,255,255,0.02)]">
                 <TerminalLog />
               </div>
             </div>
@@ -353,14 +353,14 @@ export default function Hero() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.45, delay: 0.5 + i * 0.1 }}
                   className="rounded-xl p-3 text-center
-                    border border-[#E5E7EB] bg-[#FFFFFF] shadow-[0_2px_8px_rgba(0,0,0,0.04)]
+                    border border-[var(--border-color)] bg-[var(--bg-secondary)] shadow-[0_2px_8px_rgba(0,0,0,0.04)]
                     dark:border-[rgba(255,255,255,0.08)] dark:bg-[rgba(255,255,255,0.03)] dark:shadow-none
                     transition-colors duration-350"
                 >
                   <div className="text-lg sm:text-xl font-black font-mono" style={{ color: stat.hex }}>
                     <CountUp to={stat.value} suffix={stat.suffix} />
                   </div>
-                  <div className="text-[10px] font-mono text-[#64748B] dark:text-[#6B7280] mt-0.5 leading-tight">{stat.label}</div>
+                  <div className="text-[10px] font-mono text-[var(--text-secondary)] dark:text-[var(--text-tertiary)] mt-0.5 leading-tight">{stat.label}</div>
                 </motion.div>
               ))}
             </div>

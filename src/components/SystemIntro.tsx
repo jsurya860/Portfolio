@@ -11,12 +11,12 @@ export default function SystemIntro() {
     return () => clearTimeout(timer);
   }, []);
 
-  const bg          = isDark ? '#0F172A' : '#F8FAFC';
-  const badgeBg     = isDark ? 'rgba(76,175,122,0.12)' : '#DCEFE4';
-  const badgeBorder = isDark ? 'rgba(76,175,122,0.30)' : '#CFE5D8';
-  const textPrimary = isDark ? '#F1F5F9' : '#1F2937';
-  const textSub     = isDark ? '#9CA3AF' : '#4B5563';
-  const trackBg     = isDark ? '#1E293B' : '#E5E7EB';
+  const bg          = 'var(--bg-primary)';
+  const badgeBg     = isDark ? 'rgb(var(--accent-rgb) / 0.12)' : 'var(--accent-soft)';
+  const badgeBorder = isDark ? 'rgb(var(--accent-rgb) / 0.30)' : 'var(--accent-line)';
+  const textPrimary = 'var(--text-primary)';
+  const textSub     = 'var(--text-secondary)';
+  const trackBg     = isDark ? 'var(--bg-tertiary)' : 'var(--border-color)';
 
   return (
     <AnimatePresence>
@@ -37,7 +37,7 @@ export default function SystemIntro() {
             className="w-16 h-16 rounded-2xl flex items-center justify-center mb-5"
             style={{ background: badgeBg, border: `1px solid ${badgeBorder}` }}
           >
-            <span className="text-2xl font-black" style={{ color: '#4CAF7A' }}>SJ</span>
+            <span className="text-2xl font-black" style={{ color: 'var(--accent-primary)' }}>SJ</span>
           </motion.div>
 
           {/* Name */}
@@ -75,7 +75,7 @@ export default function SystemIntro() {
               animate={{ width: '100%' }}
               transition={{ duration: 1.1, ease: 'easeInOut', delay: 0.45 }}
               className="h-full rounded-full"
-              style={{ background: 'linear-gradient(90deg, #4CAF7A, #22C55E)' }}
+              style={{ background: 'linear-gradient(90deg, var(--accent-primary), var(--accent-hover))' }}
             />
           </motion.div>
         </motion.div>

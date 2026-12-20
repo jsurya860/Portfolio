@@ -120,7 +120,7 @@ export default function ExamHub() {
                   <td>{formatDate(r.at)}</td>
                   <td>{r.title}</td>
                   <td className="mono">{r.score}/{r.total} ({Math.round((r.score / r.total) * 100)}%)</td>
-                  <td style={{ color: r.passed ? 'var(--accent)' : 'var(--bug)', fontWeight: 600 }}>{r.passed ? 'Pass' : 'Fail'}</td>
+                  <td style={{ color: r.passed ? 'var(--ok)' : 'var(--bug)', fontWeight: 600 }}>{r.passed ? 'Pass' : 'Fail'}</td>
                   <td className="mono">{formatClock(r.timeMs)}</td>
                 </tr>
               ))}

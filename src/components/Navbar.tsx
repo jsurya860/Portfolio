@@ -59,8 +59,8 @@ export default function Navbar() {
           className="flex items-center gap-2.5 group"
           aria-label="Scroll to top"
         >
-          <Terminal className="w-4 h-4 text-emerald-500 shrink-0" />
-          <span className="font-bold text-sm text-white tracking-tight group-hover:text-emerald-400 transition-colors duration-200">
+          <Terminal className="w-4 h-4 text-brand shrink-0" />
+          <span className="font-bold text-sm text-white tracking-tight group-hover:text-brand transition-colors duration-200">
             Surya Joshi
           </span>
         </button>
@@ -79,7 +79,7 @@ export default function Navbar() {
             >
               {link.label}
               {active === link.href && (
-                <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-4 h-0.5 bg-emerald-500 rounded-full" />
+                <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-4 h-0.5 bg-brand rounded-full" />
               )}
             </button>
           ))}

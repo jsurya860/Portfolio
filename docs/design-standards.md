@@ -57,15 +57,15 @@ All colours come from the CSS variables in `src/index.css`. Learning pages read 
 
 | `.site` token | Source variable | Light | Dark | Use |
 |---|---|---|---|---|
-| `--ink` | `--bg-primary` | `#F8FAFC` | `#0F172A` | Page background |
-| `--surface` | `--card-bg` | `#FFFFFF` | white at 4% | Cards |
+| `--ink` | `--bg-primary` | `#ECEFEC` | `#0F1115` | Page background (light is a soft off-white, not pure white) |
+| `--surface` | `--card-bg` | `#F4F6F4` | `#F1F3F5` at 5% | Cards |
 | `--surface-2` | text at 5% | | | Quiet fills, hover rows, stat tiles |
-| `--line` | `--card-border` | `#E5E7EB` | white at 8% | Hairline borders |
+| `--line` | `--card-border` | `#D3DAD5` | `#F1F3F5` at 14% | Hairline borders |
 | `--fg` | `--text-primary` | `#1F2937` | `#E5E7EB` | Headings, body |
 | `--fg-2` | `--text-secondary` | `#4B5563` | `#9CA3AF` | Secondary text |
 | `--fg-3` | `--text-tertiary` | `#9CA3AF` | `#6B7280` | Muted meta and labels |
-| `--accent` | `--accent-primary` | `#4CAF7A` | `#22C55E` | The one accent (green) |
-| `--accent-2` | `--accent-secondary` | `#3B82F6` | `#3B82F6` | Blue: homepage only |
+| `--accent` | `--accent-primary` | `#15803D` | `#34C77B` | The one accent (green) |
+| `--accent-2` | `--accent-secondary` | `#2563EB` | `#60A5FA` | Blue: homepage only |
 | `--bug` | `--accent-error` | `#DC2626` | `#EF4444` | Wrong answers, failed, errors |
 | `--warn` | `--accent-warning` | `#D97706` | `#F59E0B` | Flagged, time running out |
 
@@ -76,7 +76,7 @@ All colours come from the CSS variables in `src/index.css`. Learning pages read 
 3. **Blue (`--accent-2`) belongs to the homepage** (the "system / running" colour of its CI/CD theme). Do not add it to learning pages.
 4. **Semantic colours carry meaning only.** Red means wrong or failed. Orange means flagged or warning. Never use them for decoration.
 5. **Light and dark are equal citizens.** `ThemeContext` toggles `.dark` on `<html>` and stores the choice in localStorage under `theme`. Every new style must be checked in both themes. Because tokens switch automatically, a style written only with tokens works in both.
-6. **Contrast.** Body text must reach WCAG AA (4.5:1) on its background. Text on the green button uses `--on-accent`, which is white in light mode and dark navy in dark mode.
+6. **Contrast.** Body text must reach WCAG AA (4.5:1) on its background. Text on the green button uses `--on-accent`, which is white in light mode and near-black in dark mode.
 7. **Not allowed on learning pages:** hue gradients on surfaces, glows and coloured shadows, radial colour blobs, neon borders, rainbow charts. Depth comes from `--surface` against `--ink` and a 1px `--line` border.
 
 ---

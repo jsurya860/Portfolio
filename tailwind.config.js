@@ -27,18 +27,22 @@ export default {
         subtle:  'var(--border-subtle)',
       },
       colors: {
+        // Palette-aware stand-ins for Tailwind's green and blue families.
+        brand:  'rgb(var(--accent-rgb) / <alpha-value>)',
+        brand2: 'rgb(var(--accent2-rgb) / <alpha-value>)',
         accent: {
           primary:   'var(--accent-primary)',
           secondary: 'var(--accent-secondary)',
           indigo:    'var(--accent-indigo)',
+          success:   'var(--accent-success)',
           error:     'var(--accent-error)',
           warning:   'var(--accent-warning)',
           glow:      'var(--accent-glow)',
         },
       },
       boxShadow: {
-        'glow-green': '0 0 0 1px rgba(34,197,94,0.4), 0 0 24px rgba(34,197,94,0.22)',
-        'glow-blue':  '0 0 0 1px rgba(59,130,246,0.4), 0 0 24px rgba(59,130,246,0.22)',
+        'glow-green': '0 0 0 1px rgb(var(--accent-rgb) / 0.4), 0 0 24px rgb(var(--accent-rgb) / 0.22)',
+        'glow-blue':  '0 0 0 1px rgb(var(--accent2-rgb) / 0.4), 0 0 24px rgb(var(--accent2-rgb) / 0.22)',
         'glow-red':   '0 0 0 1px rgba(239,68,68,0.4),  0 0 24px rgba(239,68,68,0.22)',
         'card':       'var(--card-shadow)',
       },

@@ -27,29 +27,29 @@ const INIT: StageStatus[] = Array(N).fill('pending');
 
 function borderCol(s: StageStatus, isDark: boolean): string {
   if (s === 'fail')    return '#EF4444';
-  if (s === 'running') return isDark ? '#3B82F6' : '#2563EB';
-  if (s === 'pass')    return isDark ? '#22C55E' : '#4CAF7A';
-  return isDark ? 'rgba(255,255,255,0.1)' : '#E2E8F0';
+  if (s === 'running') return 'var(--accent-secondary)';
+  if (s === 'pass')    return 'var(--accent-success)';
+  return isDark ? 'rgba(255,255,255,0.1)' : 'var(--border-color)';
 }
 
 function iconCol(s: StageStatus, isDark: boolean): string {
   if (s === 'fail')    return '#EF4444';
-  if (s === 'running') return isDark ? '#3B82F6' : '#2563EB';
-  if (s === 'pass')    return isDark ? '#22C55E' : '#4CAF7A';
-  return isDark ? '#9CA3AF' : '#CBD5E1';
+  if (s === 'running') return 'var(--accent-secondary)';
+  if (s === 'pass')    return 'var(--accent-success)';
+  return isDark ? 'var(--text-secondary)' : 'var(--border-color)';
 }
 
-function labelCol(s: StageStatus, isDark: boolean): string {
+function labelCol(s: StageStatus): string {
   if (s === 'fail')    return '#EF4444';
-  if (s === 'running') return isDark ? '#3B82F6' : '#2563EB';
-  if (s === 'pass')    return isDark ? '#22C55E' : '#4CAF7A';
-  return isDark ? '#9CA3AF' : '#64748B';
+  if (s === 'running') return 'var(--accent-secondary)';
+  if (s === 'pass')    return 'var(--accent-success)';
+  return 'var(--text-secondary)';
 }
 
-function bgCol(s: StageStatus, isDark: boolean): string {
-  if (s === 'pass')    return isDark ? 'rgba(34,197,94,0.08)'   : 'rgba(76,175,122,0.07)';
+function bgCol(s: StageStatus): string {
+  if (s === 'pass')    return 'color-mix(in srgb, var(--accent-success) 8%, transparent)';
   if (s === 'fail')    return                                     'rgba(239,68,68,0.08)';
-  if (s === 'running') return isDark ? 'rgba(59,130,246,0.08)'  : 'rgba(37,99,235,0.06)';
+  if (s === 'running') return 'rgb(var(--accent2-rgb) / 0.07)';
   return 'transparent';
 }
 
@@ -70,7 +70,11 @@ function PipelineNode({
 }) {
   const isRun = status === 'running';
   const isFail = status === 'fail';
-  const runColor = isDark ? '59,130,246' : '37,99,235';   // blue for running
+  // framer-motion can't tween var(), so read the theme's running colour as numbers.
+  void isDark; // re-read when the theme flips
+  const runColor = typeof window === 'undefined'
+    ? '37,99,235'
+    : getComputedStyle(document.documentElement).getPropertyValue('--accent2-rgb').trim().split(/\s+/).join(',') || '37,99,235';
   const failColor = '239,68,68';
 
   const pulseAnim = isRun
@@ -99,7 +103,7 @@ function PipelineNode({
         className="w-8 h-8 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center shrink-0"
         style={{
           border: `1.5px solid ${borderCol(status, isDark)}`,
-          background: bgCol(status, isDark),
+          background: bgCol(status),
           transition: 'border-color 0.35s ease, background 0.35s ease',
         }}
       >
@@ -110,7 +114,7 @@ function PipelineNode({
       </motion.div>
       <span
         className="w-full text-[8px] sm:text-[10px] font-mono font-medium text-center leading-tight break-words"
-        style={{ color: labelCol(status, isDark), transition: 'color 0.35s ease' }}
+        style={{ color: labelCol(status), transition: 'color 0.35s ease' }}
       >
         {label}
       </span>
@@ -128,11 +132,11 @@ function PipelineConnector({ active, reduced, isDark }: { active: boolean; reduc
     >
       <div
         className="w-full h-px relative overflow-hidden"
-        style={{ background: isDark ? 'rgba(255,255,255,0.08)' : '#E2E8F0' }}
+        style={{ background: isDark ? 'rgba(255,255,255,0.08)' : 'var(--border-color)' }}
       >
         <motion.div
           className="absolute inset-0"
-          style={{ background: isDark ? '#3B82F6' : '#2563EB', transformOrigin: 'left' }}
+          style={{ background: 'var(--accent-secondary)', transformOrigin: 'left' }}
           initial={{ scaleX: 0 }}
           animate={{ scaleX: active || reduced ? 1 : 0 }}
           transition={{ duration: 0.4, ease: 'easeInOut' }}
@@ -203,8 +207,8 @@ export default function HeroPipeline() {
   const statusColor = statusText.startsWith('✗')
     ? '#EF4444'
     : statusText.startsWith('✓')
-    ? (isDark ? '#22C55E' : '#4CAF7A')
-    : (isDark ? '#9CA3AF' : '#64748B');
+    ? 'var(--accent-success)'
+    : 'var(--text-secondary)';
 
   return (
     <motion.div
@@ -218,17 +222,17 @@ export default function HeroPipeline() {
       {/* Window chrome */}
       <div className="flex items-center gap-2 mb-3" aria-hidden="true">
         <div className="flex gap-1.5 items-center">
-          <div className="w-2.5 h-2.5 rounded-full bg-red-400/50 border border-red-500/40" />
-          <div className="w-2.5 h-2.5 rounded-full bg-yellow-400/50 border border-yellow-500/40" />
-          <div className="w-2.5 h-2.5 rounded-full bg-green-400/50 border border-green-500/40" />
+          <div className="w-2.5 h-2.5 rounded-full bg-[var(--accent-error)]" />
+          <div className="w-2.5 h-2.5 rounded-full bg-[var(--accent-warning)]" />
+          <div className="w-2.5 h-2.5 rounded-full bg-[var(--accent-primary)]" />
         </div>
-        <span className="text-[10px] font-mono text-[#4CAF7A] dark:text-[#9CA3AF] tracking-widest uppercase select-none">
+        <span className="text-[11px] font-mono font-semibold text-[var(--text-secondary)] tracking-widest uppercase select-none">
           ci / cd · pipeline
         </span>
       </div>
 
       {/* Card */}
-      <div className="rounded-2xl border border-[#E2E8F0] dark:border-[rgba(255,255,255,0.07)] bg-[#F8FAFC]/80 dark:bg-[rgba(255,255,255,0.03)] overflow-x-auto">
+      <div className="rounded-2xl border border-[var(--border-color)] dark:border-[rgba(255,255,255,0.07)] bg-[rgb(var(--bg-rgb)_/_0.8)] dark:bg-[rgba(255,255,255,0.03)] overflow-x-auto">
         <div className="p-3 sm:p-6">
           {/* Stage row */}
           <div className="flex items-start justify-between sm:justify-center">
@@ -254,7 +258,7 @@ export default function HeroPipeline() {
 
           {/* Status bar */}
           <div
-            className="mt-4 pt-3 border-t border-[#E2E8F0] dark:border-[rgba(255,255,255,0.07)]"
+            className="mt-4 pt-3 border-t border-[var(--border-color)] dark:border-[rgba(255,255,255,0.07)]"
             aria-live="polite"
             aria-atomic="true"
           >

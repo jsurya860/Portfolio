@@ -91,12 +91,12 @@ const defaultAboutContent: AboutContent = {
 };
 
 const colorClasses: Record<string, string> = {
-  green: 'text-green-400',
-  blue: 'text-blue-400',
+  green: 'text-brand',
+  blue: 'text-brand2',
   yellow: 'text-yellow-400',
-  purple: 'text-purple-400',
+  purple: 'text-brand2',
   red: 'text-red-400',
-  cyan: 'text-cyan-400',
+  cyan: 'text-brand2',
 };
 
 export default function About() {
@@ -127,7 +127,7 @@ export default function About() {
     return (
       <section id="about" className="py-12 sm:py-14 md:py-16 px-6 relative">
         <div className="max-w-6xl mx-auto relative z-10 flex items-center justify-center">
-          <Loader className="w-8 h-8 text-green-400 animate-spin" />
+          <Loader className="w-8 h-8 text-brand animate-spin" />
         </div>
       </section>
     );
@@ -137,8 +137,8 @@ export default function About() {
   const displayTechStack = techStack.length > 0 ? techStack.map((t) => t.name) : defaultTechStack;
 
   return (
-    <section id="about" className="py-12 sm:py-14 md:py-16 px-6 relative bg-[#F8FAFC] dark:bg-[#0F172A]">
-      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#F1F5F9]/30 to-transparent dark:via-[#111827]/20 pointer-events-none" />
+    <section id="about" className="py-12 sm:py-14 md:py-16 px-6 relative bg-[var(--bg-primary)] dark:bg-[var(--bg-primary)]">
+      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[color-mix(in_srgb,var(--bg-tertiary)_30%,transparent)] to-transparent dark:via-[color-mix(in_srgb,var(--bg-secondary)_20%,transparent)] pointer-events-none" />
 
       <div className="max-w-7xl mx-auto relative z-10">
         <motion.div
@@ -164,15 +164,15 @@ export default function About() {
             className="space-y-5"
           >
             <div className="glass-card rounded-2xl p-6 hover:border-[var(--accent-primary)] transition-all duration-300 group min-w-0 max-w-full box-border overflow-hidden">
-              <h4 className="text-xs font-semibold text-[#9CA3AF] dark:text-[#6B7280] uppercase tracking-widest mb-3">Summary</h4>
-              <p className="text-sm sm:text-base text-[#475569] dark:text-[#D1D5DB] leading-relaxed break-words">
+              <h4 className="text-xs font-semibold text-[var(--text-tertiary)] dark:text-[var(--text-tertiary)] uppercase tracking-widest mb-3">Summary</h4>
+              <p className="text-sm sm:text-base text-[var(--text-secondary)] dark:text-[var(--text-primary)] leading-relaxed break-words">
                 {aboutContent.summary}
               </p>
             </div>
 
             <div className="glass-card rounded-2xl p-6 hover:border-[var(--accent-primary)] transition-all duration-300 group min-w-0 max-w-full box-border overflow-hidden">
-              <h4 className="text-xs font-semibold text-[#9CA3AF] dark:text-[#6B7280] uppercase tracking-widest mb-3">Approach</h4>
-              <p className="text-sm sm:text-base text-[#475569] dark:text-[#D1D5DB] leading-relaxed break-words">
+              <h4 className="text-xs font-semibold text-[var(--text-tertiary)] dark:text-[var(--text-tertiary)] uppercase tracking-widest mb-3">Approach</h4>
+              <p className="text-sm sm:text-base text-[var(--text-secondary)] dark:text-[var(--text-primary)] leading-relaxed break-words">
                 {aboutContent.approach}
               </p>
             </div>
@@ -192,7 +192,7 @@ export default function About() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {skills.map((skill) => {
                   const IconComponent = iconMap[skill.icon_type] || CheckCircle2;
-                  const colorClass = colorClasses[skill.color as keyof typeof colorClasses] || 'text-[#22C55E]';
+                  const colorClass = colorClasses[skill.color as keyof typeof colorClasses] || 'text-[var(--accent-hover)]';
 
                   return (
                     <motion.div
@@ -202,7 +202,7 @@ export default function About() {
                       viewport={{ once: true }}
                       transition={{ duration: 0.3 }}
                       whileHover={{ scale: 1.02, y: -2 }}
-                      className="group flex items-center gap-3 p-3.5 rounded-xl bg-[#F8FAFC] dark:bg-white/[0.02] border border-slate-200 dark:border-white/[0.08] hover:border-accent-primary/50 dark:hover:border-accent-primary/30 hover:bg-white dark:hover:bg-white/[0.04] transition-all duration-300 shadow-sm hover:shadow-md"
+                      className="group flex items-center gap-3 p-3.5 rounded-xl bg-[var(--bg-primary)] dark:bg-white/[0.02] border border-slate-200 dark:border-white/[0.08] hover:border-accent-primary/50 dark:hover:border-accent-primary/30 hover:bg-white dark:hover:bg-white/[0.04] transition-all duration-300 shadow-sm hover:shadow-md"
                     >
                       <div className={`${colorClass} shrink-0 p-1.5 rounded-lg bg-white dark:bg-white/[0.05] shadow-sm group-hover:scale-110 transition-transform`}>
                         <IconComponent className="w-5 h-5" />
@@ -216,7 +216,7 @@ export default function About() {
               </div>
 
               <div className="mt-8 pt-6 border-t border-card">
-                <h4 className="text-xs font-semibold text-[#9CA3AF] dark:text-[#6B7280] uppercase tracking-widest mb-4">
+                <h4 className="text-xs font-semibold text-[var(--text-tertiary)] dark:text-[var(--text-tertiary)] uppercase tracking-widest mb-4">
                   Tech Stack
                 </h4>
                 <div className="flex flex-wrap gap-2.5">
@@ -247,7 +247,7 @@ export default function About() {
                         whileHover={{ 
                           y: -3, 
                           scale: 1.05,
-                          boxShadow: "0 10px 15px -3px rgba(59, 130, 246, 0.15), 0 4px 6px -2px rgba(59, 130, 246, 0.05)"
+                          boxShadow: "0 10px 15px -3px rgb(var(--accent-rgb) / 0.15), 0 4px 6px -2px rgb(var(--accent-rgb) / 0.05)"
                         }}
                         whileTap={{ scale: 0.95 }}
                         className="group relative flex items-center gap-2 px-3 py-1.5 rounded-full text-[11px] font-semibold
@@ -255,8 +255,8 @@ export default function About() {
                           border border-slate-200/80 dark:border-white/[0.08]
                           backdrop-blur-sm shadow-sm
                           text-slate-600 dark:text-slate-300
-                          hover:text-blue-600 dark:hover:text-blue-400
-                          hover:border-blue-500/50 dark:hover:border-blue-400/30
+                          hover:text-brand2 dark:hover:text-brand2
+                          hover:border-brand2/50 dark:hover:border-brand2/30
                           transition-all duration-300 cursor-pointer overflow-hidden pl-2"
                         title={`View ${tech} Documentation`}
                       >
@@ -294,11 +294,11 @@ export default function About() {
                             {tech === 'TestNG' ? (
                                 <Zap className="w-3.5 h-3.5 text-yellow-500 fill-yellow-500/10" />
                             ) : tech === 'REST Assured' ? (
-                                <FlaskConical className="w-3.5 h-3.5 text-blue-500 fill-blue-500/10" />
+                                <FlaskConical className="w-3.5 h-3.5 text-brand2 fill-brand2/10" />
                             ) : tech === 'JUnit' ? (
-                                <Shield className="w-3.5 h-3.5 text-green-500 fill-green-500/10" />
+                                <Shield className="w-3.5 h-3.5 text-brand fill-brand/10" />
                             ) : (
-                                <span className="w-1.5 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700 group-hover:bg-blue-500 transition-colors duration-300" />
+                                <span className="w-1.5 h-1.5 rounded-full bg-slate-300 dark:bg-slate-700 group-hover:bg-brand2 transition-colors duration-300" />
                             )}
                           </div>
                         </div>
@@ -306,7 +306,7 @@ export default function About() {
                         <span className="relative z-10">{tech}</span>
                         
                         {/* Hover Gradient Overlay */}
-                        <div className="absolute inset-0 opacity-0 group-hover:opacity-10 dark:group-hover:opacity-20 bg-gradient-to-r from-blue-400 to-indigo-500 transition-opacity duration-300" />
+                        <div className="absolute inset-0 opacity-0 group-hover:opacity-10 dark:group-hover:opacity-20 bg-gradient-to-r from-brand2 to-brand2 transition-opacity duration-300" />
                       </motion.a>
                     );
                   })}

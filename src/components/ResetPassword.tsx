@@ -52,7 +52,7 @@ export default function ResetPassword({ onSuccess }: ResetPasswordProps) {
             <div className="w-full max-w-md">
                 <div className="bg-[#111827] border border-gray-700 rounded-lg p-8">
                     <div className="flex justify-center mb-8">
-                        <div className="w-16 h-16 bg-gradient-to-br from-green-400 to-blue-500 rounded-lg flex items-center justify-center">
+                        <div className="w-16 h-16 bg-gradient-to-br from-brand to-brand2 rounded-lg flex items-center justify-center">
                             <Key className="w-8 h-8 text-white" />
                         </div>
                     </div>
@@ -78,7 +78,7 @@ export default function ResetPassword({ onSuccess }: ResetPasswordProps) {
                                     value={password}
                                     onChange={(e) => setPassword(e.target.value)}
                                     required
-                                    className="w-full pl-10 pr-4 py-2 bg-gray-900 border border-gray-700 rounded-lg text-white focus:outline-none focus:border-green-500"
+                                    className="w-full pl-10 pr-4 py-2 bg-gray-900 border border-gray-700 rounded-lg text-white focus:outline-none focus:border-brand"
                                     placeholder="Enter new password"
                                 />
                             </div>
@@ -93,7 +93,7 @@ export default function ResetPassword({ onSuccess }: ResetPasswordProps) {
                                     value={confirmPassword}
                                     onChange={(e) => setConfirmPassword(e.target.value)}
                                     required
-                                    className="w-full pl-10 pr-4 py-2 bg-gray-900 border border-gray-700 rounded-lg text-white focus:outline-none focus:border-green-500"
+                                    className="w-full pl-10 pr-4 py-2 bg-gray-900 border border-gray-700 rounded-lg text-white focus:outline-none focus:border-brand"
                                     placeholder="Confirm new password"
                                 />
                             </div>
@@ -102,7 +102,7 @@ export default function ResetPassword({ onSuccess }: ResetPasswordProps) {
                         <button
                             type="submit"
                             disabled={loading}
-                            className="w-full py-2 bg-gradient-to-r from-green-500 to-blue-500 hover:from-green-600 hover:to-blue-600 rounded-lg font-semibold text-white transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+                            className="w-full py-2 bg-gradient-to-r from-brand to-brand2 hover:from-brand hover:to-brand2 rounded-lg font-semibold text-white transition-all disabled:opacity-50 flex items-center justify-center gap-2"
                         >
                             {loading ? (
                                 <>

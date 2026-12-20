@@ -67,10 +67,10 @@ const defaultAchievements: Achievement[] = [
 
 const colorMap = {
   green: {
-    bg: 'bg-[rgba(22,163,74,0.08)] dark:bg-[rgba(34,197,94,0.08)]',
-    border: 'border-[rgba(76,175,122,0.25)] dark:border-[rgba(34,197,94,0.25)]',
-    text: 'text-[#4CAF7A] dark:text-[#22C55E]',
-    hoverShadow: 'hover:shadow-[rgba(76,175,122,0.12)]',
+    bg: 'bg-[rgb(var(--accent-rgb)_/_0.08)] dark:bg-[rgb(var(--accent-rgb)_/_0.08)]',
+    border: 'border-[rgb(var(--accent-rgb)_/_0.25)] dark:border-[rgb(var(--accent-rgb)_/_0.25)]',
+    text: 'text-[var(--accent-primary)] dark:text-[var(--accent-primary)]',
+    hoverShadow: 'hover:shadow-[rgb(var(--accent-rgb)_/_0.12)]',
   },
   red: {
     bg: 'bg-red-500/10',
@@ -79,16 +79,16 @@ const colorMap = {
     hoverShadow: 'hover:shadow-red-500/10',
   },
   blue: {
-    bg: 'bg-blue-500/10',
-    border: 'border-blue-500/25',
-    text: 'text-blue-400',
-    hoverShadow: 'hover:shadow-blue-500/10',
+    bg: 'bg-brand2/10',
+    border: 'border-brand2/25',
+    text: 'text-brand2',
+    hoverShadow: 'hover:shadow-brand2/10',
   },
   purple: {
-    bg: 'bg-purple-500/10',
-    border: 'border-purple-500/25',
-    text: 'text-purple-400',
-    hoverShadow: 'hover:shadow-purple-500/10',
+    bg: 'bg-brand2/10',
+    border: 'border-brand2/25',
+    text: 'text-brand2',
+    hoverShadow: 'hover:shadow-brand2/10',
   },
 };
 
@@ -120,14 +120,14 @@ export default function Achievements() {
     return (
       <section className="py-12 sm:py-14 md:py-16 px-6 relative">
         <div className="max-w-6xl mx-auto relative z-10 flex items-center justify-center">
-          <Loader className="w-8 h-8 text-blue-400 animate-spin" />
+          <Loader className="w-8 h-8 text-brand2 animate-spin" />
         </div>
       </section>
     );
   }
 
   return (
-    <section id="achievements" className="py-12 sm:py-14 md:py-16 px-6 relative bg-[#F4F7F5] dark:bg-[#111827]">
+    <section id="achievements" className="py-12 sm:py-14 md:py-16 px-6 relative bg-[var(--bg-tertiary)] dark:bg-[var(--bg-secondary)]">
       <div className="max-w-7xl mx-auto relative z-10">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -196,23 +196,23 @@ export default function Achievements() {
           transition={{ duration: 0.8, delay: 0.4 }}
           className="mt-10 glass-card rounded-2xl p-6 min-w-0 max-w-full box-border overflow-hidden"
         >
-          <h4 className="text-xs font-semibold text-[#9CA3AF] dark:text-[#6B7280] uppercase tracking-widest mb-6">Impact Summary</h4>
+          <h4 className="text-xs font-semibold text-[var(--text-tertiary)] dark:text-[var(--text-tertiary)] uppercase tracking-widest mb-6">Impact Summary</h4>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
             <div>
-              <div className="text-3xl font-black mb-1" style={{ color: '#4CAF7A' }}>{about.test_coverage}%</div>
-              <div className="text-sm text-[#6B7280] dark:text-[#6B7280]">Test Coverage</div>
+              <div className="text-3xl font-black mb-1" style={{ color: 'var(--accent-primary)' }}>{about.test_coverage}%</div>
+              <div className="text-sm text-[var(--text-secondary)] dark:text-[var(--text-tertiary)]">Test Coverage</div>
             </div>
             <div>
-              <div className="text-3xl font-black mb-1" style={{ color: '#4CAF7A' }}>{about.bugs_found}+</div>
-              <div className="text-sm text-[#6B7280] dark:text-[#6B7280]">Bugs Resolved</div>
+              <div className="text-3xl font-black mb-1" style={{ color: 'var(--accent-primary)' }}>{about.bugs_found}+</div>
+              <div className="text-sm text-[var(--text-secondary)] dark:text-[var(--text-tertiary)]">Bugs Resolved</div>
             </div>
             <div>
-              <div className="text-3xl font-black mb-1" style={{ color: '#6366F1' }}>40%↑</div>
-              <div className="text-sm text-[#6B7280] dark:text-[#6B7280]">Automation Gain</div>
+              <div className="text-3xl font-black mb-1" style={{ color: 'var(--accent-indigo)' }}>40%↑</div>
+              <div className="text-sm text-[var(--text-secondary)] dark:text-[var(--text-tertiary)]">Automation Gain</div>
             </div>
             <div>
               <div className="text-3xl font-black text-primary mb-1">{about.projects_delivered}+</div>
-              <div className="text-sm text-[#6B7280] dark:text-[#6B7280]">Projects Delivered</div>
+              <div className="text-sm text-[var(--text-secondary)] dark:text-[var(--text-tertiary)]">Projects Delivered</div>
             </div>
           </div>
         </motion.div>

@@ -41,7 +41,7 @@ function FloatingIcon({ el, scrollYProgress }: FloatingIconProps) {
                 rotate: { duration: 20 + Math.random() * 20, repeat: Infinity, ease: "linear" },
                 y: { duration: 3 + Math.random() * 2, repeat: Infinity, ease: "easeInOut" }
             }}
-            className="absolute text-green-500/10"
+            className="absolute text-brand/10"
         >
             <el.Icon size={40} />
         </motion.div>

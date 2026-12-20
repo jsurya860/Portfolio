@@ -63,11 +63,11 @@ export default function AdminLogin({ onLoginSuccess, onBack }: AdminLoginProps) 
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0F172A] flex items-center justify-center px-6 relative">
+    <div className="min-h-screen bg-[var(--bg-primary)] dark:bg-[var(--bg-primary)] flex items-center justify-center px-6 relative">
       {/* Back button */}
       <button
         onClick={onBack}
-        className="fixed top-6 right-6 p-2 bg-[rgba(240,253,244,0.5)] dark:bg-[rgba(19,28,46,0.5)] hover:bg-[#F1F5F9] dark:hover:bg-[#111827] text-[#475569] dark:text-[#9CA3AF] hover:text-[#0F172A] dark:hover:text-[#E5E7EB] rounded-full transition-all duration-300 hover:rotate-90 z-50 backdrop-blur-sm border border-[#E2E8F0] dark:border-[rgba(255,255,255,0.1)]"
+        className="fixed top-6 right-6 p-2 bg-[rgb(var(--bg-rgb)_/_0.5)] dark:bg-[rgb(var(--bg-rgb)_/_0.5)] hover:bg-[var(--bg-tertiary)] dark:hover:bg-[var(--bg-secondary)] text-[var(--text-secondary)] dark:text-[var(--text-secondary)] hover:text-[var(--text-primary)] dark:hover:text-[var(--text-primary)] rounded-full transition-all duration-300 hover:rotate-90 z-50 backdrop-blur-sm border border-[var(--border-color)] dark:border-[rgba(255,255,255,0.1)]"
         aria-label="Back to Home"
       >
         <X className="w-6 h-6" />
@@ -76,24 +76,24 @@ export default function AdminLogin({ onLoginSuccess, onBack }: AdminLoginProps) 
       {/* Theme toggle */}
       <button
         onClick={toggle}
-        className="fixed top-6 left-6 p-2 bg-[rgba(240,253,244,0.5)] dark:bg-[rgba(19,28,46,0.5)] hover:bg-[#F1F5F9] dark:hover:bg-[#111827] text-[#475569] dark:text-[#9CA3AF] hover:text-[#22c55e] dark:hover:text-emerald-400 rounded-full transition-all z-50 backdrop-blur-sm border border-[#E2E8F0] dark:border-[rgba(255,255,255,0.1)]"
+        className="fixed top-6 left-6 p-2 bg-[rgb(var(--bg-rgb)_/_0.5)] dark:bg-[rgb(var(--bg-rgb)_/_0.5)] hover:bg-[var(--bg-tertiary)] dark:hover:bg-[var(--bg-secondary)] text-[var(--text-secondary)] dark:text-[var(--text-secondary)] hover:text-[var(--accent-hover)] dark:hover:text-brand rounded-full transition-all z-50 backdrop-blur-sm border border-[var(--border-color)] dark:border-[rgba(255,255,255,0.1)]"
         title={isDark ? 'Switch to Day Mode' : 'Switch to Night Mode'}
       >
         {isDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
       </button>
 
       <div className="w-full max-w-md">
-        <div className="bg-[#F1F5F9] dark:bg-[#111827] border border-[#E2E8F0] dark:border-[rgba(255,255,255,0.1)] rounded-lg p-8">
+        <div className="bg-[var(--bg-tertiary)] dark:bg-[var(--bg-secondary)] border border-[var(--border-color)] dark:border-[rgba(255,255,255,0.1)] rounded-lg p-8">
           <div className="flex justify-center mb-8">
-            <div className="w-16 h-16 bg-gradient-to-br from-green-400 to-blue-500 rounded-lg flex items-center justify-center">
+            <div className="w-16 h-16 bg-gradient-to-br from-brand to-brand2 rounded-lg flex items-center justify-center">
               <Lock className="w-8 h-8 text-white" />
             </div>
           </div>
 
-          <h1 className="text-3xl font-bold text-center mb-2 text-[#0F172A] dark:text-[#E5E7EB]">
+          <h1 className="text-3xl font-bold text-center mb-2 text-[var(--text-primary)] dark:text-[var(--text-primary)]">
             {isReset ? 'Reset Password' : 'Admin Access'}
           </h1>
-          <p className="text-center text-[#475569] dark:text-[#9CA3AF] mb-8">
+          <p className="text-center text-[var(--text-secondary)] dark:text-[var(--text-secondary)] mb-8">
             {isReset
               ? 'Enter your email to receive a reset link'
               : 'Sign in to manage content'
@@ -103,7 +103,7 @@ export default function AdminLogin({ onLoginSuccess, onBack }: AdminLoginProps) 
           {(error || resetMessage) && (
             <div className={`mb-6 p-4 rounded-lg text-sm ${error
               ? 'bg-red-900/30 border border-red-500 text-red-200'
-              : 'bg-green-900/30 border border-green-500 text-green-200'
+              : 'bg-[var(--accent-soft)] border border-brand text-[var(--text-primary)]'
               }`}>
               {error || resetMessage}
             </div>
@@ -111,15 +111,15 @@ export default function AdminLogin({ onLoginSuccess, onBack }: AdminLoginProps) 
 
           <form onSubmit={isReset ? handleResetPassword : handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-[#475569] dark:text-[#D1D5DB] mb-2">Email</label>
+              <label className="block text-sm font-medium text-[var(--text-secondary)] dark:text-[var(--text-primary)] mb-2">Email</label>
               <div className="relative">
-                <Mail className="absolute left-3 top-3 w-5 h-5 text-[#6B7280] dark:text-[#6B7280]" />
+                <Mail className="absolute left-3 top-3 w-5 h-5 text-[var(--text-secondary)] dark:text-[var(--text-tertiary)]" />
                 <input
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
-                  className="w-full pl-10 pr-4 py-2 bg-[#F8FAFC] dark:bg-[#0F172A] border border-[#E2E8F0] dark:border-[rgba(255,255,255,0.1)] rounded-lg text-[#0F172A] dark:text-[#E5E7EB] focus:outline-none focus:border-green-500"
+                  className="w-full pl-10 pr-4 py-2 bg-[var(--bg-primary)] dark:bg-[var(--bg-primary)] border border-[var(--border-color)] dark:border-[rgba(255,255,255,0.1)] rounded-lg text-[var(--text-primary)] dark:text-[var(--text-primary)] focus:outline-none focus:border-brand"
                   placeholder="your@email.com"
                 />
               </div>
@@ -127,15 +127,15 @@ export default function AdminLogin({ onLoginSuccess, onBack }: AdminLoginProps) 
 
             {!isReset && (
               <div>
-                <label className="block text-sm font-medium text-[#475569] dark:text-[#D1D5DB] mb-2">Password</label>
+                <label className="block text-sm font-medium text-[var(--text-secondary)] dark:text-[var(--text-primary)] mb-2">Password</label>
                 <div className="relative">
-                  <Lock className="absolute left-3 top-3 w-5 h-5 text-[#6B7280] dark:text-[#6B7280]" />
+                  <Lock className="absolute left-3 top-3 w-5 h-5 text-[var(--text-secondary)] dark:text-[var(--text-tertiary)]" />
                   <input
                     type="password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
-                    className="w-full pl-10 pr-4 py-2 bg-[#F8FAFC] dark:bg-[#0F172A] border border-[#E2E8F0] dark:border-[rgba(255,255,255,0.1)] rounded-lg text-[#0F172A] dark:text-[#E5E7EB] focus:outline-none focus:border-green-500"
+                    className="w-full pl-10 pr-4 py-2 bg-[var(--bg-primary)] dark:bg-[var(--bg-primary)] border border-[var(--border-color)] dark:border-[rgba(255,255,255,0.1)] rounded-lg text-[var(--text-primary)] dark:text-[var(--text-primary)] focus:outline-none focus:border-brand"
                     placeholder="*******"
                   />
                 </div>
@@ -147,7 +147,7 @@ export default function AdminLogin({ onLoginSuccess, onBack }: AdminLoginProps) 
                       setError('');
                       setResetMessage('');
                     }}
-                    className="text-xs text-green-400 hover:text-green-300 transition-colors"
+                    className="text-xs text-brand hover:text-[var(--text-primary)] transition-colors"
                   >
                     Forgot password?
                   </button>
@@ -158,7 +158,7 @@ export default function AdminLogin({ onLoginSuccess, onBack }: AdminLoginProps) 
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-2 bg-gradient-to-r from-green-500 to-blue-500 hover:from-green-600 hover:to-blue-600 rounded-lg font-semibold text-white transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+              className="w-full py-2 bg-gradient-to-r from-brand to-brand2 hover:from-brand hover:to-brand2 rounded-lg font-semibold text-white transition-all disabled:opacity-50 flex items-center justify-center gap-2"
             >
               {loading ? (
                 <>
@@ -180,7 +180,7 @@ export default function AdminLogin({ onLoginSuccess, onBack }: AdminLoginProps) 
                   setError('');
                   setResetMessage('');
                 }}
-                className="text-[#9CA3AF] dark:text-[#9CA3AF] hover:text-[#0F172A] dark:hover:text-[#E5E7EB] text-sm"
+                className="text-[var(--text-tertiary)] dark:text-[var(--text-secondary)] hover:text-[var(--text-primary)] dark:hover:text-[var(--text-primary)] text-sm"
               >
                 Back to Login
               </button>
@@ -188,7 +188,7 @@ export default function AdminLogin({ onLoginSuccess, onBack }: AdminLoginProps) 
           )}
         </div>
 
-        <div className="mt-8 text-center text-[#374151] dark:text-[#6B7280] text-sm">
+        <div className="mt-8 text-center text-[var(--text-secondary)] dark:text-[var(--text-tertiary)] text-sm">
           <p>This area is for authorized users only.</p>
           <p>Account creation is not available from this panel.</p>
         </div>

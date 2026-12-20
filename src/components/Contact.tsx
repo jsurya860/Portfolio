@@ -66,15 +66,15 @@ export default function Contact() {
 
   const inputClass =
     'w-full px-4 py-3 rounded-xl focus:outline-none focus:ring-2 transition-all duration-200 text-sm ' +
-    'bg-[#FFFFFF] border border-[#E5E7EB] text-[#0F172A] placeholder-[#94A3B8] ' +
-    'focus:border-[#4CAF7A] focus:ring-[rgba(76,175,122,0.12)] ' +
-    'dark:bg-[rgba(255,255,255,0.04)] dark:border-[rgba(255,255,255,0.08)] dark:text-[#E5E7EB] dark:placeholder-[#4B5563] ' +
-    'dark:focus:border-[#22C55E] dark:focus:ring-[rgba(34,197,94,0.12)]';
+    'bg-[var(--bg-secondary)] border border-[var(--border-color)] text-[var(--text-primary)] placeholder-[var(--text-tertiary)] ' +
+    'focus:border-[var(--accent-primary)] focus:ring-[rgb(var(--accent-rgb)_/_0.12)] ' +
+    'dark:bg-[rgba(255,255,255,0.04)] dark:border-[rgba(255,255,255,0.08)] dark:text-[var(--text-primary)] dark:placeholder-[var(--text-tertiary)] ' +
+    'dark:focus:border-[var(--accent-primary)] dark:focus:ring-[rgb(var(--accent-rgb)_/_0.12)]';
 
-  const labelClass = 'block text-xs font-semibold text-[#0F172A] dark:text-[#9CA3AF] uppercase tracking-widest mb-2';
+  const labelClass = 'block text-xs font-semibold text-[var(--text-primary)] dark:text-[var(--text-secondary)] uppercase tracking-widest mb-2';
 
   return (
-    <section id="contact" className="py-12 sm:py-14 md:py-16 px-6 relative bg-[#F8FAFC] dark:bg-[#0F172A]">
+    <section id="contact" className="py-12 sm:py-14 md:py-16 px-6 relative bg-[var(--bg-primary)] dark:bg-[var(--bg-primary)]">
       <div className="max-w-xl mx-auto relative z-10">
 
         {/* Header */}
@@ -103,8 +103,8 @@ export default function Contact() {
           className="glass-card rounded-2xl p-6 sm:p-8 min-w-0 max-w-full box-border overflow-hidden"
         >
           {status === 'success' ? (
-            <div className="bg-[#EEFAF3] dark:bg-[rgba(34,197,94,0.08)] border border-[#CFE5D8] dark:border-[rgba(34,197,94,0.25)] rounded-2xl p-10 text-center">
-              <CheckCircle className="w-12 h-12 text-[#4CAF7A] dark:text-[#22C55E] mx-auto mb-4" />
+            <div className="bg-[var(--accent-soft)] dark:bg-[rgb(var(--accent-rgb)_/_0.08)] border border-[var(--accent-line)] dark:border-[rgb(var(--accent-rgb)_/_0.25)] rounded-2xl p-10 text-center">
+              <CheckCircle className="w-12 h-12 text-[var(--accent-primary)] dark:text-[var(--accent-primary)] mx-auto mb-4" />
               <h3 className="text-xl font-bold text-primary mb-2">Message Sent!</h3>
               <p className="text-sm text-secondary">Thanks for reaching out. I'll get back to you within 24 hours.</p>
             </div>
@@ -174,13 +174,13 @@ export default function Contact() {
                       <option
                         key={s.value}
                         value={s.value}
-                        className="bg-[#FFFFFF] dark:bg-[#111827] text-[#0F172A] dark:text-[#E5E7EB] py-2"
+                        className="bg-[var(--bg-secondary)] dark:bg-[var(--bg-secondary)] text-[var(--text-primary)] dark:text-[var(--text-primary)] py-2"
                       >
                         {s.label}
                       </option>
                     ))}
                   </select>
-                  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#4CAF7A] dark:text-[#22C55E]" />
+                  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--accent-primary)] dark:text-[var(--accent-primary)]" />
                 </div>
               </div>
 
@@ -213,12 +213,12 @@ export default function Contact() {
                 type="submit"
                 disabled={status === 'submitting'}
                 className="w-full py-3.5 rounded-xl font-semibold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 active:scale-[0.98]
-                  bg-[#4CAF7A] hover:bg-[#22C55E] text-white shadow-[0_4px_14px_rgba(76,175,122,0.28)] hover:shadow-[0_6px_20px_rgba(76,175,122,0.44)]
-                  dark:bg-[#22C55E] dark:hover:bg-[#16A34A] dark:text-[#0F172A] dark:shadow-[0_4px_14px_rgba(34,197,94,0.3)] dark:hover:shadow-[0_8px_24px_rgba(34,197,94,0.5)]"
+                  bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-white shadow-[0_4px_14px_rgb(var(--accent-rgb)_/_0.28)] hover:shadow-[0_6px_20px_rgb(var(--accent-rgb)_/_0.44)]
+                  dark:bg-[var(--accent-primary)] dark:hover:bg-[var(--accent-hover)] dark:text-[var(--bg-primary)] dark:shadow-[0_4px_14px_rgb(var(--accent-rgb)_/_0.3)] dark:hover:shadow-[0_8px_24px_rgb(var(--accent-rgb)_/_0.5)]"
               >
                 {status === 'submitting' ? (
                   <>
-                    <div className="w-4 h-4 border-2 border-white dark:border-[#0F172A] border-t-transparent rounded-full animate-spin" />
+                    <div className="w-4 h-4 border-2 border-white dark:border-[var(--bg-primary)] border-t-transparent rounded-full animate-spin" />
                     Sending...
                   </>
                 ) : (

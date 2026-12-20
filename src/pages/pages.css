@@ -87,7 +87,7 @@
 }
 .site.page .site-nav__brand {
   font-weight: 900;
-  background: linear-gradient(90deg, #4CAF7A, #22C55E, #3B82F6);
+  background: linear-gradient(90deg, var(--accent-primary), var(--accent-hover), var(--accent-secondary));
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -221,9 +221,9 @@
   border: 1px solid var(--line);
 }
 .site .notice--ok {
-  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
-  background: color-mix(in srgb, var(--accent) 8%, transparent);
-  color: var(--accent);
+  border-color: color-mix(in srgb, var(--ok) 35%, transparent);
+  background: color-mix(in srgb, var(--ok) 8%, transparent);
+  color: var(--ok);
 }
 .site .notice--bad {
   border-color: color-mix(in srgb, var(--bug) 40%, transparent);
@@ -245,6 +245,10 @@
 .site .tag--accent {
   color: var(--accent);
   border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.site .tag--ok {
+  color: var(--ok);
+  border-color: color-mix(in srgb, var(--ok) 35%, transparent);
 }
 .site table.data {
   width: 100%;
@@ -400,13 +404,13 @@
   color: var(--fg-2);
 }
 .site .quiz-opt.is-correct {
-  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
-  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border-color: color-mix(in srgb, var(--ok) 60%, transparent);
+  background: color-mix(in srgb, var(--ok) 10%, transparent);
 }
 .site .quiz-opt.is-correct .quiz-opt__key {
-  background: var(--accent);
-  color: var(--on-accent);
-  border-color: var(--accent);
+  background: var(--ok);
+  color: var(--ink);
+  border-color: var(--ok);
 }
 .site .quiz-opt.is-wrong {
   border-color: color-mix(in srgb, var(--bug) 60%, transparent);
@@ -414,7 +418,7 @@
 }
 .site .quiz-opt.is-wrong .quiz-opt__key {
   background: var(--bug);
-  color: #fff;
+  color: var(--ink);
   border-color: var(--bug);
 }
 .site .quiz-opt[disabled] {
@@ -464,7 +468,7 @@
   background: color-mix(in srgb, var(--fg) 5%, transparent);
 }
 .site .streak-dot.is-right {
-  background: var(--accent);
+  background: var(--ok);
 }
 .site .streak-dot.is-wrong {
   background: var(--bug);
@@ -762,7 +766,7 @@
 .site .quiz-opt.is-picked .quiz-opt__key {
   background: var(--accent-2);
   border-color: var(--accent-2);
-  color: #fff;
+  color: var(--ink);
 }
 .site .btn.is-flagged {
   color: var(--warn);
@@ -1729,7 +1733,7 @@
 /* ── Author card: monogram, divider, two soft green waves in the
    top-left and bottom-right corners. ─────────────────────────── */
 .site.page .author-cta {
-  --cta-deep: color-mix(in srgb, var(--accent) 68%, #0b3d24);
+  --cta-deep: color-mix(in srgb, var(--accent) 68%, var(--fg));
   position: relative;
   isolation: isolate;
   overflow: hidden;

@@ -104,7 +104,7 @@ export default function BoundaryCalculator() {
             <tr key={r.value + r.why}>
               <td className="mono">{r.value}</td>
               <td>{r.partition}</td>
-              <td style={{ color: r.valid ? 'var(--accent)' : 'var(--bug)' }}>{r.valid ? 'Accept' : 'Reject'}</td>
+              <td style={{ color: r.valid ? 'var(--ok)' : 'var(--bug)' }}>{r.valid ? 'Accept' : 'Reject'}</td>
               <td className="muted">{r.why}</td>
             </tr>
           ))}
