@@ -69,7 +69,7 @@ export default function GlitchTypewriter({
     return (
         <span className={`${className} font-mono relative inline-flex items-center`}>
             <span className="bg-inherit bg-clip-text text-transparent">{displayText}</span>
-            <span className="w-[4px] h-[0.8em] bg-green-500 ml-1 animate-pulse shrink-0" />
+            <span className="w-[4px] h-[0.8em] bg-brand ml-1 animate-pulse shrink-0" />
         </span>
     );
 }

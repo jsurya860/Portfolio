@@ -12,7 +12,6 @@ import {
   computeStats,
   dateKey,
   dayNumber,
-  LAUNCH_KEY,
   loadAnswers,
   loadPractice,
   msUntilTomorrow,
@@ -20,6 +19,7 @@ import {
   saveAnswer,
   savePractice,
   shareText,
+  startKey,
   type AnswerRecord,
   type DailyQuestion,
 } from '../daily/daily';
@@ -54,7 +54,7 @@ function QuestionCard({ q, picked, onPick, label }: {
       </div>
       {answered && (
         <div className="quiz-explain" aria-live="polite">
-          <p className="mb-2" style={{ color: picked === q.answer ? 'var(--accent)' : 'var(--bug)', fontWeight: 600 }}>
+          <p className="mb-2" style={{ color: picked === q.answer ? 'var(--ok)' : 'var(--bug)', fontWeight: 600 }}>
             {picked === q.answer ? 'Correct.' : `Not quite. The answer is ${KEYS[q.answer]}.`}
           </p>
           {q.explanation}
@@ -125,7 +125,7 @@ export default function Daily() {
 
   const last14 = Array.from({ length: 14 }, (_, i) => addDays(today, i - 13));
   const archive = Array.from({ length: 10 }, (_, i) => addDays(today, -(i + 1)))
-    .filter((d) => dateKey(d) >= LAUNCH_KEY);
+    .filter((d) => dateKey(d) >= startKey(today));
   const practiceDate = practice ? new Date(`${practice.key}T12:00:00`) : null;
   const practiceQ = practiceDate ? questionFor(practiceDate, bank) : null;
 
@@ -144,7 +144,7 @@ export default function Daily() {
     <PageShell
       meta={meta}
       wide
-      intro={<p>One ISTQB Foundation-style testing question a day. Same question for everyone, new one at midnight. Keep your streak going.</p>}
+      intro={<p>One ISTQB Foundation-style testing question a day. You start on Day 1 with question one, and a new question arrives at midnight. Keep your streak going.</p>}
     >
       <div className="daily-layout">
         <main className="daily-main">

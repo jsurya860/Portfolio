@@ -74,8 +74,8 @@ export default function PracticeDock() {
         className={`h-10 pl-3.5 pr-4 rounded-full border inline-flex items-center gap-2 text-sm font-semibold select-none
           shadow-md dark:shadow-[0_4px_16px_rgba(0,0,0,0.5)] transition-colors duration-200
           ${doneToday
-            ? 'border-[color-mix(in_srgb,var(--accent-primary)_45%,transparent)] bg-[#F8FAFC]/90 dark:bg-[rgba(15,23,42,0.85)] text-[var(--accent-primary)] backdrop-blur-md hover:border-[var(--accent-primary)]'
-            : 'border-transparent bg-[var(--accent-primary)] text-white dark:text-[#0F172A] hover:bg-[#22C55E] dark:hover:bg-[#16A34A]'}`}
+            ? 'border-[color-mix(in_srgb,var(--accent-primary)_45%,transparent)] bg-[rgb(var(--bg-rgb)_/_0.9)] dark:bg-[rgb(var(--bg-rgb)_/_0.85)] text-[var(--accent-primary)] backdrop-blur-md hover:border-[var(--accent-primary)]'
+            : 'border-transparent bg-[var(--accent-primary)] text-white dark:text-[var(--bg-primary)] hover:bg-[var(--accent-hover)] dark:hover:bg-[var(--accent-hover)]'}`}
       >
         {doneToday ? <CircleCheck className="w-4 h-4" aria-hidden="true" /> : <PencilRuler className="w-4 h-4" aria-hidden="true" />}
         {doneToday ? 'Challenge done' : 'Daily challenge'}
@@ -86,7 +86,7 @@ export default function PracticeDock() {
           aria-label="Practice"
           className="practice-dock__menu w-64 p-1.5 rounded-2xl border
             border-[var(--card-border)] bg-[var(--bg-secondary)]
-            shadow-[0_12px_32px_rgba(15,23,42,0.12)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.5)]"
+            shadow-[0_12px_32px_rgb(var(--bg-rgb)_/_0.12)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.5)]"
         >
           {LINKS.map(({ to, label, note, Icon }) => (
             <Link
@@ -116,8 +116,8 @@ export default function PracticeDock() {
         aria-controls="practice-menu"
         className="h-10 pl-3.5 pr-4 rounded-full border backdrop-blur-md inline-flex items-center gap-2
           text-sm font-semibold select-none
-          border-[#E2E8F0] bg-[#F8FAFC]/90 text-[var(--text-primary)]
-          dark:border-[rgba(255,255,255,0.12)] dark:bg-[rgba(15,23,42,0.85)]
+          border-[var(--border-color)] bg-[rgb(var(--bg-rgb)_/_0.9)] text-[var(--text-primary)]
+          dark:border-[rgba(255,255,255,0.12)] dark:bg-[rgb(var(--bg-rgb)_/_0.85)]
           shadow-md dark:shadow-[0_4px_16px_rgba(0,0,0,0.5)]
           hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)]
           aria-expanded:border-[var(--accent-primary)] aria-expanded:text-[var(--accent-primary)]

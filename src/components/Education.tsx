@@ -42,9 +42,9 @@ export default function Education() {
 
   if (loading) {
     return (
-      <section className="py-12 sm:py-14 md:py-16 px-6 relative bg-white dark:bg-[#0F172A]">
+      <section className="py-12 sm:py-14 md:py-16 px-6 relative bg-white dark:bg-[var(--bg-primary)]">
         <div className="max-w-4xl mx-auto relative z-10 flex items-center justify-center">
-          <Loader className="w-8 h-8 text-emerald-400 animate-spin" />
+          <Loader className="w-8 h-8 text-brand animate-spin" />
         </div>
       </section>
     );

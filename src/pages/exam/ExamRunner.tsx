@@ -493,7 +493,7 @@ function Result({ info, session, questions, onRetake }: {
         return (
           <article key={q.id} className="card exam-review">
             <div className="quiz-meta">
-              <span className={`tag ${correct ? 'tag--accent' : 'tag--bug'}`}>Q{i + 1} · {picked === undefined ? 'Not answered' : correct ? 'Correct' : 'Wrong'}</span>
+              <span className={`tag ${correct ? 'tag--ok' : 'tag--bug'}`}>Q{i + 1} · {picked === undefined ? 'Not answered' : correct ? 'Correct' : 'Wrong'}</span>
               <span className="tag">Ch.{q.chapter}</span>
               <span className="tag">{q.k_level}</span>
               {session.flags.includes(q.id) && <span className="tag"><Flag className="w-3 h-3" style={{ marginRight: 4 }} />Flagged</span>}

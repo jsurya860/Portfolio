@@ -19,8 +19,7 @@
   --accent: var(--accent-primary);
   --accent-2: var(--accent-secondary);
   --accent-soft: var(--glow-green);
-  --accent-hover: #22C55E;
-  --on-accent: #fff;
+  --ok: var(--accent-success);
   --bug: var(--accent-error);
   --warn: var(--accent-warning);
   --mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, Consolas, monospace;
@@ -36,8 +35,6 @@
 }
 .dark .site {
   --field: rgba(0, 0, 0, 0.25);
-  --accent-hover: #16A34A;
-  --on-accent: #0F172A;
 }
 
 html.site-root,

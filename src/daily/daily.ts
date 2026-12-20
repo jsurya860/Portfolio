@@ -1,9 +1,7 @@
 import { STARTER_QUESTIONS, type DailyQuestion } from './questions';
 
-/** Day #1 of QA Daily. Day numbers count up from here in the visitor's local time. */
-const LAUNCH = { y: 2026, m: 12, d: 18 };
-export const LAUNCH_KEY = '2026-12-18';
 const STORE_KEY = 'qa-daily-v1';
+const START_KEY = 'qa-daily-start-v1';
 
 export interface AnswerRecord {
   id: string;
@@ -21,24 +19,57 @@ export function dateKey(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-function dayIndexOf(date: Date): number {
-  const utc = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
-  const launch = Date.UTC(LAUNCH.y, LAUNCH.m - 1, LAUNCH.d);
-  return Math.round((utc - launch) / 86_400_000);
+const KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
+let startCache: string | null = null;
+
+/**
+ * This visitor's Day 1, as "YYYY-MM-DD" in their local time. Set the first time
+ * they open QA Daily and kept in this browser, so every visitor starts on Day 1
+ * with the first question in the bank. A visitor who already has answers keeps
+ * their earliest answered day as Day 1, so their history still lines up.
+ */
+export function startKey(today: Date = new Date()): string {
+  if (startCache) return startCache;
+  let start: string | null = null;
+  try {
+    const raw = localStorage.getItem(START_KEY);
+    if (raw && KEY_RE.test(raw)) start = raw;
+  } catch {
+    /* storage blocked */
+  }
+  if (!start) {
+    const earliest = Object.keys(read().answers).filter((k) => KEY_RE.test(k)).sort()[0];
+    const todayKey = dateKey(today);
+    start = earliest && earliest < todayKey ? earliest : todayKey;
+    try {
+      localStorage.setItem(START_KEY, start);
+    } catch {
+      /* storage blocked: Day 1 is today for this visit */
+    }
+  }
+  startCache = start;
+  return start;
 }
 
-/** "QA Daily #N" — 1 on launch day. Before launch it is still at least 1. */
+function dayIndexOf(date: Date): number {
+  const [y, m, d] = startKey().split('-').map(Number);
+  const utc = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+  return Math.round((utc - Date.UTC(y, m - 1, d)) / 86_400_000);
+}
+
+/** "Day N" for this visitor: 1 on the day they started. Never below 1. */
 export function dayNumber(date: Date): number {
   return Math.max(1, dayIndexOf(date) + 1);
 }
 
 /**
- * Same question for everyone on a given day, walking the bank in order so no
- * question repeats until the whole bank has been used.
+ * This visitor's question for a given day: Day 1 is the first question in the
+ * bank, and the bank is walked in order so no question repeats until all have
+ * been used.
  */
 export function questionFor(date: Date, bank: DailyQuestion[]): DailyQuestion {
   const n = bank.length;
-  const i = ((dayIndexOf(date) % n) + n) % n;
+  const i = ((Math.max(0, dayIndexOf(date)) % n) + n) % n;
   return bank[i];
 }
 

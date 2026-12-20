@@ -21,16 +21,16 @@ export default function Certifications() {
 
   if (!certs || certs.length === 0) {
     return (
-      <section id="certifications" className="py-12 sm:py-14 md:py-16 px-6 relative bg-[#F8FAFC] dark:bg-[#0F172A]">
+      <section id="certifications" className="py-12 sm:py-14 md:py-16 px-6 relative bg-[var(--bg-primary)] dark:bg-[var(--bg-primary)]">
         <div className="max-w-4xl mx-auto relative z-10 flex items-center justify-center">
-          <Loader className="w-8 h-8 text-cyan-400 animate-spin" />
+          <Loader className="w-8 h-8 text-brand2 animate-spin" />
         </div>
       </section>
     );
   }
 
   return (
-    <section id="certifications" className="py-12 sm:py-14 md:py-16 px-6 relative bg-[#F4F7F5] dark:bg-[#111827]">
+    <section id="certifications" className="py-12 sm:py-14 md:py-16 px-6 relative bg-[var(--bg-tertiary)] dark:bg-[var(--bg-secondary)]">
       <div className="max-w-7xl mx-auto relative z-10">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -60,19 +60,19 @@ export default function Certifications() {
               }}
             >
               <div className="flex items-start gap-4">
-                <div className="w-12 h-12 rounded-lg bg-[#EEF2FF] dark:bg-[rgba(59,130,246,0.08)] flex items-center justify-center text-blue-600">
+                <div className="w-12 h-12 rounded-lg bg-[rgb(var(--accent2-rgb)_/_0.08)] dark:bg-[rgb(var(--accent2-rgb)_/_0.08)] flex items-center justify-center text-brand2">
                   <Award className="w-6 h-6" />
                 </div>
                 <div className="flex-1">
                   <div className="flex items-center justify-between gap-3">
                     <h3 className="text-lg font-bold text-primary">{cert.title}</h3>
                     {cert.url ? (
-                      <ExternalLink className="w-4 h-4 text-[#6B7280] group-hover:text-primary" />
+                      <ExternalLink className="w-4 h-4 text-[var(--text-secondary)] group-hover:text-primary" />
                     ) : null}
                   </div>
                   <div className="text-sm text-secondary mt-1">{cert.issuer}{cert.date ? ` · ${cert.date}` : ''}</div>
                   {!cert.url ? (
-                    <div className="mt-3 text-xs text-[#9CA3AF] italic">Certificate URL not provided — edit `Certifications.tsx` to add the link.</div>
+                    <div className="mt-3 text-xs text-[var(--text-tertiary)] italic">Certificate URL not provided — edit `Certifications.tsx` to add the link.</div>
                   ) : null}
                 </div>
               </div>

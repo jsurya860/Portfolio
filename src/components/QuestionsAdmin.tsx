@@ -7,8 +7,8 @@ import { dateKey, questionFor } from '../daily/daily';
 
 type ShowMessage = (type: 'success' | 'error', text: string) => void;
 
-const fieldLabel = 'text-xs text-[#374151] dark:text-[#6B7280] uppercase font-mono';
-const fieldInput = 'w-full bg-primary border border-[#E2E8F0] dark:border-[rgba(255,255,255,0.1)] p-3 rounded-lg focus:border-green-500 outline-none';
+const fieldLabel = 'text-xs text-[var(--text-secondary)] dark:text-[var(--text-tertiary)] uppercase font-mono';
+const fieldInput = 'w-full bg-primary border border-[var(--border-color)] dark:border-[rgba(255,255,255,0.1)] p-3 rounded-lg focus:border-brand outline-none';
 
 const blank = (id: string): QaQuestionRow => ({
   id,
@@ -138,7 +138,7 @@ export default function QuestionsAdmin({ showMessage, setSaving }: { showMessage
       </div>
 
       <div className="flex flex-wrap gap-3 items-center">
-        <button onClick={() => setEditing(blank(nextId()))} className="flex items-center gap-2 px-4 py-2 rounded-lg bg-green-500 text-[#0F172A] font-semibold">
+        <button onClick={() => setEditing(blank(nextId()))} className="flex items-center gap-2 px-4 py-2 rounded-lg bg-brand text-[var(--on-accent)] font-semibold">
           <Plus className="w-4 h-4" /> New question
         </button>
         <button onClick={importStarters} className="flex items-center gap-2 px-4 py-2 rounded-lg border border-card">
@@ -148,7 +148,7 @@ export default function QuestionsAdmin({ showMessage, setSaving }: { showMessage
       </div>
 
       {editing && (
-        <div className="bg-secondary rounded-xl p-6 border border-green-500/40 space-y-4">
+        <div className="bg-secondary rounded-xl p-6 border border-brand/40 space-y-4">
           <p className="font-bold">Editing {editing.id}</p>
           <div className="space-y-2">
             <label className={fieldLabel}>Question</label>
@@ -189,7 +189,7 @@ export default function QuestionsAdmin({ showMessage, setSaving }: { showMessage
             </div>
           </div>
           <div className="flex gap-3">
-            <button onClick={() => save(editing)} className="flex items-center gap-2 px-4 py-2 rounded-lg bg-green-500 text-[#0F172A] font-semibold">
+            <button onClick={() => save(editing)} className="flex items-center gap-2 px-4 py-2 rounded-lg bg-brand text-[var(--on-accent)] font-semibold">
               <Save className="w-4 h-4" /> Save
             </button>
             <button onClick={() => setEditing(null)} className="px-4 py-2 rounded-lg border border-card">Cancel</button>
@@ -200,7 +200,7 @@ export default function QuestionsAdmin({ showMessage, setSaving }: { showMessage
       <div className="space-y-2">
         {shown.map(({ row, source }) => (
           <div key={row.id} className={`bg-secondary rounded-lg p-4 border border-card flex gap-4 items-start ${row.active ? '' : 'opacity-50'}`}>
-            <span className="font-mono text-xs text-green-400 w-12 flex-shrink-0 pt-1">{row.id}</span>
+            <span className="font-mono text-xs text-brand w-12 flex-shrink-0 pt-1">{row.id}</span>
             <div className="flex-grow min-w-0">
               <p className="text-sm">{row.question}</p>
               <p className="text-xs text-secondary mt-1">
