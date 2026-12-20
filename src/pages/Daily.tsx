@@ -8,20 +8,20 @@ import { useQuestionBank } from '../daily/useQuestionBank';
 import { CHAPTERS, loadHistory } from '../exam/exam';
 import {
   addDays,
-  answeredTotals,
+  answerDay,
+  answeredOnDay,
   computeStats,
   dateKey,
   dayNumber,
-  loadAnswers,
-  loadPractice,
+  isCleared,
+  loadStore,
   msUntilTomorrow,
-  questionFor,
-  saveAnswer,
-  savePractice,
+  practiseDay,
+  questionOf,
   shareText,
-  startKey,
-  type AnswerRecord,
+  syncDays,
   type DailyQuestion,
+  type Store,
 } from '../daily/daily';
 
 const KEYS = ['A', 'B', 'C', 'D', 'E', 'F'];
@@ -82,26 +82,39 @@ export default function Daily() {
   const { bank, ready } = useQuestionBank();
   const [today] = useState(() => new Date());
   const todayKey = dateKey(today);
-  const [answers, setAnswers] = useState<Record<string, AnswerRecord>>(() => loadAnswers());
+  const [store, setStore] = useState<Store>(() => loadStore(today));
+  const [synced, setSynced] = useState(false);
   const [copied, setCopied] = useState(false);
   const [practice, setPractice] = useState<{ key: string; picked: number | null } | null>(null);
-  const [practiced, setPracticed] = useState<Record<string, AnswerRecord>>(() => loadPractice());
 
-  const q = useMemo(() => questionFor(today, bank), [today, bank]);
-  const n = dayNumber(today);
-  const mine = answers[todayKey];
-  // A stored answer only counts if it was for the question shown today.
-  const picked = mine && mine.id === q.id ? mine.choice : null;
-  const stats = computeStats(answers, today);
-  const totals = answeredTotals(answers, practiced);
+  // Give each day from this visitor's Day 1 to today its question, once the final bank is known.
+  useEffect(() => {
+    if (!ready) return;
+    setStore(syncDays(bank, today));
+    setSynced(true);
+  }, [ready, bank, today]);
+
+  // Another tab answered or practised: pick up its changes so the two never disagree.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => { if (e.key === 'qa-daily-v2') setStore(loadStore(today)); };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [today]);
+
+  const q = useMemo(() => questionOf(store, todayKey, bank), [store, todayKey, bank]);
+  const n = dayNumber(store, todayKey);
+  const mine = store.days[todayKey];
+  const picked = answeredOnDay(mine) ? mine!.choice! : null;
+  const stats = computeStats(store, today);
 
   const pick = (i: number) => {
+    if (!q) return;
     const correct = i === q.answer;
-    setAnswers({ ...saveAnswer(todayKey, { id: q.id, choice: i, correct }) });
+    setStore(answerDay(todayKey, i, correct));
     track('quiz_answer', { question_id: q.id, correct, day: n });
   };
 
-  const text = mine ? shareText(mine.correct, stats.streak) : '';
+  const text = picked !== null ? shareText(!!mine?.correct, stats.streak) : '';
 
   const copy = async () => {
     try {
@@ -124,21 +137,16 @@ export default function Daily() {
   };
 
   const last14 = Array.from({ length: 14 }, (_, i) => addDays(today, i - 13));
+  // Recent past days with a question this visitor can still see (a deleted question drops out).
   const archive = Array.from({ length: 10 }, (_, i) => addDays(today, -(i + 1)))
-    .filter((d) => dateKey(d) >= startKey(today));
-  const practiceDate = practice ? new Date(`${practice.key}T12:00:00`) : null;
-  const practiceQ = practiceDate ? questionFor(practiceDate, bank) : null;
+    .filter((d) => dateKey(d) >= store.start && questionOf(store, dateKey(d), bank));
+  const practiceQ = practice ? questionOf(store, practice.key, bank) ?? null : null;
 
   const examRuns = loadHistory();
   const examBest = examRuns.length ? Math.max(...examRuns.map((r) => Math.round((r.score / r.total) * 100))) : null;
   // A past question is cleared once it was answered correctly on the day or later in practice.
-  const isCleared = (d: Date) => {
-    const key = dateKey(d);
-    const id = questionFor(d, bank).id;
-    return (answers[key]?.id === id && answers[key].correct) || (practiced[key]?.id === id && practiced[key].correct);
-  };
-  const toClear = archive.filter((d) => !isCleared(d));
-  const clearedInPractice = archive.filter((d) => !answers[dateKey(d)]?.correct && isCleared(d)).length;
+  const toClear = archive.filter((d) => !isCleared(store, dateKey(d)));
+  const clearedInPractice = archive.filter((d) => !store.days[dateKey(d)]?.correct && isCleared(store, dateKey(d))).length;
 
   return (
     <PageShell
@@ -149,13 +157,13 @@ export default function Daily() {
       <div className="daily-layout">
         <main className="daily-main">
           <div className="card">
-            {!ready ? (
+            {!synced || !q ? (
               <p className="muted">Loading today’s question…</p>
             ) : (
               <QuestionCard q={q} picked={picked} onPick={pick} label={`Day ${n}`} />
             )}
 
-            {mine && picked !== null && (
+            {picked !== null && (
               <div className="stack" style={{ marginTop: 28 }}>
                 <p className="label">Share your result</p>
                 <pre className="output">{text}</pre>
@@ -194,9 +202,9 @@ export default function Daily() {
                   picked={practice.picked}
                   onPick={(i) => {
                     setPractice({ ...practice, picked: i });
-                    setPracticed(savePractice(practice.key, { id: practiceQ.id, choice: i, correct: i === practiceQ.answer }));
+                    setStore(practiseDay(practice.key, i, i === practiceQ.answer));
                   }}
-                  label={`Day ${dayNumber(practiceDate!)}`}
+                  label={`Day ${dayNumber(store, practice.key)}`}
                 />
                 {practice.picked !== null && practice.picked === practiceQ.answer && (
                   <p className="notice notice--ok">Cleared from your missed questions.</p>
@@ -214,16 +222,17 @@ export default function Daily() {
             <div className="quiz-stats quiz-stats--compact">
               <div className="quiz-stat"><div className="quiz-stat__v"><Flame className={`streak-icon ${stats.streak > 0 ? 'is-on' : ''}`} aria-hidden="true" />{stats.streak}</div><div className="quiz-stat__l">Day streak</div></div>
               <div className="quiz-stat"><div className="quiz-stat__v">{stats.best}</div><div className="quiz-stat__l">Best streak</div></div>
-              <div className="quiz-stat"><div className="quiz-stat__v">{totals.answered}</div><div className="quiz-stat__l">Answered</div></div>
+              <div className="quiz-stat"><div className="quiz-stat__v">{stats.answered}</div><div className="quiz-stat__l">Answered</div></div>
               <div className="quiz-stat">
-                <div className="quiz-stat__v">{totals.answered ? Math.round((totals.correct / totals.answered) * 100) : 0}%</div>
+                <div className="quiz-stat__v">{stats.answered ? Math.round((stats.correct / stats.answered) * 100) : 0}%</div>
                 <div className="quiz-stat__l">Correct</div>
               </div>
             </div>
             <p className="in-label" style={{ marginTop: 18 }}>Last 14 days</p>
             <div className="streak-dots" aria-label="Last 14 days">
               {last14.map((d) => {
-                const a = answers[dateKey(d)];
+                const day = store.days[dateKey(d)];
+                const a = answeredOnDay(day) ? day : undefined;
                 return (
                   <span
                     key={dateKey(d)}
@@ -266,10 +275,8 @@ export default function Daily() {
                 <div className="archive-list">
                   {toClear.map((d) => {
                     const key = dateKey(d);
-                    const aq = questionFor(d, bank);
-                    const a = answers[key]?.id === aq.id ? answers[key] : undefined;
-                    const p = practiced[key]?.id === aq.id ? practiced[key] : undefined;
-                    const status = a || p ? 'wrong' : 'missed';
+                    const aq = questionOf(store, key, bank)!;
+                    const status = answeredOnDay(store.days[key]) || store.practice[key] ? 'wrong' : 'missed';
                     return (
                       <button
                         key={key}
@@ -281,7 +288,7 @@ export default function Daily() {
                         }}
                       >
                         <span className="archive-item__head">
-                          <span className="mono small" style={{ color: 'var(--fg-3)' }}>#{dayNumber(d)}</span>
+                          <span className="mono small" style={{ color: 'var(--fg-3)' }}>Day {dayNumber(store, key)}</span>
                           <span className={`tag ${status === 'wrong' ? 'tag--bug' : ''}`}>{status === 'missed' ? 'Missed' : 'Wrong'}</span>
                         </span>
                         <span>{aq.question.length > 80 ? `${aq.question.slice(0, 80)}…` : aq.question}</span>
