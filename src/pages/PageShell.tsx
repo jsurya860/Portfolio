@@ -166,12 +166,14 @@ function PageTitle({ text }: { text: string }) {
   );
 }
 
-export default function PageShell({ meta, intro, children, wide = false, hideCta = false }: {
+export default function PageShell({ meta, intro, children, wide = false, hideCta = false, hideHead = false }: {
   meta: PageMeta;
   intro?: ReactNode;
   children: ReactNode;
   wide?: boolean;
   hideCta?: boolean;
+  /** Skip the page title block (used by full-screen experiences like a Bug Hunt mission). */
+  hideHead?: boolean;
 }) {
   useSeo(meta);
   // Page background on <html>/<body>; colours follow the shared light/dark theme.
@@ -185,10 +187,12 @@ export default function PageShell({ meta, intro, children, wide = false, hideCta
       <ShellNav />
       <main className="page-main">
         <div className={wide ? 'container' : 'container-narrow'}>
-          <header className="page-head">
-            <PageTitle text={meta.heading ?? meta.title} />
-            {intro && <div className="section-intro">{intro}</div>}
-          </header>
+          {!hideHead && (
+            <header className="page-head">
+              <PageTitle text={meta.heading ?? meta.title} />
+              {intro && <div className="section-intro">{intro}</div>}
+            </header>
+          )}
           {children}
           {!hideCta && <AuthorCta />}
         </div>

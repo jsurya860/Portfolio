@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BookOpen, CircleCheck, ClipboardCheck, GraduationCap, PencilRuler } from 'lucide-react';
-import { dateKey, loadAnswers } from '../daily/daily';
+import { answeredToday } from '../daily/daily';
 import { track } from '../lib/analytics';
 
 const LINKS = [
@@ -25,7 +25,7 @@ export default function PracticeDock() {
   useEffect(() => {
     if (!shown) return;
     const now = new Date();
-    setDoneToday(!!loadAnswers()[dateKey(now)]);
+    setDoneToday(answeredToday(now));
   }, [shown]);
 
   useEffect(() => {

@@ -1,130 +1,49 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Check, Copy, Lightbulb, Linkedin, RotateCcw } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { CheckCircle2, Crosshair, MousePointerClick, Search, Trophy } from 'lucide-react';
 import PageShell from './PageShell';
-import Shop from '../playground/Shop';
-import { AREAS, BUGS, CATEGORIES, findBug, score, type Area, type Category } from '../playground/bugs';
+import Mission from '../hunt/Mission';
+import { WORLDS, findWorld } from '../hunt/worlds';
+import { DIFFICULTIES, type Difficulty } from '../hunt/types';
+import { getBest } from '../hunt/progress';
 import { pageMeta } from '../lib/seo';
-import { track } from '../lib/analytics';
+import '../hunt/hunt.css';
 
-const BEST_KEY = 'bug-hunt-best';
-
-function readBest(): number {
-  try {
-    return Number(localStorage.getItem(BEST_KEY)) || 0;
-  } catch {
-    return 0;
-  }
-}
-
-function fmt(ms: number) {
-  const s = Math.floor(ms / 1000);
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-}
+const LEVELS = DIFFICULTIES.map((d) => d.id);
 
 export default function Playground() {
-  const [found, setFound] = useState<string[]>([]);
-  const [falseReports, setFalseReports] = useState(0);
-  const [hints, setHints] = useState<string[]>([]);
-  const [area, setArea] = useState<Area | ''>('');
-  const [category, setCategory] = useState<Category | ''>('');
-  const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
-  const [startedAt, setStartedAt] = useState<number | null>(null);
-  const [finishedAt, setFinishedAt] = useState<number | null>(null);
-  const [now, setNow] = useState(Date.now());
-  const [best, setBest] = useState(readBest);
-  const [copied, setCopied] = useState(false);
-  const [round, setRound] = useState(0);
+  const [params, setParams] = useSearchParams();
+  const world = findWorld(params.get('w'));
+  const levelParam = params.get('l') as Difficulty | null;
+  const level: Difficulty = levelParam && LEVELS.includes(levelParam) ? levelParam : 'easy';
+  const [, refresh] = useState(0);
 
-  const finished = finishedAt !== null;
-  const points = score(found.length, falseReports, hints.length);
-  const elapsed = startedAt ? Math.max(0, (finishedAt ?? now) - startedAt) : 0;
+  const play = (w: string, l: Difficulty) => {
+    setParams({ w, l });
+    window.scrollTo({ top: 0 });
+  };
+  const exit = () => {
+    setParams({});
+    refresh((n) => n + 1);
+  };
 
   useEffect(() => {
-    if (!startedAt || finished) return;
-    const t = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(t);
-  }, [startedAt, finished]);
+    if (world) window.scrollTo({ top: 0 });
+  }, [world]);
 
-  const start = () => {
-    if (startedAt) return;
-    const t = Date.now();
-    setStartedAt(t);
-    setNow(t);
-  };
+  if (world) {
+    return (
+      <PageShell meta={pageMeta('/playground')} wide hideHead hideCta>
+        <Mission world={world} level={level} onExit={exit} onLevel={(l) => play(world.id, l)} />
+      </PageShell>
+    );
+  }
 
-  const report = () => {
-    if (!area || !category || finished) return;
-    start();
-    const bug = findBug(area, category);
-    if (bug && !found.includes(bug.id)) {
-      setFound([...found, bug.id]);
-      setFeedback({ ok: true, text: `Found it: ${bug.title}.` });
-      track('bug_found', { bug: bug.id, count: found.length + 1 });
-      if (found.length + 1 === BUGS.length) finish(found.length + 1);
-    } else if (bug) {
-      setFeedback({ ok: false, text: 'You already reported that one.' });
-    } else {
-      setFalseReports((n) => n + 1);
-      const sameArea = BUGS.some((b) => b.area === area && !found.includes(b.id));
-      setFeedback({
-        ok: false,
-        text: sameArea
-          ? 'There is a planted bug in that area, but not of that kind. Look again and pick a different category. (−2)'
-          : 'No planted bug matches that. Keep exploring. (−2)',
-      });
-    }
-    setArea('');
-    setCategory('');
-  };
-
-  const hint = () => {
-    const next = BUGS.find((b) => !found.includes(b.id) && !hints.includes(b.id));
-    if (!next) return;
-    start();
-    setHints([...hints, next.id]);
-  };
-
-  const finish = (foundCount = found.length) => {
-    const end = Date.now();
-    setFinishedAt(end);
-    const final = score(foundCount, falseReports, hints.length);
-    if (final > best) {
-      setBest(final);
-      try {
-        localStorage.setItem(BEST_KEY, String(final));
-      } catch {
-        /* ignore */
-      }
-    }
-    track('hunt_finished', { found: foundCount, score: final, seconds: startedAt ? Math.round((end - startedAt) / 1000) : 0 });
-  };
-
-  const reset = () => {
-    setFound([]);
-    setFalseReports(0);
-    setHints([]);
-    setFeedback(null);
-    setStartedAt(null);
-    setFinishedAt(null);
-    setRound((r) => r + 1);
-  };
-
-  const share = [
-    `I found ${found.length}/${BUGS.length} planted bugs in the Bug Hunt (score ${points}, ${fmt(elapsed)}).`,
-    'Can you beat it? https://joshisurya.com.np/playground',
-  ].join('\n');
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(share);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
-      track('share', { channel: 'copy', from: 'playground' });
-    } catch {
-      /* ignore */
-    }
-  };
+  const totalBugs = WORLDS.reduce((s, w) => s + w.bugs.length, 0);
+  const totalFound = WORLDS.reduce(
+    (s, w) => s + LEVELS.reduce((t, l) => t + (getBest(w.id, l)?.found ?? 0), 0),
+    0,
+  );
 
   return (
     <PageShell
@@ -132,106 +51,80 @@ export default function Playground() {
       wide
       intro={
         <p>
-          This little bookshop has {BUGS.length} bugs planted on purpose. Use it like a tester: search, sort, change quantities, apply the coupon, sign up,
-          place an order, track it. When something is wrong, report the area and the kind of bug.
+          {['One', 'Two', 'Three', 'Four', 'Five'][WORLDS.length - 1]} worlds, four levels each, {totalBugs} bugs and flags planted on purpose. Explore each app like a real tester. When something is wrong,
+          point the Bug lens at it and file your report right there.
         </p>
       }
     >
-      <div className="hunt-layout">
-        <Shop key={round} onInteract={start} />
+      <section className="hs-how" aria-label="How it works">
+        <div><Search className="w-5 h-5" aria-hidden="true" /><strong>Explore</strong><span>Read the requirements (that’s your expected result), then use the app and break things on purpose.</span></div>
+        <div><Crosshair className="w-5 h-5" aria-hidden="true" /><strong>Aim</strong><span>Press <kbd>B</kbd> (or hold <kbd>Alt</kbd>) to turn on the Bug lens.</span></div>
+        <div><MousePointerClick className="w-5 h-5" aria-hidden="true" /><strong>Report</strong><span>Click the bug. Your steps are already filled in. Add severity, expected and actual.</span></div>
+        <div><Trophy className="w-5 h-5" aria-hidden="true" /><strong>Score</strong><span>Points per level, a bonus for a good report, −2 for a false alarm.</span></div>
+      </section>
 
-        <aside className="hunt-side stack">
-          <div className="card stack">
-            <div className="quiz-stats">
-              <div className="quiz-stat"><div className="quiz-stat__v">{found.length}/{BUGS.length}</div><div className="quiz-stat__l">Found</div></div>
-              <div className="quiz-stat"><div className="quiz-stat__v">{points}</div><div className="quiz-stat__l">Score</div></div>
-              <div className="quiz-stat"><div className="quiz-stat__v mono" style={{ fontSize: '1.4rem' }}>{fmt(elapsed)}</div><div className="quiz-stat__l">Time</div></div>
-            </div>
-            <div className="progress" aria-hidden="true"><span style={{ width: `${(found.length / BUGS.length) * 100}%` }} /></div>
-            {best > 0 && <p className="muted small">Your best score: {best}</p>}
-          </div>
+      {totalFound > 0 && (
+        <p className="hs-progress-line">
+          <CheckCircle2 className="w-4 h-4" aria-hidden="true" /> You’ve found {totalFound} of {totalBugs} so far.
+        </p>
+      )}
 
-          {!finished && (
-            <div className="card stack">
-              <p className="card-title">Report a bug</p>
-              <label className="block">
-                <span className="in-label">Where?</span>
-                <select className="in-select" value={area} onChange={(e) => setArea(e.target.value as Area)}>
-                  <option value="">Choose an area…</option>
-                  {Object.entries(AREAS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                </select>
-              </label>
-              <label className="block">
-                <span className="in-label">What kind of bug?</span>
-                <select className="in-select" value={category} onChange={(e) => setCategory(e.target.value as Category)}>
-                  <option value="">Choose a category…</option>
-                  {Object.entries(CATEGORIES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                </select>
-              </label>
-              <div className="toolbar">
-                <button type="button" className="btn btn--primary btn--sm" disabled={!area || !category} onClick={report}>Report bug</button>
-                <button type="button" className="btn btn--ghost btn--sm" onClick={hint} disabled={hints.length + found.length >= BUGS.length}>
-                  <Lightbulb className="w-4 h-4" /> Hint (−3)
-                </button>
+      <div className="hs-worlds">
+        {WORLDS.map((w) => {
+          const done = LEVELS.reduce((t, l) => t + (getBest(w.id, l)?.found ?? 0), 0);
+          return (
+            <article key={w.id} className="hs-world" style={{ ['--world' as string]: w.accent }}>
+              <div className="hs-world__art" aria-hidden="true">
+                <w.Icon className="hs-world__icon" />
+                <span className="hs-world__grid" />
               </div>
-              {feedback && <div className={`notice ${feedback.ok ? 'notice--ok' : 'notice--bad'}`} aria-live="polite">{feedback.text}</div>}
-              {hints.filter((h) => !found.includes(h)).map((h) => {
-                const b = BUGS.find((x) => x.id === h)!;
-                return <div key={h} className="notice"><strong>Hint:</strong> {b.hint}</div>;
-              })}
-              <p className="muted small">Wrong reports cost 2 points, so test before you report.</p>
-              <button type="button" className="btn btn--ghost btn--sm" onClick={() => finish()}>I’m done, show me all the bugs</button>
-            </div>
-          )}
-
-          {finished && (
-            <div className="card stack">
-              <p className="card-title">You found {found.length} of {BUGS.length} bugs</p>
-              <pre className="output">{share}</pre>
-              <div className="toolbar">
-                <button type="button" className="btn btn--primary btn--sm" onClick={copy}>
-                  {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />} {copied ? 'Copied' : 'Copy result'}
-                </button>
-                <a
-                  className="btn btn--ghost btn--sm"
-                  href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent('https://joshisurya.com.np/playground')}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => track('share', { channel: 'linkedin', from: 'playground' })}
-                >
-                  <Linkedin className="w-4 h-4" /> Share
-                </a>
-                <button type="button" className="btn btn--ghost btn--sm" onClick={reset}><RotateCcw className="w-4 h-4" /> Play again</button>
-              </div>
-            </div>
-          )}
-
-          <div className="card stack">
-            <p className="card-title">{finished ? 'Every planted bug' : 'Bugs you’ve found'}</p>
-            <div className="bug-log">
-              {(finished ? BUGS : BUGS.filter((b) => found.includes(b.id))).map((b) => (
-                <div key={b.id} className={`bug-log__item ${found.includes(b.id) ? 'is-found' : 'is-miss'}`}>
-                  <strong>{found.includes(b.id) ? '✓' : '✗'} {b.title}</strong>
-                  <div className="muted small" style={{ marginTop: 4 }}>{AREAS[b.area]} · {CATEGORIES[b.category]}</div>
-                  {finished && (
-                    <>
-                      <p style={{ marginTop: 6 }}>{b.explanation}</p>
-                      <p className="small" style={{ marginTop: 6, color: 'var(--accent)' }}>Lesson: {b.lesson}</p>
-                    </>
-                  )}
+              <div className="hs-world__body">
+                <p className="hs-world__kicker">{w.name}</p>
+                <h2 className="hs-world__name">{w.product}</h2>
+                <p className="hs-world__tag">{w.tagline}</p>
+                <p className="hs-world__blurb">{w.blurb}</p>
+                <div className="hs-world__levels">
+                  {DIFFICULTIES.map((d) => {
+                    const count = w.bugs.filter((b) => b.level === d.id).length;
+                    const best = getBest(w.id, d.id);
+                    const cleared = best && best.found === count;
+                    return (
+                      <button
+                        key={d.id}
+                        type="button"
+                        className={`hs-lvl hs-level--${d.id} ${cleared ? 'is-cleared' : ''}`}
+                        onClick={() => play(w.id, d.id)}
+                        title={d.blurb}
+                      >
+                        <span className="hs-lvl__name">{d.label}</span>
+                        <span className="hs-lvl__meta">
+                          {best ? `${best.found}/${count}` : `${count} ${w.flagMode ? 'flags' : 'bugs'}`}
+                          {cleared && <CheckCircle2 className="w-3.5 h-3.5" aria-label="cleared" />}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
-              ))}
-              {!finished && found.length === 0 && <p className="muted small">Nothing yet. Start by searching for a book.</p>}
-            </div>
-          </div>
-
-          <div className="card">
-            <p className="muted small">
-              Want to write these up properly? Use the <Link className="accent" to="/tools/bug-report-formatter">bug report formatter</Link>.
-            </p>
-          </div>
-        </aside>
+                <div className="hs-world__foot">
+                  <div className="hs-world__bar" aria-label={`${done} of ${w.bugs.length} found`}>
+                    <span style={{ width: `${(done / w.bugs.length) * 100}%` }} />
+                  </div>
+                  <span className="muted small">{done}/{w.bugs.length}</span>
+                </div>
+              </div>
+            </article>
+          );
+        })}
       </div>
+
+      <section className="hs-levels-key" aria-label="Difficulty levels">
+        {DIFFICULTIES.map((d) => (
+          <div key={d.id}>
+            <span className={`hs-level hs-level--${d.id}`}>{d.label}</span>
+            <span className="muted small">{d.blurb} {d.points} points a bug.</span>
+          </div>
+        ))}
+      </section>
     </PageShell>
   );
 }

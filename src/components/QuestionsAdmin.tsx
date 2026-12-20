@@ -3,7 +3,6 @@ import { Plus, Save, Trash2, Upload, EyeOff, Eye } from 'lucide-react';
 import { deleteQaQuestion, fetchQaQuestions, upsertQaQuestions, type QaQuestionRow } from '../lib/supabase';
 import { STARTER_QUESTIONS } from '../daily/questions';
 import { mergeBank } from '../daily/useQuestionBank';
-import { dateKey, questionFor } from '../daily/daily';
 
 type ShowMessage = (type: 'success' | 'error', text: string) => void;
 
@@ -50,7 +49,7 @@ export default function QuestionsAdmin({ showMessage, setSaving }: { showMessage
   }, []);
 
   const bank = useMemo(() => mergeBank(rows), [rows]);
-  const todays = questionFor(new Date(), bank);
+  const first = bank[0];
   const rowById = useMemo(() => new Map((rows ?? []).map((r) => [r.id, r])), [rows]);
 
   // Every question an admin can see: starters (possibly overridden) + custom rows.
@@ -130,10 +129,11 @@ export default function QuestionsAdmin({ showMessage, setSaving }: { showMessage
       )}
 
       <div className="bg-secondary rounded-xl p-6 border border-card space-y-3">
-        <p className={fieldLabel}>Today ({dateKey(new Date())})</p>
-        <p className="font-semibold">{todays.id}: {todays.question}</p>
+        <p className={fieldLabel}>Day 1 for new visitors</p>
+        <p className="font-semibold">{first.id}: {first.question}</p>
         <p className="text-sm text-secondary">
-          {bank.length} questions in rotation, so the bank repeats every {bank.length} days. Add new ones to keep it fresh.
+          Every visitor starts on Day 1 with this question and gets the next unseen one each day after, so the bank lasts {bank.length} days per
+          visitor before anything repeats. A visitor’s past days keep their questions even if you reorder or hide questions later.
         </p>
       </div>
 
