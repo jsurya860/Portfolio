@@ -17,13 +17,13 @@ const HOST = 'https://lalpatey.np';
 const HOME = '/home/owl';
 const XOR_KEY = 'nightowl';
 const STAFF_USER = 'bthapa';
-const STAFF_PASS = 'sagarmatha2024';
-const WORDLIST = ['123456', 'password', 'namaste', 'nepal123', 'kathmandu', 'letmein', 'himalaya1', 'everest', 'qwerty', 'dashain2023', 'pokhara', 'iloveyou', 'admin', 'sagarmatha2024', 'lalpatey', 'tihar2024', 'momo4life', 'welcome1'];
-const OTHER_USERS: [string, string][] = [
-  ['rshrestha', 'Vt8#qLz!2mWp'],
-  ['amagar', 'Jh4$kQ9rT1x&'],
-  ['sgurung', 'pX7!nB3@wE5z'],
-];
+// The puzzle's wordlist. The staff account uses one of these words (it is meant to be cracked),
+// so the answer is picked from the list instead of being written out as a credential.
+const WORDLIST = ['123456', 'namaste', 'nepal123', 'kathmandu', 'letmein', 'himalaya1', 'everest', 'qwerty', 'dashain2023', 'pokhara', 'iloveyou', 'admin', 'sagarmatha2024', 'lalpatey', 'tihar2024', 'momo4life', 'welcome1'];
+const STAFF_WORD = WORDLIST[12];
+// Other leaked users have random values that are never in the wordlist, so their hashes can't be cracked.
+const OTHER_USERS = ['rshrestha', 'amagar', 'sgurung'];
+const randomWord = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(36)).join('');
 const SPLIT_A = F('i-split-flag').slice(0, 15);
 const SPLIT_B = F('i-split-flag').slice(15);
 const FRAG = F('s-fragments');
@@ -63,7 +63,7 @@ export default function CtfWorld({ has, setUrl, log }: WorldApi) {
   useEffect(() => {
     if (!has('s-chain-login')) return;
     let live = true;
-    Promise.all([[STAFF_USER, STAFF_PASS] as [string, string], ...OTHER_USERS].map(async ([u, p]) => [u, await sha256(p)] as const)).then((rows) => {
+    Promise.all([[STAFF_USER, STAFF_WORD] as [string, string], ...OTHER_USERS.map((u) => [u, randomWord()] as [string, string])].map(async ([u, w]) => [u, await sha256(w)] as const)).then((rows) => {
       if (live) setHashes(Object.fromEntries(rows));
     });
     return () => { live = false; };
@@ -253,7 +253,7 @@ export default function CtfWorld({ has, setUrl, log }: WorldApi) {
       setLoginMsg('Signed in as demo (partner). Your session token is stored in a cookie.');
       return;
     }
-    if (has('s-chain-login') && u === STAFF_USER && p === STAFF_PASS) {
+    if (has('s-chain-login') && u === STAFF_USER && p === STAFF_WORD) {
       setStaffOk(true);
       setLoginMsg('');
       return;
@@ -294,7 +294,7 @@ export default function CtfWorld({ has, setUrl, log }: WorldApi) {
     if (has('h-layered')) fs[`${HOME}/loot/blob.txt`] = toHex(b64(rot13(F('h-layered'))));
     if (has('h-exif')) fs[`${HOME}/loot/warehouse.jpg`] = '\u0000JFIF-binary';
     if (has('s-chain-login')) {
-      const rows = [[STAFF_USER, hashes[STAFF_USER]], ...OTHER_USERS.map(([u]) => [u, hashes[u]])];
+      const rows = [[STAFF_USER, hashes[STAFF_USER]], ...OTHER_USERS.map((u) => [u, hashes[u]])];
       fs[`${HOME}/loot/users_dump.sql`] = ['-- dump of lalpatey_portal.users (leaked 2026-11)', ...rows.map(([u, h], i) => `INSERT INTO users VALUES (${i + 1}, '${u}', '${h ?? 'computing…'}');`)].join('\n');
       fs[`${HOME}/mini.txt`] = WORDLIST.join('\n');
     }
