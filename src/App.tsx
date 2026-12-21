@@ -60,18 +60,47 @@ function Home() {
 }
 
 function AdminPage() {
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
+  // 'out': not signed in; 'player': signed in but not the portfolio admin (e.g. a Bug Hunt player).
+  const [access, setAccess] = useState<'checking' | 'out' | 'player' | 'admin'>('checking');
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => setIsAuthenticated(!!session));
+    let alive = true;
+    const check = async (signedIn: boolean) => {
+      if (!signedIn) {
+        if (alive) setAccess('out');
+        return;
+      }
+      const { data, error } = await supabase.rpc('is_portfolio_admin');
+      if (alive) setAccess(!error && data === true ? 'admin' : 'player');
+    };
+    supabase.auth.getSession().then(({ data: { session } }) => check(!!session));
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setIsAuthenticated(!!session);
+      // Don't await Supabase calls inside this callback.
+      window.setTimeout(() => check(!!session), 0);
     });
-    return () => subscription?.unsubscribe();
+    return () => {
+      alive = false;
+      subscription?.unsubscribe();
+    };
   }, []);
 
-  if (isAuthenticated === null) return null;
-  return isAuthenticated ? <Admin /> : <AdminLogin onLoginSuccess={() => setIsAuthenticated(true)} onBack={() => window.location.assign('/')} />;
+  if (access === 'checking') return null;
+  if (access === 'admin') return <Admin />;
+  if (access === 'player') {
+    return (
+      <main className="min-h-screen flex items-center justify-center p-6">
+        <div className="max-w-sm text-center space-y-4">
+          <h1 className="text-2xl font-bold text-[var(--text-primary)]">Not an admin</h1>
+          <p className="text-[var(--text-secondary)]">This account can play Bug Hunt, but it can’t open the admin dashboard.</p>
+          <div className="flex gap-3 justify-center">
+            <a href="/playground" className="px-4 py-2 rounded-lg bg-brand text-white font-semibold">Go to Bug Hunt</a>
+            <button type="button" onClick={() => supabase.auth.signOut()} className="px-4 py-2 rounded-lg border border-[var(--card-border)] text-[var(--text-primary)]">Sign out</button>
+          </div>
+        </div>
+      </main>
+    );
+  }
+  return <AdminLogin onLoginSuccess={() => setAccess('checking')} onBack={() => window.location.assign('/')} />;
 }
 
 /** Keeps the existing admin entry points (?admin=true, Ctrl+Alt+A) and the password-recovery flow working. */

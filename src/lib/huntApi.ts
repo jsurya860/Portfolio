@@ -1,0 +1,232 @@
+import type { Session } from '@supabase/supabase-js';
+import { supabase } from './supabase';
+import type { Difficulty, WorldId } from '../hunt/types';
+
+/*
+ * Bug Hunt online: email code (OTP) sign-in, a nickname, and the Top Tester board.
+ *
+ * Everything here fails quietly: when Supabase can't be reached, or the
+ * leaderboard tables haven't been created yet, the game keeps working with
+ * the progress saved in this browser.
+ */
+
+export interface Player {
+  userId: string;
+  email: string;
+  nickname: string | null;
+}
+
+export interface BoardRow {
+  place: number;
+  nickname: string;
+  score: number;
+  levels: number;
+  bugs: number;
+  perfect: number;
+  is_me: boolean;
+}
+
+export type Period = 'all' | 'week';
+
+export const NICKNAME_RULE = /^[A-Za-z0-9_]{3,20}$/;
+
+/**
+ * Players verify their email once before hunting; after that the session keeps
+ * them signed in and every finished hunt goes to the leaderboard automatically.
+ * Build with VITE_HUNT_REQUIRE_SIGNIN=false to let people play without
+ * signing in (e.g. before the Supabase auth settings are done).
+ */
+export const REQUIRE_SIGN_IN = import.meta.env.VITE_HUNT_REQUIRE_SIGNIN !== 'false';
+
+/** Fired after a result is accepted, so the leaderboard can refresh. */
+export const BOARD_EVENT = 'bug-hunt:board';
+
+async function profile(session: Session | null): Promise<Player | null> {
+  if (!session?.user) return null;
+  const { data } = await supabase.from('hunt_players').select('nickname').eq('user_id', session.user.id).maybeSingle();
+  return { userId: session.user.id, email: session.user.email ?? '', nickname: data?.nickname ?? null };
+}
+
+export async function getPlayer(): Promise<Player | null> {
+  try {
+    const { data } = await supabase.auth.getSession();
+    return await profile(data.session);
+  } catch {
+    return null;
+  }
+}
+
+/** Calls back with the player now and after every sign-in or sign-out. Returns an unsubscribe function. */
+export function watchPlayer(cb: (p: Player | null) => void): () => void {
+  let alive = true;
+  getPlayer().then((p) => alive && cb(p));
+  const { data } = supabase.auth.onAuthStateChange((event, session) => {
+    if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') {
+      // Supabase asks not to await other calls inside this callback.
+      window.setTimeout(() => profile(session).then((p) => alive && cb(p)).catch(() => alive && cb(null)), 0);
+    }
+  });
+  return () => {
+    alive = false;
+    data.subscription.unsubscribe();
+  };
+}
+
+/**
+ * Emails a one-time sign-in code (no link). The hunt-otp Edge Function makes
+ * the code with Supabase Auth and sends it through EmailJS; the player types
+ * it into the sign-in modal and verifyCode() signs them in.
+ */
+export async function sendCode(email: string): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const { error } = await supabase.functions.invoke('hunt-otp', { body: { email: email.trim() } });
+    if (!error) return { ok: true };
+    const res = (error as { context?: Response }).context;
+    if (res && typeof res.json === 'function') {
+      const body = await res.json().catch(() => null);
+      if (body?.error) return { ok: false, error: body.error };
+      // Answers from Supabase itself, not from the function: say what's wrong so it can be fixed.
+      console.warn('hunt-otp:', res.status, body);
+      if (res.status === 404) return { ok: false, error: 'Sign-in isn’t set up yet (the hunt-otp function wasn’t found).' };
+      if (res.status === 401) return { ok: false, error: 'Sign-in isn’t set up yet (turn off “Verify JWT” for hunt-otp).' };
+      return { ok: false, error: `Sign-in isn’t available right now (error ${res.status}). Try again later.` };
+    }
+    console.warn('hunt-otp:', error);
+    return { ok: false, error: 'Sign-in isn’t available right now. Try again later.' };
+  } catch {
+    return { ok: false, error: 'Can’t reach the server. Check your connection and try again.' };
+  }
+}
+
+/** Signs in with the code from the email, without leaving the page. */
+export async function verifyCode(email: string, code: string): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const { error } = await supabase.auth.verifyOtp({ email: email.trim(), token: code.trim(), type: 'email' });
+    if (error) return { ok: false, error: /expired|invalid/i.test(error.message) ? 'That code is wrong or has expired. Send a new one.' : friendly(error.message) };
+    return { ok: true };
+  } catch {
+    return { ok: false, error: 'Can’t reach the server.' };
+  }
+}
+
+/**
+ * Makes sure a verified player has a board profile. The database creates it on
+ * verification; this covers accounts made before that (and a taken nickname).
+ */
+export async function ensureProfile(player: Player, wanted?: string): Promise<Player> {
+  if (player.nickname) return player;
+  const base = (wanted && NICKNAME_RULE.test(wanted) ? wanted : `tester_${player.userId.replace(/-/g, '').slice(0, 6)}`).slice(0, 20);
+  for (const name of [base, `${base.slice(0, 15)}_${Math.floor(Math.random() * 9000 + 1000)}`]) {
+    const res = await saveNickname(player.userId, name);
+    if (res.ok) return { ...player, nickname: name };
+  }
+  return player;
+}
+
+/**
+ * True while the player still has the automatic name the database gave them on
+ * verification (tester_ + 6 hex, maybe with _NNNN): they haven't picked one yet.
+ */
+export function needsNickname(player: Player | null): boolean {
+  return !!player && (!player.nickname || /^tester_[0-9a-f]{6}(_\d{4})?$/.test(player.nickname));
+}
+
+export async function saveNickname(userId: string, nickname: string): Promise<{ ok: boolean; error?: string }> {
+  const name = nickname.trim();
+  if (!NICKNAME_RULE.test(name)) return { ok: false, error: '3 to 20 letters, digits or _.' };
+  try {
+    const { error } = await supabase.from('hunt_players').upsert({ user_id: userId, nickname: name });
+    if (error) {
+      if (error.code === '23505') return { ok: false, error: 'That nickname is taken.' };
+      return { ok: false, error: friendly(error.message) };
+    }
+    return { ok: true };
+  } catch {
+    return { ok: false, error: 'Can’t reach the server.' };
+  }
+}
+
+export async function signOut(): Promise<void> {
+  try {
+    await supabase.auth.signOut();
+  } catch {
+    /* offline: the local session is cleared anyway */
+  }
+}
+
+export type SubmitOutcome =
+  | { status: 'saved'; best: boolean; score: number; place: number | null }
+  | { status: 'signed-out' | 'no-nickname' | 'offline' }
+  | { status: 'rejected'; message: string };
+
+export async function submitResult(run: {
+  world: WorldId;
+  level: Difficulty;
+  bugIds: string[];
+  score: number;
+  seconds: number;
+}): Promise<SubmitOutcome> {
+  const player = await getPlayer();
+  if (!player) return { status: 'signed-out' };
+  if (!player.nickname) return { status: 'no-nickname' };
+  try {
+    const { data, error } = await supabase.rpc('submit_hunt_result', {
+      p_world: run.world,
+      p_level: run.level,
+      p_bug_ids: run.bugIds,
+      p_score: run.score,
+      p_seconds: run.seconds,
+    });
+    if (error) {
+      if (error.code === 'P0001') return { status: 'no-nickname' };
+      if (error.code === '22023') return { status: 'rejected', message: error.message };
+      return { status: 'offline' };
+    }
+    const res = data as { best: boolean; score: number };
+    const mine = await myPlace();
+    window.dispatchEvent(new Event(BOARD_EVENT));
+    return { status: 'saved', best: res.best, score: res.score, place: mine?.place ?? null };
+  } catch {
+    return { status: 'offline' };
+  }
+}
+
+export async function fetchLeaderboard(period: Period, limit = 20): Promise<BoardRow[] | null> {
+  try {
+    const { data, error } = await supabase.rpc('hunt_leaderboard', { p_limit: limit, p_period: period });
+    if (error) return null;
+    return (data as BoardRow[]).map((r) => ({ ...r, place: Number(r.place), score: Number(r.score), levels: Number(r.levels), bugs: Number(r.bugs), perfect: Number(r.perfect) }));
+  } catch {
+    return null;
+  }
+}
+
+export async function myPlace(period: Period = 'all'): Promise<{ place: number; score: number } | null> {
+  try {
+    const { data, error } = await supabase.rpc('hunt_my_rank', { p_period: period });
+    if (error || !Array.isArray(data) || !data.length) return null;
+    return { place: Number(data[0].place), score: Number(data[0].score) };
+  } catch {
+    return null;
+  }
+}
+
+export interface MyResult { world: WorldId; level: Difficulty; found: string[]; total: number; score: number; seconds: number }
+
+/** The player's saved bests from the database, or null when it can't be reached. */
+export async function fetchMyResults(userId: string): Promise<MyResult[] | null> {
+  try {
+    const { data, error } = await supabase.from('hunt_results').select('world, level, found, total, score, seconds').eq('user_id', userId);
+    if (error || !data) return null;
+    return data as MyResult[];
+  } catch {
+    return null;
+  }
+}
+
+function friendly(message: string): string {
+  if (/rate limit|too many/i.test(message)) return 'Too many emails sent. Wait a minute and try again.';
+  if (/signups? not allowed|disabled/i.test(message)) return 'Sign-in isn’t open yet. Try again later.';
+  if (/invalid.*email/i.test(message)) return 'That email address doesn’t look right.';
+  return message;
+}

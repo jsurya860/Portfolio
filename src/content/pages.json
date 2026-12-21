@@ -57,8 +57,8 @@
     },
     {
       "path": "/playground",
-      "title": "Bug Hunt — UI, functional, security, SQLi and CTF challenges | Surya Joshi",
-      "description": "Five bug-hunting worlds (UI, functional, security, SQL injection and capture the flag), each from easy to super hard. Find the planted bugs, click them to file a report, and learn what each one teaches.",
+      "title": "Bug Hunt — a bug-hunting journey across Nepal, with a Top Tester leaderboard | Surya Joshi",
+      "description": "Travel a map of Nepal from Kathmandu to Everest, hunting planted bugs in UI, functional and capture-the-flag challenges from easy to super hard. Clear levels to unlock the trail and rank on the Top Tester leaderboard.",
       "heading": "Bug Hunt playground"
     },
     {

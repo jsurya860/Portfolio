@@ -1,8 +1,14 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
-import { ArrowLeft, BookOpen, Bug, ClipboardList, GripHorizontal, ListChecks, Pause, Play, Crosshair, Flag, Lightbulb, Lock, Maximize2, Minimize2, RotateCcw, Timer, Trophy, X } from 'lucide-react';
+import { ArrowLeft, BookOpen, LockOpen, Medal, Map as MapIcon, Bug, ClipboardList, GripHorizontal, ListChecks, Pause, Play, Crosshair, Flag, Square, Volume2, VolumeX, Lightbulb, Lock, Maximize2, Minimize2, RotateCcw, Timer, Trophy, X } from 'lucide-react';
 import { DIFFICULTIES, SEVERITIES, type BugDef, type Difficulty, type Severity, type WorldApi, type WorldDef } from './types';
-import { saveBest } from './progress';
+import { getBest, needToClear, saveBest, type LevelBest } from './progress';
+import { huntLabel, nextHunt, unlockedKeys } from './unlock';
+import { findHunt } from './journey';
+import CloudCurtain from './CloudCurtain';
+import { submitResult, type SubmitOutcome } from '../lib/huntApi';
+import { SYNC_EVENT } from './usePlayer';
 import { track } from '../lib/analytics';
+import { hush, narrate, setSound, SOUND_EVENT, soundOn } from './sound';
 
 /*
  * One mission: a world at one difficulty level.
@@ -97,11 +103,13 @@ function describe(el: HTMLElement): string {
   return text || el.tagName.toLowerCase();
 }
 
-export default function Mission({ world, level, onExit, onLevel }: {
+export default function Mission({ world, level, signedIn, onExit, onPlay }: {
   world: WorldDef;
   level: Difficulty;
+  signedIn: boolean;
   onExit: () => void;
-  onLevel: (l: Difficulty) => void;
+  /** Open another hunt (the next one on the journey). */
+  onPlay: (world: WorldDef['id'], level: Difficulty) => void;
 }) {
   const active = useMemo(() => world.bugs.filter((b) => b.level === level), [world, level]);
   const diff = DIFFICULTIES.find((d) => d.id === level)!;
@@ -128,7 +136,13 @@ export default function Mission({ world, level, onExit, onLevel }: {
   const [finishedAt, setFinishedAt] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now());
   const [newBest, setNewBest] = useState(false);
+  const [unlocks, setUnlocks] = useState<string[]>([]);
+  const [board, setBoard] = useState<SubmitOutcome | 'pending' | null>(null);
   const triggered = useRef<Set<string>>(new Set());
+  /** What was open and the best result before this round, to tell what it unlocked and whether it's a new best. */
+  const baseline = useRef<{ keys: Set<string>; best: LevelBest | undefined }>({ keys: new Set(), best: undefined });
+  /** Live results going to the board, one at a time (the server takes one every 2 seconds per level). */
+  const queue = useRef<{ busy: boolean; last: number; next: { bugIds: string[]; score: number; seconds: number; done?: (r: SubmitOutcome) => void } | null }>({ busy: false, last: 0, next: null });
   const contentRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -359,6 +373,35 @@ export default function Mission({ world, level, onExit, onLevel }: {
     openDraft(e);
   };
 
+  // ── Every confirmed bug counts straight away ──
+  const flush = () => {
+    const q = queue.current;
+    if (q.busy || !q.next) return;
+    const wait = q.last + 2100 - Date.now();
+    if (wait > 0) {
+      window.setTimeout(flush, wait);
+      return;
+    }
+    const job = q.next;
+    q.next = null;
+    q.busy = true;
+    q.last = Date.now();
+    submitResult({ world: world.id, level, bugIds: job.bugIds, score: job.score, seconds: job.seconds }).then((res) => {
+      q.busy = false;
+      window.dispatchEvent(new Event(SYNC_EVENT));
+      job.done?.(res);
+      flush();
+    });
+  };
+  const sendToBoard = (bugIds: string[], score: number, seconds: number, done?: (r: SubmitOutcome) => void) => {
+    if (!signedIn) return;
+    queue.current.next = { bugIds, score, seconds, done };
+    flush();
+  };
+  const scoreOf = (list: Found[], falseN: number, hintN: number) =>
+    Math.max(0, list.reduce((s, f) => s + f.base + f.bonus, 0) - falseN * PENALTY_FALSE - hintN * PENALTY_HINT);
+  const secondsNow = () => (startedAt ? Math.round((Date.now() - startedAt - pausedMs - (pausedAt !== null ? Date.now() - pausedAt : 0)) / 1000) : 0);
+
   // ── Submitting a report ──
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -406,10 +449,16 @@ export default function Mission({ world, level, onExit, onLevel }: {
       ok: true,
       key: Date.now(),
       title: flagMode ? `Flag captured: ${bug.title}` : `Bug confirmed: ${bug.title}`,
-      text: `+${diff.points}${q.n ? ` · +${q.n} report quality (${q.parts.join(', ')})` : ' · add steps, expected vs actual and severity for a bonus'}`,
+      text: `+${diff.points}${q.n ? ` · +${q.n} report quality (${q.parts.join(', ')})` : ' · add steps, expected vs actual and severity for a bonus'}${signedIn ? ' · counted on the board' : ''}`,
     });
     track('bug_found', { world: world.id, level, bug: bug.id });
     setDraft(null);
+    // Saved and on the board now, not only when the hunt ends.
+    const liveScore = scoreOf(next, falseReports, hints.length);
+    const liveSeconds = secondsNow();
+    const ids = next.map((f) => f.bug.id);
+    saveBest(world.id, level, { found: next.length, total: active.length, score: liveScore, seconds: liveSeconds, ids });
+    sendToBoard(ids, liveScore, liveSeconds);
     if (next.length === active.length) {
       setLens(false);
       window.setTimeout(() => finish(next), 900);
@@ -425,11 +474,33 @@ export default function Mission({ world, level, onExit, onLevel }: {
     setFinishedAt(end);
     setLens(false);
     setDraft(null);
-    const earnedNow = list.reduce((s, f) => s + f.base + f.bonus, 0);
-    const final = Math.max(0, earnedNow - falseReports * PENALTY_FALSE - hints.length * PENALTY_HINT);
+    const final = scoreOf(list, falseReports, hints.length);
     const seconds = startedAt ? Math.round((end - startedAt - pausedTotal) / 1000) : 0;
-    setNewBest(saveBest(world.id, level, { found: list.length, total: active.length, score: final, seconds }));
+    const ids = list.map((f) => f.bug.id);
+    // Bugs were saved as they were reported, so compare with how things stood when the round began.
+    const before = baseline.current.keys;
+    const prior = baseline.current.best;
+    saveBest(world.id, level, { found: list.length, total: active.length, score: final, seconds, ids });
+    setNewBest(!!list.length && (!prior || list.length > prior.found || (list.length === prior.found && final > prior.score)));
+    const after = unlockedKeys();
+    setUnlocks(
+      [...after].filter((key) => !before.has(key)).map((key) => {
+        const [w, l] = key.split(':') as [WorldDef['id'], Difficulty];
+        const h = findHunt(w, l);
+        return h ? `${h.city.name}: ${huntLabel(h)}` : huntLabel({ world: w, level: l });
+      }),
+    );
     track('hunt_finished', { world: world.id, level, found: list.length, score: final, seconds });
+    // Every finished run goes to the board, even one that found nothing.
+    if (signedIn) {
+      setBoard('pending');
+      sendToBoard(ids, final, seconds, (res) => {
+        setBoard(res);
+        if (res.status === 'saved') track('hunt_submitted', { world: world.id, level, score: res.score });
+      });
+    } else {
+      setBoard(signedIn ? null : { status: 'signed-out' });
+    }
   };
 
   const hint = () => {
@@ -441,6 +512,8 @@ export default function Mission({ world, level, onExit, onLevel }: {
 
   const replay = () => {
     triggered.current = new Set();
+    baseline.current = { keys: unlockedKeys(), best: getBest(world.id, level) };
+    queue.current.next = null;
     setFound([]);
     setMisses([]);
     setFalseReports(0);
@@ -455,6 +528,8 @@ export default function Mission({ world, level, onExit, onLevel }: {
     setPanel(null);
     setFinishedAt(null);
     setNewBest(false);
+    setUnlocks([]);
+    setBoard(null);
     setDraft(null);
     setLens(false);
     setUrl(world.startUrl);
@@ -495,15 +570,22 @@ export default function Mission({ world, level, onExit, onLevel }: {
   };
 
   const set = (patch: Partial<Report>) => draft && setDraft({ ...draft, report: { ...draft.report, ...patch }, warn: undefined });
-  const levelIdx = DIFFICULTIES.findIndex((d) => d.id === level);
-  const nextLevel = DIFFICULTIES[levelIdx + 1];
+  const upNext = finished ? nextHunt() : null;
+  const nextLevel = upNext && !(upNext.world === world.id && upNext.level === level) ? upNext : null;
+  const [cloudsOpen, setCloudsOpen] = useState(false);
+  useEffect(() => {
+    // The world appears as the clouds part.
+    setCloudsOpen(false);
+    const t = window.setTimeout(() => setCloudsOpen(true), 350);
+    return () => window.clearTimeout(t);
+  }, [round, world.id, level]);
   const World = world.Component;
 
   return (
     <div ref={rootRef} className={`hs-mission ${reporting ? 'is-lens' : ''} ${full ? 'is-full' : ''}`} style={{ ['--world' as string]: world.accent }}>
       {/* ── HUD ── */}
       <div className="hs-hud">
-        <button type="button" className="hs-hud__back" onClick={onExit} aria-label="Back to all worlds">
+        <button type="button" className="hs-hud__back" onClick={onExit} aria-label="Back to the map">
           <ArrowLeft className="w-4 h-4" />
         </button>
         <div className="hs-hud__title">
@@ -522,6 +604,12 @@ export default function Mission({ world, level, onExit, onLevel }: {
           <button type="button" className="hs-hud__btn" onClick={togglePause} aria-pressed={paused} title={paused ? 'Resume (P)' : 'Pause (P)'}>
             {paused ? <Play className="w-4 h-4" /> : <Pause className="w-4 h-4" />}
             <span>{paused ? 'Resume' : 'Pause'}</span>
+          </button>
+        )}
+        {phase === 'play' && !finished && (
+          <button type="button" className="hs-hud__btn hs-hud__btn--end" onClick={() => finish()} title="End the hunt now and score what you’ve found">
+            <Square className="w-4 h-4" />
+            <span>End</span>
           </button>
         )}
         <div className="hs-hud__tabs" role="group" aria-label="Side panel">
@@ -556,6 +644,7 @@ export default function Mission({ world, level, onExit, onLevel }: {
       <div className={`hs-body ${panel ? 'has-panel' : ''}`}>
         {/* ── The world, in a fake browser ── */}
         <div className={`hs-frame ${phase === 'brief' || paused ? 'is-dim' : ''}`} ref={frameRef}>
+          <CloudCurtain open={cloudsOpen} />
           <div className="hs-chrome" aria-hidden="true">
             <span className="hs-dots"><i /><i /><i /></span>
             <span className="hs-url"><Lock className="w-3 h-3" /> {url}</span>
@@ -696,6 +785,7 @@ export default function Mission({ world, level, onExit, onLevel }: {
                 <h2>Paused</h2>
                 <p className="muted small">The clock is stopped at {fmt(elapsed)}. The app is hidden until you resume.</p>
                 <button type="button" className="btn btn--primary" onClick={togglePause} autoFocus><Play className="w-4 h-4" /> Resume <kbd>P</kbd></button>
+                <button type="button" className="btn btn--ghost" onClick={() => finish()}><Square className="w-4 h-4" /> End hunt</button>
                 <div className="toolbar" style={{ justifyContent: 'center' }}>
                   <button type="button" className="btn btn--ghost btn--sm" onClick={() => setPanel('story')}>Story</button>
                   <button type="button" className="btn btn--ghost btn--sm" onClick={() => setPanel('spec')}>{flagMode ? 'Rules' : 'Requirements'}</button>
@@ -714,9 +804,11 @@ export default function Mission({ world, level, onExit, onLevel }: {
               falseReports={falseReports}
               hints={hints.length}
               newBest={newBest}
+              unlocks={unlocks}
+              board={board}
               onReplay={replay}
-              onNext={nextLevel ? () => onLevel(nextLevel.id) : undefined}
-              nextLabel={nextLevel?.label}
+              onNext={nextLevel ? () => onPlay(nextLevel.world, nextLevel.level) : undefined}
+              nextLabel={nextLevel ? `${nextLevel.city.name}: ${huntLabel(nextLevel)}` : undefined}
               onExit={onExit}
             />
           )}
@@ -802,7 +894,7 @@ export default function Mission({ world, level, onExit, onLevel }: {
                       <button type="button" className="btn btn--ghost btn--sm" onClick={hint} disabled={hints.length + found.length >= active.length}>
                         <Lightbulb className="w-4 h-4" /> Hint (−{PENALTY_HINT})
                       </button>
-                      <button type="button" className="btn btn--ghost btn--sm" onClick={() => finish()}>Finish</button>
+                      <button type="button" className="btn btn--ghost btn--sm" onClick={() => finish()}><Square className="w-4 h-4" /> End hunt</button>
                     </div>
                   )}
                   {hints.filter((h) => !foundIds.has(h)).map((h) => (
@@ -837,9 +929,31 @@ function Briefing({ world, level, count, reqs, onStart }: {
 }) {
   const diff = DIFFICULTIES.find((d) => d.id === level)!;
   const noun = world.flagMode ? 'flags' : 'bugs';
+  const [sound, setSoundState] = useState(soundOn);
+
+  // Story mode: the briefing is read aloud when it opens (sound is on by default).
+  useEffect(() => {
+    const sync = () => setSoundState(soundOn());
+    window.addEventListener(SOUND_EVENT, sync);
+    if (soundOn()) narrate(`${world.product}. ${world.blurb} ${world.briefing[level]}`);
+    return () => {
+      window.removeEventListener(SOUND_EVENT, sync);
+      hush();
+    };
+  }, [world, level]);
+
+  const toggle = () => {
+    const on = !soundOn();
+    setSound(on);
+    if (on) narrate(`${world.product}. ${world.blurb} ${world.briefing[level]}`);
+  };
+
   return (
     <div className="hs-brieflay" role="dialog" aria-label="Mission briefing">
       <div className="hs-brieflay__inner">
+        <button type="button" className="hs-brieflay__sound" onClick={toggle} aria-pressed={sound} aria-label={sound ? 'Stop reading the briefing aloud' : 'Read the briefing aloud'} title={sound ? 'Sound on' : 'Sound off'}>
+          {sound ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4" />}
+        </button>
         <p className="hs-debrief__kicker">Mission briefing · <span className={`hs-level hs-level--${level}`}>{diff.label}</span></p>
         <h2><world.Icon className="w-6 h-6" aria-hidden="true" /> {world.product}</h2>
         <p className="hs-brieflay__story">{world.blurb}</p>
@@ -887,7 +1001,7 @@ function Briefing({ world, level, count, reqs, onStart }: {
   );
 }
 
-function Debrief({ world, active, found, score, time, falseReports, hints, newBest, onReplay, onNext, nextLabel, onExit }: {
+function Debrief({ world, active, found, score, time, falseReports, hints, newBest, unlocks, board, onReplay, onNext, nextLabel, onExit }: {
   world: WorldDef;
   active: BugDef[];
   found: Found[];
@@ -896,12 +1010,16 @@ function Debrief({ world, active, found, score, time, falseReports, hints, newBe
   falseReports: number;
   hints: number;
   newBest: boolean;
+  unlocks: string[];
+  board: SubmitOutcome | 'pending' | null;
   onReplay: () => void;
   onNext?: () => void;
   nextLabel?: string;
   onExit: () => void;
 }) {
   const all = found.length === active.length;
+  const need = needToClear(active.length);
+  const noun = world.flagMode ? 'flags' : 'bugs';
   return (
     <div className="hs-debrief" role="dialog" aria-label="Mission debrief">
       <div className="hs-debrief__inner">
@@ -912,6 +1030,33 @@ function Debrief({ world, active, found, score, time, falseReports, hints, newBe
           <div><strong className="mono">{time}</strong><span>Time</span></div>
           <div><strong>{falseReports}</strong><span>False reports</span></div>
           <div><strong>{hints}</strong><span>Hints</span></div>
+        </div>
+        <div className="hs-debrief__notes">
+          {unlocks.length > 0 ? (
+            <p className="hs-unlock is-open"><LockOpen className="w-4 h-4" aria-hidden="true" /> Unlocked: {unlocks.join(' and ')}.</p>
+          ) : found.length < need ? (
+            <p className="hs-unlock"><Lock className="w-4 h-4" aria-hidden="true" /> Find {need - found.length} more {need - found.length === 1 ? noun.slice(0, -1) : noun} ({need} of {active.length}) to clear this level and open the next stop.</p>
+          ) : null}
+          {board === 'pending' && <p className="hs-unlock"><Medal className="w-4 h-4" aria-hidden="true" /> Sending your result to the leaderboard…</p>}
+          {board && board !== 'pending' && board.status === 'saved' && (
+            <p className="hs-unlock is-open">
+              <Medal className="w-4 h-4" aria-hidden="true" />
+              {board.place ? ` You’re #${board.place} on the Top Tester board.` : ' Saved to the leaderboard.'}
+              {!board.best && ' (Your earlier run on this level was better, so that one counts.)'}
+            </p>
+          )}
+          {board && board !== 'pending' && board.status === 'signed-out' && found.length > 0 && (
+            <p className="hs-unlock"><Medal className="w-4 h-4" aria-hidden="true" /> Sign in on the map page to put this run on the Top Tester board. It’s saved here and goes up when you sign in.</p>
+          )}
+          {board && board !== 'pending' && board.status === 'no-nickname' && (
+            <p className="hs-unlock"><Medal className="w-4 h-4" aria-hidden="true" /> Pick a nickname on the map page to join the leaderboard.</p>
+          )}
+          {board && board !== 'pending' && board.status === 'offline' && (
+            <p className="hs-unlock"><Medal className="w-4 h-4" aria-hidden="true" /> The leaderboard is offline. Your result is saved in this browser.</p>
+          )}
+          {board && board !== 'pending' && board.status === 'rejected' && (
+            <p className="hs-unlock"><Medal className="w-4 h-4" aria-hidden="true" /> Not added to the leaderboard: {board.message}</p>
+          )}
         </div>
         <div className="hs-debrief__list">
           {active.map((b) => {
@@ -934,7 +1079,7 @@ function Debrief({ world, active, found, score, time, falseReports, hints, newBe
         <div className="toolbar">
           {onNext && <button type="button" className="btn btn--primary btn--sm" onClick={onNext}>Next: {nextLabel}</button>}
           <button type="button" className="btn btn--ghost btn--sm" onClick={onReplay}><RotateCcw className="w-4 h-4" /> Replay</button>
-          <button type="button" className="btn btn--ghost btn--sm" onClick={onExit}>All worlds</button>
+          <button type="button" className="btn btn--ghost btn--sm" onClick={onExit}><MapIcon className="w-4 h-4" /> Back to map</button>
         </div>
       </div>
     </div>
