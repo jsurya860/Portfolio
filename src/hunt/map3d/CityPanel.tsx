@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Lock, MapPin, Play, Star } from 'lucide-react';
+import { ArrowRight, Check, Lock, MapPin, Play, Route, Star } from 'lucide-react';
 import { DIFFICULTIES, type Difficulty, type WorldId } from '../types';
 import { getBest, needToClear } from '../progress';
 import { CITIES, type City, type Hunt } from '../journey';
@@ -86,7 +86,7 @@ export function JourneyPanel({ next, onTravel, onPlay }: {
 }) {
   return (
     <div>
-      <p className="hm-panel__kicker">Your journey</p>
+      <p className="hm-panel__kicker"><Route className="w-4 h-4" aria-hidden="true" /> Your journey</p>
       <h2 className="hm-panel__title">From the far west to Everest</h2>
       <p className="hm-panel__text">Seven stops, one in each province. Hunts get harder as you go east. Clear every hunt in a city to open the road to the next.</p>
       {next && (

@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as RPointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type PointerEvent as RPointerEvent } from 'react';
 import { Check, Lock, Maximize2, Minus, Plus } from 'lucide-react';
 import type { Difficulty, WorldId } from '../types';
 import { PROGRESS_EVENT } from '../progress';
 import { CITIES, COMING_SOON, type City, type LngLat } from '../journey';
 import { cityCleared, cityUnlocked, currentCity, huntState, worldOf } from '../unlock';
 import { NEPAL_OUTLINE, PROVINCES, type Ring } from '../map3d/nepalGeo';
+import SidePanel from './SidePanel';
 import CityPanel from '../map3d/CityPanel';
 import { track } from '../../lib/analytics';
 import '../map3d/map3d.css';
@@ -83,10 +84,14 @@ function clamp(b: Box): Box {
   return { w, h, x: Math.max(0, Math.min(W - w, b.x)), y: Math.max(0, Math.min(H - h, b.y)) };
 }
 
-export default function FlatMap({ focus, onFocus, onPlay }: {
+export default function FlatMap({ focus, onFocus, onPlay, controls, panelHost }: {
   focus: string | null;
   onFocus: (id: string | null) => void;
   onPlay: (world: WorldId, level: Difficulty) => void;
+  /** Extra controls drawn inside the map (the 3D / Flat switch). */
+  controls?: ReactNode;
+  /** Where to draw the side panel (the page's sidebar). Next to the map when missing. */
+  panelHost?: HTMLElement | null;
 }) {
   const [, setTick] = useState(0);
   const [box, setBox] = useState<Box>(FULL);
@@ -202,8 +207,9 @@ export default function FlatMap({ focus, onFocus, onPlay }: {
   const vb = `${box.x.toFixed(1)} ${box.y.toFixed(1)} ${box.w.toFixed(1)} ${box.h.toFixed(1)}`;
 
   return (
-    <div className="hm fm">
+    <div className={`hm fm${panelHost ? ' is-solo' : ''}`}>
       <div className="fm-stage">
+        {controls}
         <svg
           ref={svg}
           className="fm-svg"
@@ -305,7 +311,7 @@ export default function FlatMap({ focus, onFocus, onPlay }: {
           })}
 
           {/* Compass */}
-          <g transform={`translate(${box.x + box.w - 34 * s} ${box.y + 40 * s}) scale(${s})`} className="fm-compass" aria-hidden="true">
+          <g transform={`translate(${box.x + box.w - 30 * s} ${box.y + 86 * s}) scale(${s})`} className="fm-compass" aria-hidden="true">
             <path d="M0,-22L6,4L0,0L-6,4Z" />
             <text y={-26} fontSize={11}>N</text>
           </g>
@@ -332,9 +338,9 @@ export default function FlatMap({ focus, onFocus, onPlay }: {
         <p className="fm-credit">Border: Survey Department of Nepal via geoBoundaries (CC BY 3.0 IGO)</p>
       </div>
 
-      <aside className="hm-panel" aria-live="polite">
+      <SidePanel host={panelHost}>
         <CityPanel city={city} onPlay={onPlay} onNext={(c) => onFocus(c.id)} />
-      </aside>
+      </SidePanel>
     </div>
   );
 }

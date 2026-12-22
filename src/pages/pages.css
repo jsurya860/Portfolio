@@ -2003,3 +2003,9 @@
     padding-right: 56px;
   }
 }
+
+/* QA Daily: sign-in gate */
+.site .daily-gate { display: grid; justify-items: start; gap: 12px; }
+.site .daily-gate > svg { color: var(--accent); }
+.site .daily-gate .quiz-q { margin: 0; }
+.site .link-btn { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }

@@ -166,9 +166,11 @@ function PageTitle({ text }: { text: string }) {
   );
 }
 
-export default function PageShell({ meta, intro, children, wide = false, hideCta = false, hideHead = false }: {
+export default function PageShell({ meta, intro, art, children, wide = false, hideCta = false, hideHead = false }: {
   meta: PageMeta;
   intro?: ReactNode;
+  /** Decorative artwork shown beside the title (hidden from screen readers). */
+  art?: ReactNode;
   children: ReactNode;
   wide?: boolean;
   hideCta?: boolean;
@@ -188,9 +190,10 @@ export default function PageShell({ meta, intro, children, wide = false, hideCta
       <main className="page-main">
         <div className={wide ? 'container' : 'container-narrow'}>
           {!hideHead && (
-            <header className="page-head">
+            <header className={art ? 'page-head has-art' : 'page-head'}>
               <PageTitle text={meta.heading ?? meta.title} />
               {intro && <div className="section-intro">{intro}</div>}
+              {art && <div className="page-head__art" aria-hidden="true">{art}</div>}
             </header>
           )}
           {children}
