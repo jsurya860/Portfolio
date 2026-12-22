@@ -696,14 +696,12 @@ html.lenis {
 /* Navbar */
 .home-nav {
   position: fixed; inset: 0 0 auto; z-index: 60; height: 64px;
-  transition: background-color 250ms ease, border-color 250ms ease, box-shadow 250ms ease, transform 300ms cubic-bezier(.2,.8,.2,1);
-  border-bottom: 1px solid transparent;
+  transition: background-color 250ms ease, transform 300ms cubic-bezier(.2,.8,.2,1);
 }
 .home-nav.is-hidden { transform: translateY(-100%); }
 .home-nav.is-scrolled {
   background: rgb(var(--bg-rgb) / 0.82);
   backdrop-filter: saturate(1.4) blur(14px); -webkit-backdrop-filter: saturate(1.4) blur(14px);
-  border-bottom-color: var(--card-border);
 }
 .home-nav__link {
   position: relative; padding: 8px 12px; font-size: 14px; font-weight: 500; color: var(--text-secondary);

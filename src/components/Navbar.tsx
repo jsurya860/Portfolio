@@ -107,7 +107,7 @@ export default function Navbar() {
       </nav>
 
       {open && (
-        <div id="home-menu" className="lg:hidden border-t border-[var(--card-border)] bg-[var(--bg-primary)] shadow-lg">
+        <div id="home-menu" className="lg:hidden bg-[var(--bg-primary)] shadow-lg">
           <div className="max-w-7xl mx-auto px-5 py-3 flex flex-col">
             {[...LINKS, { label: 'Contact', id: 'contact' }].map((l) => (
               <a
