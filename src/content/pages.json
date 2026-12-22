@@ -68,6 +68,12 @@
       "heading": "Top Testers"
     },
     {
+      "path": "/playground/reports",
+      "title": "Bug reports — real findings from Bug Hunt testers | Surya Joshi",
+      "description": "Report real functional and non-functional bugs you find in the Bug Hunt apps or on this site, follow their status, and earn points on Top Testers when they are accepted.",
+      "heading": "Bug reports"
+    },
+    {
       "path": "/exam",
       "title": "Free ISTQB CTFL Mock Exams — timed, 40 questions | Surya Joshi",
       "description": "Free timed ISTQB Foundation Level (CTFL v4.0) style mock exams: 40 questions in 60 minutes, pass mark 26, with a score, chapter breakdown and explanations.",

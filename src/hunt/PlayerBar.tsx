@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Bug, CheckCircle2, MapPin, PencilLine, ShieldCheck, UserRound } from 'lucide-react';
+import { Bug, CheckCircle2, ClipboardList, MapPin, PencilLine, ShieldCheck, UserRound } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { BOARD_EVENT, myPlace, NICKNAME_RULE, saveNickname, type Player } from '../lib/huntApi';
 import { HUNTS } from './journey';
 import { currentCity, huntCleared } from './unlock';
@@ -87,6 +88,11 @@ export default function PlayerBar({ player, ready, syncing, onChange }: {
             <button type="button" className="hb-link" onClick={() => { setNick(player.nickname ?? ''); setRenaming(true); }}>
               <PencilLine className="w-3.5 h-3.5" aria-hidden="true" /> Change nickname
             </button>
+          )}
+          {!renaming && (
+            <Link to="/playground/reports" className="hb-link">
+              <ClipboardList className="w-3.5 h-3.5" aria-hidden="true" /> My bug reports
+            </Link>
           )}
           {error && <p className="hb-error" role="alert">{error}</p>}
         </div>
