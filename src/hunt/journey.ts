@@ -41,7 +41,7 @@ export const CITIES: City[] = [
     story: [
       'Your journey starts in the far west, on the flat Terai plain of Sudurpashchim Province.',
       'Dhangadhi is the province’s biggest town. Next door, Shuklaphanta’s grasslands hold the world’s largest herd of swamp deer.',
-      'Two clients here need a tester who reads carefully. Start with the easy hunts and learn the Bug lens.',
+      'Two clients here need a tester who reads carefully. Start with the easy hunts and learn to use Report bug.',
     ],
     hunts: [
       { world: 'ui', level: 'easy', place: 'Dhangadhi bazaar', at: [80.5895, 28.6852] },

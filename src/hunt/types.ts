@@ -9,7 +9,7 @@ import type { LucideIcon } from 'lucide-react';
  * level is played, only that level's bugs are switched on: everything else in
  * the world behaves correctly, so a player can't stumble on another level's bug.
  *
- * Players report a bug by switching on the Bug lens and clicking the place in
+ * Players report a bug by pressing Report bug and clicking the place in
  * the world where it shows. The engine finds the bug from the `data-spot`
  * attributes on the clicked element and its ancestors.
  */

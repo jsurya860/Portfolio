@@ -5,7 +5,7 @@ const HIDE_KEY = 'bug-hunt-howto-hidden';
 
 const STEPS = [
   { title: 'Explore', text: <>Read the requirements (your expected result), then break the app on purpose.</> },
-  { title: 'Aim', text: <>Press <kbd>B</kbd> or hold <kbd>Alt</kbd> to turn on the Bug lens.</> },
+  { title: 'Aim', text: <>Press <kbd>B</kbd> or hold <kbd>Alt</kbd> to turn on Report bug.</> },
   { title: 'Report', text: <>Click the bug. Steps are filled in; add severity, expected and actual.</> },
   { title: 'Travel', text: <>Find half a hunt’s bugs to clear it. Clear a city to move east.</> },
 ];

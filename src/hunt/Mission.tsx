@@ -1,19 +1,38 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
-import { ArrowLeft, BookOpen, LockOpen, Medal, Map as MapIcon, Bug, ClipboardList, GripHorizontal, ListChecks, Pause, Play, Crosshair, Flag, Square, Volume2, VolumeX, Lightbulb, Lock, Maximize2, Minimize2, RotateCcw, Timer, Trophy, X } from 'lucide-react';
+import { ArrowLeft, BookOpen, LockOpen, Medal, Map as MapIcon, Bug, ClipboardList, GripHorizontal, ListChecks, Pause, Play, Crosshair, Flag, Square, Volume2, VolumeX, Lightbulb, Lock, Maximize2, Minimize2, RotateCcw, Eye, EyeOff, CheckCircle2, Timer, Trophy, X } from 'lucide-react';
 import { DIFFICULTIES, SEVERITIES, type BugDef, type Difficulty, type Severity, type WorldApi, type WorldDef } from './types';
 import { getBest, needToClear, saveBest, type LevelBest } from './progress';
+import { levelHistory, rememberReports } from './history';
 import { huntLabel, nextHunt, unlockedKeys } from './unlock';
 import { findHunt } from './journey';
 import CloudCurtain from './CloudCurtain';
-import { submitResult, type SubmitOutcome } from '../lib/huntApi';
+import { fetchHuntReports, isHuntAdmin, saveHuntReport, sendFinding, submitResult, watchPlayer, type FindingKind, type SubmitOutcome } from '../lib/huntApi';
+import { Link } from 'react-router-dom';
 import { SYNC_EVENT } from './usePlayer';
 import { track } from '../lib/analytics';
 import { hush, narrate, setSound, SOUND_EVENT, soundOn } from './sound';
 
+/** Real findings a player can send per run instead of taking a miss, so guessing can't dodge every penalty. */
+const MAX_FINDINGS_PER_RUN = 3;
+
+/** True while the signed-in user is the portfolio admin (checked by the database). */
+function useHuntAdmin(): boolean {
+  const [admin, setAdmin] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    const off = watchPlayer((p) => {
+      if (!p) { setAdmin(false); return; }
+      isHuntAdmin().then((ok) => alive && setAdmin(ok));
+    });
+    return () => { alive = false; off(); };
+  }, []);
+  return admin;
+}
+
 /*
  * One mission: a world at one difficulty level.
  *
- * Reporting: switch on the Bug lens (button or the B key), or hold Alt, and
+ * Reporting: press Report bug (button or the B key), or hold Alt, and
  * click the place where the bug shows. A report card opens right there, with
  * the steps pre-filled from what you just did.
  */
@@ -38,6 +57,12 @@ interface Draft {
   target: string;
   report: Report;
   warn?: string;
+  /** Not one of the planted bugs: offer to send it as a real finding instead. */
+  miss?: boolean;
+  /** The click landed on a planted bug's spot (not set off yet, or already reported): no penalty option, just cancel. */
+  blocked?: boolean;
+  kind?: FindingKind;
+  sending?: boolean;
 }
 
 interface Found {
@@ -47,6 +72,8 @@ interface Found {
   bonus: number;
   px: number;
   py: number;
+  /** Reported in an earlier run: shown as done, can't be reported again. */
+  prior?: boolean;
 }
 
 interface Miss {
@@ -118,10 +145,55 @@ export default function Mission({ world, level, signedIn, onExit, onPlay }: {
   const [round, setRound] = useState(0);
   const [url, setUrl] = useState(world.startUrl);
   const [lens, setLens] = useState(false);
+  const [findingsSent, setFindingsSent] = useState(0);
+  const admin = useHuntAdmin();
+  // Show bugs is for the portfolio admin only (checked by the database).
+  const canReveal = admin;
+  const [revealOn, setRevealOn] = useState(false);
+  const reveal = canReveal && revealOn;
   const [altHeld, setAltHeld] = useState(false);
   const [hover, setHover] = useState<{ x: number; y: number; w: number; h: number; label: string } | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
-  const [found, setFound] = useState<Found[]>([]);
+  /** Practice run of a level whose bugs were all reported before: starts empty, nothing is saved or scored. */
+  const [practice, setPractice] = useState(false);
+  /** Bugs reported in earlier runs (history in this browser, the best run's ids, then the database). */
+  const buildPrior = useCallback((): Found[] => {
+    const hist = levelHistory(world.id, level);
+    const best = getBest(world.id, level);
+    const ids = new Set([...Object.keys(hist), ...(best?.ids ?? [])]);
+    const guess = best && best.found ? Math.max(0, Math.min(MAX_QUALITY, Math.round(best.score / best.found) - diff.points)) : 0;
+    return active.filter((b) => ids.has(b.id)).map((b) => {
+      const h = hist[b.id];
+      return {
+        bug: b,
+        report: h
+          ? { title: h.title, severity: (h.severity ?? '') as Severity | '', steps: h.steps, expected: h.expected, actual: h.actual, flag: h.flag }
+          : { title: '', severity: '', steps: '', expected: '', actual: '', flag: '' },
+        base: diff.points,
+        bonus: h ? h.bonus : guess,
+        px: -1,
+        py: -1,
+        prior: true,
+      };
+    });
+  }, [world.id, level, active, diff.points]);
+  const [found, setFound] = useState<Found[]>(buildPrior);
+  const priorCount = found.filter((f) => f.prior).length;
+  const allReported = !practice && priorCount === active.length && active.length > 0;
+
+  // Bring in reports made on other devices.
+  useEffect(() => {
+    let alive = true;
+    if (!signedIn) return;
+    fetchHuntReports(world.id, level).then((rows) => {
+      if (!alive || !rows?.length) return;
+      rememberReports(rows);
+      const fresh = buildPrior();
+      setFound((cur) => (practice ? cur : [...fresh.filter((p) => !cur.some((c) => c.bug.id === p.bug.id)), ...cur]));
+    });
+    return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signedIn, world.id, level]);
   const [misses, setMisses] = useState<Miss[]>([]);
   const [falseReports, setFalseReports] = useState(0);
   const [hints, setHints] = useState<string[]>([]);
@@ -153,6 +225,15 @@ export default function Mission({ world, level, signedIn, onExit, onPlay }: {
     let n = 0;
     return world.spec.map((sec) => ({ area: sec.area, items: sec.items.map((text) => ({ n: ++n, text })) }));
   }, [world]);
+  /** Requirements already used as the expected result of a confirmed report: left out of the Pick list. */
+  const usedReqs = useMemo(() => {
+    const used = found.map((f) => f.report.expected.trim()).filter(Boolean);
+    return new Set(reqs.flatMap((sec) => sec.items).filter((r) => used.some((e) => e.includes(r.text))).map((r) => r.n));
+  }, [found, reqs]);
+  const pickable = useMemo(
+    () => reqs.map((sec) => ({ ...sec, items: sec.items.filter((r) => !usedReqs.has(r.n)) })).filter((sec) => sec.items.length > 0),
+    [reqs, usedReqs],
+  );
   const titleRef = useRef<HTMLInputElement>(null);
   const flagRef = useRef<HTMLInputElement>(null);
 
@@ -413,19 +494,37 @@ export default function Mission({ world, level, signedIn, onExit, onPlay }: {
       const flag = r.flag.trim();
       if (!flag) return setDraft({ ...draft, warn: 'Paste the flag you captured, e.g. FLAG{…}.' });
       const match = active.find((b) => b.kind === 'flag' && b.flag === flag);
-      if (match && foundIds.has(match.id)) return setDraft({ ...draft, warn: 'You already captured that flag.' });
+      if (match && foundIds.has(match.id)) return setDraft({ ...draft, warn: found.find((f) => f.bug.id === match.id)?.prior ? 'You captured that flag in an earlier run.' : 'You already captured that flag.' });
       bug = match;
     } else {
+      // Something outside the planted bugs can still be sent as a finding, even on a planted bug's spot.
+      const canFind = signedIn && findingsSent < MAX_FINDINGS_PER_RUN;
       const cands = active.filter((b) => draft.spots.includes(b.id) && !foundIds.has(b.id));
       bug = cands.find((b) => b.kind === 'visible' || triggered.current.has(b.id));
       if (!bug && cands.length) {
-        return setDraft({ ...draft, warn: 'You’re in the right place, but you haven’t made the bug happen yet. Reproduce it, then report it here.' });
+        return setDraft({
+          ...draft,
+          warn: canFind
+            ? 'A planted bug is hidden in this part of the page, but you haven’t made it happen yet. Reporting something outside the requirements? Send it as a finding below.'
+            : 'A bug is hidden in this part of the page, but you haven’t made it happen yet. Reporting something else? Close this and click right on the part of the page that shows the problem.',
+          ...(canFind ? { miss: true, blocked: true, kind: draft.kind ?? 'functional' } : {}),
+        });
       }
-      if (!bug && active.some((b) => draft.spots.includes(b.id) && foundIds.has(b.id))) {
-        return setDraft({ ...draft, warn: 'You’ve already reported the bug here. Look for a different one.' });
+      const again = found.find((f) => draft.spots.includes(f.bug.id));
+      if (!bug && again) {
+        return setDraft({
+          ...draft,
+          warn: (again.prior
+            ? 'You reported this bug in an earlier run, so it can’t be reported again.'
+            : 'You’ve already reported the bug here.') + (canFind ? ' Found something else here, outside the requirements? Send it as a finding below.' : ' Look for a different one.'),
+          ...(canFind ? { miss: true, blocked: true, kind: draft.kind ?? 'functional' } : {}),
+        });
       }
     }
 
+    if (!bug && !flagMode && signedIn && findingsSent < MAX_FINDINGS_PER_RUN) {
+      return setDraft({ ...draft, miss: true, warn: undefined, kind: draft.kind ?? 'functional' });
+    }
     if (!bug) {
       setFalseReports((n) => n + 1);
       setMisses((m) => [...m, { key: Date.now(), px: draft.px, py: draft.py }]);
@@ -457,12 +556,51 @@ export default function Mission({ world, level, signedIn, onExit, onPlay }: {
     const liveScore = scoreOf(next, falseReports, hints.length);
     const liveSeconds = secondsNow();
     const ids = next.map((f) => f.bug.id);
-    saveBest(world.id, level, { found: next.length, total: active.length, score: liveScore, seconds: liveSeconds, ids });
-    sendToBoard(ids, liveScore, liveSeconds);
+    if (!practice) {
+      const saved = { world: world.id, level, bug_id: bug.id, title: r.title, severity: r.severity || null, steps: r.steps, expected: r.expected, actual: r.actual, flag: r.flag, bonus: q.n };
+      rememberReports([{ ...saved, created_at: new Date().toISOString() }]);
+      if (signedIn) saveHuntReport(saved);
+      saveBest(world.id, level, { found: next.length, total: active.length, score: liveScore, seconds: liveSeconds, ids });
+      sendToBoard(ids, liveScore, liveSeconds);
+    }
     if (next.length === active.length) {
       setLens(false);
       window.setTimeout(() => finish(next), 900);
     }
+  };
+
+  /** Gives up on a report that matched no planted bug: the usual false-report penalty. */
+  const countMiss = () => {
+    if (!draft) return;
+    setFalseReports((n) => n + 1);
+    setMisses((m) => [...m, { key: Date.now(), px: draft.px, py: draft.py }]);
+    setToast({ ok: false, key: Date.now(), title: 'Not a bug here', text: `This part works as expected in this level. (−${PENALTY_FALSE})` });
+    track('hunt_false_report', { world: world.id, level });
+    setDraft(null);
+  };
+
+  /** Sends a report that matched no planted bug to the backlog as a real finding (no penalty). */
+  const sendAsFinding = async () => {
+    if (!draft || draft.sending) return;
+    const r = draft.report;
+    if (r.title.trim().length < 3) return setDraft({ ...draft, warn: 'Give it a short title first (at least 3 characters).' });
+    setDraft({ ...draft, sending: true, warn: undefined });
+    const res = await sendFinding({
+      world: world.id,
+      level,
+      kind: draft.kind ?? 'functional',
+      severity: r.severity || null,
+      title: r.title,
+      steps: r.steps,
+      expected: r.expected,
+      actual: r.actual,
+      target: draft.target,
+    });
+    if (!res.ok) return setDraft((d) => (d ? { ...d, sending: false, warn: res.error } : d));
+    setFindingsSent((n) => n + 1);
+    setToast({ ok: true, key: Date.now(), title: 'Finding sent for review', text: 'No penalty. You’ll see it, and its status, on My reports.' });
+    track('hunt_finding_sent', { world: world.id, level });
+    setDraft(null);
   };
 
   const finish = (list = found) => {
@@ -480,6 +618,11 @@ export default function Mission({ world, level, signedIn, onExit, onPlay }: {
     // Bugs were saved as they were reported, so compare with how things stood when the round began.
     const before = baseline.current.keys;
     const prior = baseline.current.best;
+    if (practice) {
+      track('hunt_finished', { world: world.id, level, found: list.length, score: final, seconds });
+      setBoard(null);
+      return;
+    }
     saveBest(world.id, level, { found: list.length, total: active.length, score: final, seconds, ids });
     setNewBest(!!list.length && (!prior || list.length > prior.found || (list.length === prior.found && final > prior.score)));
     const after = unlockedKeys();
@@ -512,9 +655,11 @@ export default function Mission({ world, level, signedIn, onExit, onPlay }: {
 
   const replay = () => {
     triggered.current = new Set();
+    setFindingsSent(0);
     baseline.current = { keys: unlockedKeys(), best: getBest(world.id, level) };
     queue.current.next = null;
-    setFound([]);
+    setPractice(false);
+    setFound(buildPrior());
     setMisses([]);
     setFalseReports(0);
     setHints([]);
@@ -631,8 +776,20 @@ export default function Mission({ world, level, signedIn, onExit, onPlay }: {
             onClick={() => { setLens((l) => !l); start(); }}
           >
             <Crosshair className="w-4 h-4" aria-hidden="true" />
-            {lens ? 'Lens on: click the bug' : 'Bug lens'}
+            {lens ? 'Click the bug' : 'Report bug'}
             <kbd>B</kbd>
+          </button>
+        )}
+        {canReveal && (
+          <button
+            type="button"
+            className={`hs-hud__full hs-reveal-btn ${reveal ? 'is-on' : ''}`}
+            onClick={() => setRevealOn((v) => !v)}
+            aria-pressed={reveal}
+            title="Admin: outline every bug in this level"
+          >
+            {reveal ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            <span className="sr-only">{reveal ? 'Hide bugs' : 'Show bugs'}</span>
           </button>
         )}
         <button type="button" className="hs-hud__full" onClick={toggleFull} aria-pressed={full} title={full ? 'Exit full screen (F)' : 'Full screen (F)'}>
@@ -664,8 +821,33 @@ export default function Mission({ world, level, signedIn, onExit, onPlay }: {
                 <World key={`${level}-${round}`} {...api} />
               </Suspense>
 
+              {/* Admin only: outline where each bug left in this level can be pinned. */}
+              {reveal && (
+                <>
+                  <style>{active
+                    .filter((b) => b.kind !== 'flag' && !foundIds.has(b.id))
+                    .map((b) => `.hs-content [data-spot~="${b.id}"]{outline:2px dashed #dc2626!important;outline-offset:2px}`)
+                    .join('')}</style>
+                  <div className="hs-devspots" aria-hidden>
+                    <strong>
+                      ADMIN · {active.length} {flagMode ? 'flags' : 'bugs'} in this level
+                      <span className="hs-devspots__count">{foundIds.size}/{active.length} found</span>
+                    </strong>
+                    {active.map((b, i) => {
+                      const done = foundIds.has(b.id);
+                      return (
+                        <div key={b.id} className={done ? 'is-done' : ''}>
+                          <span className="hs-devspots__n">{done ? '✓' : `${i + 1}.`}</span> <code>{b.id}</code> {b.title}
+                          {!done && <em>{b.hint}</em>}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
+              )}
+
               {/* Pins */}
-              {found.map((f, i) => (
+              {found.filter((f) => !f.prior).map((f, i) => (
                 <span key={f.bug.id} className="hs-pin is-found" style={{ left: f.px, top: f.py }} title={f.bug.title}>
                   {i + 1}
                   <span className="hs-burst" aria-hidden="true">{Array.from({ length: 10 }, (_, k) => <i key={k} style={{ ['--a' as string]: `${k * 36}deg` }} />)}</span>
@@ -725,7 +907,7 @@ export default function Mission({ world, level, signedIn, onExit, onPlay }: {
                   <div className="hs-field">
                     <span className="hs-field__row">
                       <label htmlFor="hs-expected">Expected</label>
-                      {reqs.length > 0 && (
+                      {pickable.length > 0 && (
                         <button type="button" className="hs-linkbtn" onClick={() => setPickReq((v) => !v)} aria-expanded={pickReq} title="Use a requirement as the expected result">
                           <ClipboardList className="w-3 h-3" aria-hidden="true" /> Pick
                         </button>
@@ -741,7 +923,7 @@ export default function Mission({ world, level, signedIn, onExit, onPlay }: {
               )}
               {pickReq && !flagMode && (
                 <div className="hs-reqpick" role="listbox" aria-label="Pick the requirement this breaks">
-                  {reqs.map((sec) => (
+                  {pickable.map((sec) => (
                     <div key={sec.area}>
                       <p>{sec.area}</p>
                       {sec.items.map((r) => (
@@ -760,10 +942,39 @@ export default function Mission({ world, level, signedIn, onExit, onPlay }: {
                 </div>
               )}
               {draft.warn && <p className="hs-card__warn" role="status">{draft.warn}</p>}
-              <div className="hs-card__foot">
-                <button type="submit" className="btn btn--primary btn--sm">{flagMode ? <Flag className="w-4 h-4" /> : <Bug className="w-4 h-4" />} Submit</button>
-                <span className="muted small">Ctrl+Enter · Esc to cancel</span>
-              </div>
+              {draft.miss ? (
+                <div className="hs-miss" role="status">
+                  {draft.blocked ? (
+                    <p><strong>A bug outside the requirements?</strong> Send it as a finding: no penalty, and you get points if it’s accepted.</p>
+                  ) : (
+                    <p><strong>Not one of the planted bugs in this level.</strong> If it’s a real problem, send it as a finding: no penalty, and you get points if it’s accepted.</p>
+                  )}
+                  <div className="hs-miss__kind" role="radiogroup" aria-label="Type of finding">
+                    {([['functional', 'Functional'], ['non_functional', 'Non-functional']] as const).map(([k, label]) => (
+                      <button key={k} type="button" role="radio" aria-checked={draft.kind === k} className={draft.kind === k ? 'is-on' : ''} onClick={() => setDraft({ ...draft, kind: k })}>
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="muted small">Non-functional: layout, speed, wording, accessibility, security. {MAX_FINDINGS_PER_RUN - findingsSent} left this run.</p>
+                  <div className="hs-card__foot">
+                    <button type="button" className="btn btn--primary btn--sm" onClick={sendAsFinding} disabled={draft.sending}>
+                      <Bug className="w-4 h-4" /> {draft.sending ? 'Sending…' : 'Send as finding'}
+                    </button>
+                    {draft.blocked ? (
+                      <button type="button" className="btn btn--ghost btn--sm" onClick={() => setDraft(null)} disabled={draft.sending}>Cancel</button>
+                    ) : (
+                      <button type="button" className="btn btn--ghost btn--sm" onClick={countMiss} disabled={draft.sending}>Count as miss (−{PENALTY_FALSE})</button>
+                    )}
+                  </div>
+                  <Link to="/playground/reports" className="hs-miss__link" target="_blank" rel="noopener">See my reports</Link>
+                </div>
+              ) : (
+                <div className="hs-card__foot">
+                  <button type="submit" className="btn btn--primary btn--sm">{flagMode ? <Flag className="w-4 h-4" /> : <Bug className="w-4 h-4" />} Submit</button>
+                  <span className="muted small">Ctrl+Enter · Esc to cancel</span>
+                </div>
+              )}
             </form>
           )}
 
@@ -775,7 +986,15 @@ export default function Mission({ world, level, signedIn, onExit, onPlay }: {
           )}
 
           {phase === 'brief' && !finished && (
-            <Briefing world={world} level={level} count={active.length} reqs={reqs} onStart={beginHunt} />
+            <Briefing
+              world={world}
+              level={level}
+              count={active.length}
+              reported={practice ? 0 : priorCount}
+              reqs={reqs}
+              onStart={beginHunt}
+              onPractice={allReported ? () => { setPractice(true); setFound([]); beginHunt(); } : undefined}
+            />
           )}
 
           {paused && !finished && (
@@ -803,6 +1022,8 @@ export default function Mission({ world, level, signedIn, onExit, onPlay }: {
               time={fmt(elapsed)}
               falseReports={falseReports}
               hints={hints.length}
+              points={diff.points}
+              practice={practice}
               newBest={newBest}
               unlocks={unlocks}
               board={board}
@@ -832,7 +1053,7 @@ export default function Mission({ world, level, signedIn, onExit, onPlay }: {
                 <p className="hs-brief">{world.blurb}</p>
                 <p className="hs-brief hs-brief--quote">{world.briefing[level]}</p>
                 <p className="muted small">
-                  {active.length} {flagMode ? 'flags' : 'bugs'} hidden in this level, {diff.points} points each. To report: turn on the <strong>Bug lens</strong> (<kbd>B</kbd>) or hold <kbd>Alt</kbd>,
+                  {active.length} {flagMode ? 'flags' : 'bugs'} hidden in this level, {diff.points} points each. To report: press <strong>Report bug</strong> (<kbd>B</kbd>) or hold <kbd>Alt</kbd>,
                   then click right where the problem is. <kbd>P</kbd> pauses, <kbd>R</kbd> opens the requirements.
                 </p>
               </section>
@@ -920,12 +1141,16 @@ export default function Mission({ world, level, signedIn, onExit, onPlay }: {
   );
 }
 
-function Briefing({ world, level, count, reqs, onStart }: {
+function Briefing({ world, level, count, reported, reqs, onStart, onPractice }: {
   world: WorldDef;
   level: Difficulty;
   count: number;
+  /** Bugs already reported in earlier runs. */
+  reported: number;
   reqs: { area: string; items: { n: number; text: string }[] }[];
   onStart: () => void;
+  /** Set when every bug is already reported: a practice run that isn't scored. */
+  onPractice?: () => void;
 }) {
   const diff = DIFFICULTIES.find((d) => d.id === level)!;
   const noun = world.flagMode ? 'flags' : 'bugs';
@@ -960,7 +1185,7 @@ function Briefing({ world, level, count, reqs, onStart }: {
         <blockquote className="hs-brieflay__quote">{world.briefing[level]}</blockquote>
 
         <div className="hs-brieflay__facts">
-          <div><strong>{count}</strong><span>{noun} hidden</span></div>
+          <div><strong>{reported ? `${count - reported}/${count}` : count}</strong><span>{reported ? `${noun} left to find` : `${noun} hidden`}</span></div>
           <div><strong>+{diff.points}</strong><span>per {world.flagMode ? 'flag' : 'bug'}</span></div>
           <div><strong>+5</strong><span>for a good report</span></div>
           <div><strong>−2</strong><span>false report</span></div>
@@ -987,13 +1212,25 @@ function Briefing({ world, level, count, reqs, onStart }: {
           <h3>How to report</h3>
           <ol className="hs-brieflay__steps">
             <li><strong>Explore.</strong> Use the app like a real customer, then like a tester.</li>
-            <li><strong>Aim.</strong> Press <kbd>B</kbd> for the Bug lens, or hold <kbd>Alt</kbd>.</li>
+            <li><strong>Aim.</strong> Press <kbd>B</kbd> for Report bug, or hold <kbd>Alt</kbd>.</li>
             <li><strong>Click the bug.</strong> Fill in the report card right there. Your steps are pre-filled.</li>
           </ol>
         </section>
 
+        {reported > 0 && (
+          <p className={`hs-unlock ${onPractice ? 'is-open' : ''}`}>
+            <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+            {onPractice
+              ? ` You’ve reported all ${count} ${noun} in this level. Your reports are kept; play again for practice (not scored).`
+              : ` You reported ${reported} of ${count} ${noun} in earlier runs. They’re kept and can’t be reported again: find the other ${count - reported}.`}
+          </p>
+        )}
         <div className="hs-brieflay__go">
-          <button type="button" className="btn btn--primary" onClick={onStart} autoFocus><Play className="w-4 h-4" /> Start the hunt</button>
+          {onPractice ? (
+            <button type="button" className="btn btn--primary" onClick={onPractice} autoFocus><RotateCcw className="w-4 h-4" /> Practice again</button>
+          ) : (
+            <button type="button" className="btn btn--primary" onClick={onStart} autoFocus><Play className="w-4 h-4" /> {reported ? 'Continue the hunt' : 'Start the hunt'}</button>
+          )}
           <span className="muted small">The clock starts now. <kbd>P</kbd> pauses it.</span>
         </div>
       </div>
@@ -1001,7 +1238,23 @@ function Briefing({ world, level, count, reqs, onStart }: {
   );
 }
 
-function Debrief({ world, active, found, score, time, falseReports, hints, newBest, unlocks, board, onReplay, onNext, nextLabel, onExit }: {
+/** The most report-quality points one report can earn (see quality()). */
+const MAX_QUALITY = 5;
+
+/** What a report missed out on, phrased as how to get it next time. */
+function qualityTips(r: Report, bug: BugDef, flagMode: boolean): string[] {
+  const tips: string[] = [];
+  if (r.title.trim().length < 8) tips.push('Write a clearer title of 8 characters or more (+1).');
+  if (r.steps.split('\n').filter((l) => l.trim()).length < 2) tips.push('List at least two steps to reproduce (+2).');
+  if (!flagMode && !(r.expected.trim() && r.actual.trim())) tips.push('Fill in both Expected and Actual; Pick a requirement for Expected (+1).');
+  if (flagMode && r.steps.trim().length < 20) tips.push('Write up how you got the flag in a sentence or two (+1).');
+  if (r.severity !== bug.severity) {
+    tips.push(r.severity ? `Severity: you chose ${r.severity}, this one is ${bug.severity}. Think about how many users it hurts and how badly (+1).` : `Set a severity; this one is ${bug.severity} (+1).`);
+  }
+  return tips;
+}
+
+function Debrief({ world, active, found, score, time, falseReports, hints, points, practice, newBest, unlocks, board, onReplay, onNext, nextLabel, onExit }: {
   world: WorldDef;
   active: BugDef[];
   found: Found[];
@@ -1009,6 +1262,8 @@ function Debrief({ world, active, found, score, time, falseReports, hints, newBe
   time: string;
   falseReports: number;
   hints: number;
+  points: number;
+  practice: boolean;
   newBest: boolean;
   unlocks: string[];
   board: SubmitOutcome | 'pending' | null;
@@ -1019,12 +1274,18 @@ function Debrief({ world, active, found, score, time, falseReports, hints, newBe
 }) {
   const all = found.length === active.length;
   const need = needToClear(active.length);
+  const gained = found.reduce((t, f) => t + f.bonus, 0);
+  const lost = found.length * MAX_QUALITY - gained;
   const noun = world.flagMode ? 'flags' : 'bugs';
   return (
     <div className="hs-debrief" role="dialog" aria-label="Mission debrief">
       <div className="hs-debrief__inner">
         <p className="hs-debrief__kicker">{all ? 'Mission complete' : 'Mission over'}</p>
         <h2>You found {found.length} of {active.length} {world.flagMode ? 'flags' : 'bugs'}</h2>
+        {practice && <p className="muted small">Practice run: not scored and not saved. Your earlier reports are kept.</p>}
+        {!practice && found.some((f) => f.prior) && (
+          <p className="muted small">{found.filter((f) => !f.prior).length} this run, {found.filter((f) => f.prior).length} from earlier runs.</p>
+        )}
         <div className="hs-debrief__stats">
           <div><strong>{score}</strong><span>Score{newBest ? ' · new best' : ''}</span></div>
           <div><strong className="mono">{time}</strong><span>Time</span></div>
@@ -1058,8 +1319,31 @@ function Debrief({ world, active, found, score, time, falseReports, hints, newBe
             <p className="hs-unlock"><Medal className="w-4 h-4" aria-hidden="true" /> Not added to the leaderboard: {board.message}</p>
           )}
         </div>
+        {!all && (
+          <section className="hs-coach" aria-label="How to score higher">
+            <h3>How to score higher</h3>
+            <ul>
+              <li>
+                <strong>{active.length - found.length} {active.length - found.length === 1 ? noun.slice(0, -1) : noun} still hidden</strong>, worth up to{' '}
+                {(active.length - found.length) * (points + MAX_QUALITY)} more points. They stay secret so you can replay and find them yourself.
+              </li>
+              {lost > 0 && (
+                <li><strong>Report quality: {gained}/{found.length * MAX_QUALITY} bonus points.</strong> The tips under each of your reports show where the other {lost} went.</li>
+              )}
+              {falseReports > 0 && (
+                <li>
+                  <strong>{falseReports} false {falseReports === 1 ? 'report' : 'reports'} cost {falseReports * PENALTY_FALSE} points.</strong> Make the bug happen first, then click
+                  right on the spot where it shows. Not a planted bug? Send it as a finding instead.
+                </li>
+              )}
+              {hints > 0 && <li><strong>{hints} {hints === 1 ? 'hint' : 'hints'} cost {hints * PENALTY_HINT} points.</strong> Try the requirements list first: every bug breaks one of them.</li>}
+              <li><strong>Method:</strong> {DIFFICULTIES.find((d) => d.id === active[0]?.level)?.blurb ?? 'Compare what the app does with each requirement.'} Go through the requirements one by one and check each against the app.</li>
+            </ul>
+          </section>
+        )}
+        {!all && <h3 className="hs-debrief__sub">{found.length ? 'Your reports' : 'No confirmed reports this time'}</h3>}
         <div className="hs-debrief__list">
-          {active.map((b) => {
+          {(all ? active : found.map((f) => f.bug)).map((b) => {
             const f = found.find((x) => x.bug.id === b.id);
             return (
               <article key={b.id} className={`hs-db ${f ? 'is-found' : 'is-miss'}`}>
@@ -1071,7 +1355,17 @@ function Debrief({ world, active, found, score, time, falseReports, hints, newBe
                 <p>{b.explanation}</p>
                 {b.flag && <p className="mono small">{b.flag}</p>}
                 <p className="hs-db__lesson">Lesson: {b.lesson}</p>
-                {f && f.report.title && <p className="muted small">Your report: “{f.report.title}”</p>}
+                {f && f.report.title && <p className="muted small">Your report{f.prior ? ' (earlier run)' : ''}: “{f.report.title}”</p>}
+                {f && f.prior && !f.report.title && <p className="muted small">Reported in an earlier run.</p>}
+                {f && !(f.prior && !f.report.title) && (() => {
+                  const tips = qualityTips(f.report, b, !!world.flagMode);
+                  return (
+                    <div className="hs-db__score">
+                      <span className="mono small">+{f.base} found · +{f.bonus}/{MAX_QUALITY} report quality</span>
+                      {tips.length > 0 && <ul>{tips.map((t) => <li key={t}>{t}</li>)}</ul>}
+                    </div>
+                  );
+                })()}
               </article>
             );
           })}

@@ -589,6 +589,20 @@
   border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent);
 }
 .site .hs-card__foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.site .hs-miss {
+  display: grid; gap: 8px; padding: 10px; border-radius: 10px; font-size: 13px; color: var(--fg);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.site .hs-miss p { margin: 0; }
+.site .hs-miss__kind { display: flex; gap: 6px; flex-wrap: wrap; }
+.site .hs-miss__kind button {
+  height: 30px; padding: 0 12px; border-radius: 999px; font-size: 12.5px; font-weight: 600;
+  border: 1px solid var(--line); background: var(--surface); color: var(--fg-2);
+}
+.site .hs-miss__kind button.is-on { background: var(--accent); border-color: var(--accent); color: var(--on-accent, #fff); }
+.site .hs-miss .hs-card__foot { justify-content: flex-start; flex-wrap: wrap; }
+.site .hs-miss__link { font-size: 12.5px; color: var(--accent); justify-self: start; }
 
 /* Toast */
 .site .hs-toast {
@@ -677,6 +691,17 @@
 .site .hs-db.is-found header strong { color: var(--ok); }
 .site .hs-db.is-miss header strong { color: var(--bug); }
 .site .hs-db__lesson { color: var(--accent); font-size: 13.5px; }
+.site .hs-db__score { display: grid; gap: 4px; padding-top: 6px; border-top: 1px dashed var(--line); }
+.site .hs-db__score ul { margin: 0; padding-left: 18px; font-size: 13px; color: var(--fg-2); }
+.site .hs-coach {
+  display: grid; gap: 8px; padding: 14px 16px; border-radius: 12px; text-align: left;
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent);
+}
+.site .hs-coach h3 { margin: 0; font-size: 15px; }
+.site .hs-coach ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 13.5px; color: var(--fg-2); }
+.site .hs-coach strong { color: var(--fg); }
+.site .hs-debrief__sub { margin: 4px 0 0; font-size: 15px; text-align: left; }
 .site .hs-sevtag,
 .site .hs-reftag {
   font-size: 11px;
@@ -1172,3 +1197,82 @@
   .site .summit-art .sa-stop { animation: none; }
 }
 .site .summit-art .sa-label--sub { font-weight: 500; opacity: 0.8; }
+
+/* Admin only: bug spot legend and the Show bugs button (see `reveal` in Mission.tsx). */
+.site .hs-reveal-btn { width: 36px; padding: 0; justify-content: center; }
+.site .hs-reveal-btn.is-on { color: #dc2626; border-color: #dc2626; }
+.hs-devspots {
+  position: fixed; right: 72px; bottom: 16px; z-index: 90; max-width: 320px; max-height: 45vh; overflow: auto;
+  padding: 10px 12px; border-radius: 10px; font: 12px/1.4 system-ui, sans-serif; pointer-events: none;
+  background: rgb(254 242 242 / 0.95); color: #7f1d1d; border: 1px dashed #dc2626; box-shadow: 0 6px 20px rgb(0 0 0 / 0.15);
+}
+.hs-devspots strong { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 6px; font-size: 11px; letter-spacing: .04em; }
+.hs-devspots__count { padding: 0 6px; border-radius: 999px; background: #dc2626; color: #fff; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hs-devspots__n { display: inline-block; min-width: 1.1em; font-weight: 700; }
+.hs-devspots .is-done { color: #15803d; text-decoration: line-through; opacity: .75; }
+.hs-devspots .is-done code { background: #dcfce7; }
+.hs-devspots div { margin-top: 6px; }
+.hs-devspots code { font-size: 11px; background: #fee2e2; padding: 0 4px; border-radius: 4px; }
+.hs-devspots em { display: block; color: #991b1b; opacity: .8; }
+
+/* ── Bug reports page (/playground/reports) ── */
+.site .hr-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 18px 0 14px; }
+.site .hr-bar__title { font-size: 20px; font-weight: 700; margin: 0; }
+.site .hr-empty {
+  display: grid; justify-items: center; gap: 10px; text-align: center; margin-top: 18px;
+  padding: 36px 20px; border: 1px dashed var(--line); border-radius: 16px; background: var(--surface);
+}
+.site .hr-empty h2 { margin: 0; font-size: 20px; }
+.site .hr-empty svg { color: var(--accent); }
+.site .hr-form {
+  display: grid; gap: 12px; padding: 18px; margin-bottom: 18px;
+  border: 1px solid var(--line); border-radius: 16px; background: var(--surface);
+}
+.site .hr-form h3 { margin: 0; font-size: 16px; }
+.site .hr-form__row { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.site .hr-form__foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.site .hr-input {
+  width: 100%; padding: 8px 10px; border-radius: 10px; font: inherit; font-size: 14px;
+  border: 1px solid var(--line); background: var(--bg); color: var(--fg);
+}
+.site .hr-input:focus { outline: 2px solid color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 1px; }
+.site .hr-input:disabled { opacity: .5; }
+.site .hr-sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0 0 16px; }
+.site .hr-sum div { padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.site .hr-sum dt { font-size: 12px; color: var(--fg-3); }
+.site .hr-sum dd { margin: 2px 0 0; font-size: 22px; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
+@media (max-width: 560px) { .site .hr-sum { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.site .hr-list { display: grid; gap: 10px; list-style: none; padding: 0; margin: 0; }
+.site .hr-card { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 12px 14px; }
+.site .hr-card__head { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; color: var(--fg); }
+.site .hr-card__title { flex: 1; min-width: 0; font-weight: 650; font-size: 15px; overflow-wrap: anywhere; }
+.site .hr-card__chev { color: var(--fg-3); transition: transform .2s; flex-shrink: 0; }
+.site .hr-card__head[aria-expanded="true"] .hr-card__chev { transform: rotate(180deg); }
+.site .hr-meta { margin: 6px 0 0; font-size: 12.5px; color: var(--fg-3); }
+.site .hr-points { font-size: 12px; font-weight: 700; color: var(--accent); }
+.site .hr-status {
+  flex-shrink: 0; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+  --st: var(--fg-3); color: var(--st); background: color-mix(in srgb, var(--st) 14%, transparent);
+}
+.site .hr-status--open { --st: #d97706; }
+.site .hr-status--accepted { --st: var(--accent); }
+.site .hr-status--fixed { --st: #0d9488; }
+.site .hr-status--wont_fix, .site .hr-status--duplicate { --st: var(--fg-3); }
+.site .hr-note { display: flex; gap: 6px; align-items: flex-start; margin: 8px 0 0; font-size: 13px; color: var(--fg-2); }
+.site .hr-note svg { color: var(--accent); margin-top: 2px; flex-shrink: 0; }
+.site .hr-detail { display: grid; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 14px; }
+.site .hr-detail b { display: block; font-size: 12px; color: var(--fg-3); font-weight: 600; }
+.site .hr-detail p, .site .hr-detail pre { margin: 0; }
+.site .hr-detail pre { white-space: pre-wrap; font: inherit; }
+.site .hr-filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.site .hr-filters button {
+  display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 999px;
+  font-size: 12.5px; font-weight: 600; border: 1px solid var(--line); background: var(--surface); color: var(--fg-2);
+}
+.site .hr-filters button span { font-variant-numeric: tabular-nums; opacity: .7; }
+.site .hr-filters button.is-on { background: var(--accent); border-color: var(--accent); color: var(--on-accent, #fff); }
+.site .hr-filters__reload { margin-left: auto; width: 30px; justify-content: center; padding: 0 !important; }
+.site .hr-review { display: grid; gap: 10px; margin-top: 6px; padding: 12px; border-radius: 12px; background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.site .hr-review .hr-filters { margin: 0; }
+.site .hr-history { margin-top: 28px; display: grid; gap: 8px; }
+.site .hr-history .hr-card__head { cursor: default; }

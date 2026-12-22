@@ -66,6 +66,23 @@ async function profile(session: Session | null): Promise<Player | null> {
   return row.ok ? { ...base, nickname: row.nickname } : { ...base, nickname: null, unread: true };
 }
 
+/**
+ * True only for the portfolio admin. The check runs in the database
+ * (is_portfolio_admin() compares the signed-in user's email), so no email is
+ * shipped in the page. It only unlocks the "Show bugs" helper; the bug list
+ * itself is in the page bundle anyway, so this is a convenience, not a secret.
+ */
+export async function isHuntAdmin(): Promise<boolean> {
+  try {
+    const { data: s } = await supabase.auth.getSession();
+    if (!s.session) return false;
+    const { data, error } = await supabase.rpc('is_portfolio_admin');
+    return !error && data === true;
+  } catch {
+    return false;
+  }
+}
+
 export async function getPlayer(): Promise<Player | null> {
   try {
     const { data } = await supabase.auth.getSession();
@@ -258,6 +275,177 @@ export async function fetchMyResults(userId: string): Promise<MyResult[] | null>
     return data as MyResult[];
   } catch {
     return null;
+  }
+}
+
+// ── Report history: confirmed reports of planted bugs, once per bug ──
+
+export interface HuntReport {
+  world: WorldId;
+  level: Difficulty;
+  bug_id: string;
+  title: string;
+  severity: string | null;
+  steps: string;
+  expected: string;
+  actual: string;
+  flag: string;
+  bonus: number;
+  created_at: string;
+}
+
+/** Saves a confirmed report. A bug already in the history is left as it was. */
+export async function saveHuntReport(r: Omit<HuntReport, 'created_at'>): Promise<boolean> {
+  const player = await getPlayer();
+  if (!player) return false;
+  try {
+    const { error } = await supabase.from('hunt_reports').upsert(
+      {
+        world: r.world,
+        level: r.level,
+        bug_id: r.bug_id,
+        title: r.title.trim().slice(0, 120),
+        severity: r.severity || null,
+        steps: r.steps.slice(0, 2000),
+        expected: r.expected.slice(0, 1000),
+        actual: r.actual.slice(0, 1000),
+        flag: r.flag.slice(0, 200),
+        bonus: Math.max(0, Math.min(5, r.bonus)),
+      },
+      { onConflict: 'user_id,world,level,bug_id', ignoreDuplicates: true },
+    );
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
+/** The signed-in player's report history (optionally one level), newest first; null when offline. */
+export async function fetchHuntReports(world?: WorldId, level?: Difficulty): Promise<HuntReport[] | null> {
+  const player = await getPlayer();
+  if (!player) return [];
+  try {
+    let q = supabase
+      .from('hunt_reports')
+      .select('world, level, bug_id, title, severity, steps, expected, actual, flag, bonus, created_at')
+      .eq('user_id', player.userId);
+    if (world) q = q.eq('world', world);
+    if (level) q = q.eq('level', level);
+    const { data, error } = await q.order('created_at', { ascending: false }).limit(500);
+    if (error || !data) return null;
+    return data as HuntReport[];
+  } catch {
+    return null;
+  }
+}
+
+// ── Findings: real bugs players report outside the planted ones ──
+
+export type FindingWorld = WorldId | 'site';
+export type FindingKind = 'functional' | 'non_functional';
+export type FindingStatus = 'open' | 'accepted' | 'fixed' | 'wont_fix' | 'duplicate';
+
+export interface FindingInput {
+  world: FindingWorld;
+  level?: Difficulty | null;
+  kind: FindingKind;
+  severity?: string | null;
+  title: string;
+  steps: string;
+  expected: string;
+  actual: string;
+  target?: string;
+}
+
+export interface Finding extends Required<Omit<FindingInput, 'level' | 'severity'>> {
+  id: string;
+  level: Difficulty | null;
+  severity: string | null;
+  status: FindingStatus;
+  admin_note: string;
+  points: number;
+  created_at: string;
+  reviewed_at: string | null;
+  /** Only in the admin backlog. */
+  nickname?: string;
+}
+
+/** Points the admin usually gives an accepted finding. */
+export const FINDING_POINTS = 15;
+
+const cut = (v: string | undefined, n: number) => (v ?? '').trim().slice(0, n);
+
+export async function sendFinding(f: FindingInput): Promise<{ ok: true } | { ok: false; error: string }> {
+  const player = await getPlayer();
+  if (!player) return { ok: false, error: 'Sign in to send a finding.' };
+  try {
+    const { error } = await supabase.from('hunt_findings').insert({
+      world: f.world,
+      level: f.level ?? null,
+      kind: f.kind,
+      severity: f.severity || null,
+      title: cut(f.title, 120),
+      steps: cut(f.steps, 2000),
+      expected: cut(f.expected, 1000),
+      actual: cut(f.actual, 1000),
+      target: cut(f.target, 200),
+    });
+    if (error) {
+      if (/finding_limit/.test(error.message)) return { ok: false, error: 'You’ve sent 20 findings today. Try again tomorrow.' };
+      if (error.code === '23514') return { ok: false, error: 'Give the finding a title of 3 to 120 characters.' };
+      return { ok: false, error: 'Couldn’t send it. Check your connection and try again.' };
+    }
+    window.dispatchEvent(new Event(FINDINGS_EVENT));
+    return { ok: true };
+  } catch {
+    return { ok: false, error: 'Couldn’t send it. Check your connection and try again.' };
+  }
+}
+
+export const FINDINGS_EVENT = 'bug-hunt:findings';
+
+/** The signed-in player's own findings, newest first; null when offline. */
+export async function fetchMyFindings(): Promise<Finding[] | null> {
+  const player = await getPlayer();
+  if (!player) return [];
+  try {
+    const { data, error } = await supabase
+      .from('hunt_findings')
+      .select('id, world, level, kind, severity, title, steps, expected, actual, target, status, admin_note, points, created_at, reviewed_at')
+      .eq('user_id', player.userId)
+      .order('created_at', { ascending: false })
+      .limit(200);
+    if (error || !data) return null;
+    return data as Finding[];
+  } catch {
+    return null;
+  }
+}
+
+/** Admin only: every finding with the sender's nickname. */
+export async function fetchBacklog(): Promise<Finding[] | null> {
+  try {
+    const { data, error } = await supabase.rpc('hunt_findings_backlog');
+    if (error || !Array.isArray(data)) return null;
+    return data as Finding[];
+  } catch {
+    return null;
+  }
+}
+
+/** Admin only: move a finding through the backlog. */
+export async function reviewFinding(id: string, patch: { status: FindingStatus; points: number; admin_note: string }): Promise<boolean> {
+  try {
+    const { error } = await supabase
+      .from('hunt_findings')
+      .update({ status: patch.status, points: Math.max(0, Math.min(100, Math.round(patch.points))), admin_note: cut(patch.admin_note, 1000) })
+      .eq('id', id);
+    if (error) return false;
+    window.dispatchEvent(new Event(FINDINGS_EVENT));
+    window.dispatchEvent(new Event(BOARD_EVENT));
+    return true;
+  } catch {
+    return false;
   }
 }
 
