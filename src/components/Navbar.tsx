@@ -1,117 +1,124 @@
-import { useState, useEffect } from 'react';
-import { Terminal, Menu, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Menu, Send, X } from 'lucide-react';
 
-const NAV_LINKS = [
-  { label: 'About', href: '#about' },
-  { label: 'Experience', href: '#experience' },
-  { label: 'Projects', href: '#projects' },
-  { label: 'Education', href: '#education' },
-  { label: 'Achievements', href: '#achievements' },
-  { label: 'Contact', href: '#contact' },
+const LINKS = [
+  { label: 'Home', id: 'home' },
+  { label: 'About', id: 'about' },
+  { label: 'Experience', id: 'experience' },
+  { label: 'Projects', id: 'projects' },
+  { label: 'Practice', id: 'practice' },
+  { label: 'Certificates', id: 'certifications' },
 ];
 
+function go(id: string) {
+  if (id === 'home') window.scrollTo({ top: 0, behavior: 'smooth' });
+  else document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+}
+
+/** Homepage top bar: monogram, section links, "Let's talk". Turns solid once you scroll. */
 export default function Navbar() {
   const [open, setOpen] = useState(false);
-  const [active, setActive] = useState('');
+  const [active, setActive] = useState('home');
   const [scrolled, setScrolled] = useState(false);
 
+  const [hidden, setHidden] = useState(false);
+
+  // Solid once scrolled; slides away while scrolling down, comes back on any scroll up.
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 40);
+    let last = window.scrollY;
+    let ticking = false;
+    const update = () => {
+      const y = window.scrollY;
+      setScrolled(y > 24);
+      if (Math.abs(y - last) > 6) {
+        setHidden(y > last && y > 120);
+        last = y;
+      }
+      ticking = false;
+    };
+    const onScroll = () => {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(update);
+      }
+    };
+    update();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
   useEffect(() => {
-    const sections = NAV_LINKS.map((l) => document.querySelector(l.href)).filter(Boolean);
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((e) => {
-          if (e.isIntersecting) setActive('#' + e.target.id);
-        });
-      },
-      { rootMargin: '-40% 0px -55% 0px' }
+    const els = [...LINKS.map((l) => l.id), 'contact'].map((id) => document.getElementById(id)).filter((e): e is HTMLElement => !!e);
+    const io = new IntersectionObserver(
+      (entries) => entries.forEach((e) => e.isIntersecting && setActive(e.target.id)),
+      { rootMargin: '-45% 0px -50% 0px' },
     );
-    sections.forEach((s) => s && observer.observe(s));
-    return () => observer.disconnect();
+    els.forEach((e) => io.observe(e));
+    return () => io.disconnect();
   }, []);
 
-  const scrollTo = (href: string) => {
-    const el = document.querySelector(href);
-    if (el) {
-      const top = el.getBoundingClientRect().top + window.scrollY - 72;
-      window.scrollTo({ top, behavior: 'smooth' });
-    }
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
+
+  const pick = (id: string) => (e: React.MouseEvent) => {
+    e.preventDefault();
     setOpen(false);
+    go(id);
   };
 
   return (
     <header
-      className={`fixed top-0 inset-x-0 z-50 transition-all duration-300 ${
-        scrolled
-          ? 'bg-[#09090b]/90 backdrop-blur-xl border-b border-white/[0.06] shadow-2xl shadow-black/30'
-          : 'bg-transparent'
-      }`}
+      className={`home-nav ${scrolled || open ? 'is-scrolled' : ''} ${hidden && !open ? 'is-hidden' : ''}`}
+      onFocusCapture={() => setHidden(false)}
     >
-      <nav aria-label="Main navigation" className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
-        {/* Logo */}
-        <button
-          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          className="flex items-center gap-2.5 group"
-          aria-label="Scroll to top"
-        >
-          <Terminal className="w-4 h-4 text-brand shrink-0" />
-          <span className="font-bold text-sm text-white tracking-tight group-hover:text-brand transition-colors duration-200">
-            Surya Joshi
-          </span>
-        </button>
+      <nav aria-label="Sections" className="max-w-7xl mx-auto h-16 px-5 sm:px-6 flex items-center justify-between gap-4">
+        <a href="#home" onClick={pick('home')} className="flex items-center gap-2.5 shrink-0" aria-label="Surya Joshi, back to top">
+          <span className="home-mono" aria-hidden="true">SJ</span>
+          <span className="font-bold text-[15px] tracking-tight text-[var(--text-primary)]">Surya Joshi</span>
+        </a>
 
-        {/* Desktop links */}
-        <div className="hidden md:flex items-center gap-1">
-          {NAV_LINKS.map((link) => (
-            <button
-              key={link.href}
-              onClick={() => scrollTo(link.href)}
-              className={`relative px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 ${
-                active === link.href
-                  ? 'text-white'
-                  : 'text-zinc-400 hover:text-white hover:bg-white/[0.04]'
-              }`}
-            >
-              {link.label}
-              {active === link.href && (
-                <span className="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-4 h-0.5 bg-brand rounded-full" />
-              )}
-            </button>
+        <div className="hidden lg:flex items-center gap-1">
+          {LINKS.map((l) => (
+            <a key={l.id} href={`#${l.id}`} onClick={pick(l.id)} className="home-nav__link" aria-current={active === l.id ? 'true' : undefined}>
+              {l.label}
+            </a>
           ))}
         </div>
 
-        {/* Mobile hamburger */}
-        <button
-          className="md:hidden p-2 text-zinc-400 hover:text-white transition-colors duration-200"
-          onClick={() => setOpen((o) => !o)}
-          aria-label={open ? 'Close menu' : 'Open menu'}
-          aria-expanded={open}
-        >
-          {open ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-        </button>
+        <div className="flex items-center gap-2">
+          <a href="#contact" onClick={pick('contact')} className="home-btn home-btn--primary home-btn--sm hidden sm:inline-flex">
+            Let's talk <Send className="w-3.5 h-3.5" />
+          </a>
+          <button
+            type="button"
+            className="lg:hidden w-10 h-10 inline-flex items-center justify-center rounded-xl text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            onClick={() => setOpen((o) => !o)}
+            aria-label={open ? 'Close menu' : 'Open menu'}
+            aria-expanded={open}
+            aria-controls="home-menu"
+          >
+            {open ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+        </div>
       </nav>
 
-      {/* Mobile dropdown */}
       {open && (
-        <div className="md:hidden border-t border-white/[0.06] bg-[#09090b]/97 backdrop-blur-xl">
-          <div className="max-w-7xl mx-auto px-6 py-3 flex flex-col gap-1">
-            {NAV_LINKS.map((link) => (
-              <button
-                key={link.href}
-                onClick={() => scrollTo(link.href)}
-                className={`text-left px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 ${
-                  active === link.href
-                    ? 'text-white bg-white/[0.06]'
-                    : 'text-zinc-400 hover:text-white hover:bg-white/[0.04]'
-                }`}
+        <div id="home-menu" className="lg:hidden border-t border-[var(--card-border)] bg-[var(--bg-primary)] shadow-lg">
+          <div className="max-w-7xl mx-auto px-5 py-3 flex flex-col">
+            {[...LINKS, { label: 'Contact', id: 'contact' }].map((l) => (
+              <a
+                key={l.id}
+                href={`#${l.id}`}
+                onClick={pick(l.id)}
+                aria-current={active === l.id ? 'true' : undefined}
+                className={`px-3 py-3 rounded-xl text-[15px] font-medium ${active === l.id ? 'text-[var(--accent-primary)] bg-[var(--accent-soft)]' : 'text-[var(--text-secondary)]'}`}
               >
-                {link.label}
-              </button>
+                {l.label}
+              </a>
             ))}
           </div>
         </div>

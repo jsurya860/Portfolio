@@ -1,13 +1,15 @@
 import { useState, useEffect, lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { MotionConfig } from 'framer-motion';
 import { supabase } from './lib/supabase';
+import { useIsMobile } from './lib/useMediaQuery';
 import Hero from './components/Hero';
 import FaviconAnimator from './components/FaviconAnimator';
 import SmoothScroll from './components/SmoothScroll';
 import About from './components/About';
 import Achievements from './components/Achievements';
 import Projects from './components/Projects';
-import Education from './components/Education';
+import PracticeSection from './components/PracticeSection';
 import Certifications from './components/Certifications';
 import Contact from './components/Contact';
 import Footer from './components/Footer';
@@ -15,7 +17,7 @@ import Admin from './components/Admin';
 import AdminLogin from './components/AdminLogin';
 import ResetPassword from './components/ResetPassword';
 import SystemIntro from './components/SystemIntro';
-import FloatingElements from './components/FloatingElements';
+import Navbar from './components/Navbar';
 import Experience from './components/Experience';
 import ThemeToggle from './components/ThemeToggle';
 import PracticeDock from './components/PracticeDock';
@@ -37,26 +39,49 @@ const ExamResources = lazy(() => import('./pages/exam/ExamResources'));
 const ExamRunner = lazy(() => import('./pages/exam/ExamRunner'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
-/** The portfolio homepage, exactly as deployed. */
+/** Soft mint shapes in the page margins, behind every homepage section. */
+const WASH = [
+  { top: '-6%', left: '-18%', size: 900 },
+  { top: '2%', left: '62%', size: 760 },
+  { top: '24%', left: '-22%', size: 700 },
+  { top: '44%', left: '72%', size: 720 },
+  { top: '66%', left: '-20%', size: 680 },
+  { top: '84%', left: '70%', size: 640 },
+];
+
+/** The portfolio homepage. Sections share one background; see docs/design-standards.md. */
 function Home() {
+  // Phones: no slide/scale reveals (MotionConfig turns transform animations off; fades stay),
+  // no splash screen and no smooth-scroll loop.
+  const mobile = useIsMobile();
+  const [introOnLoad] = useState(() => !window.matchMedia('(max-width: 767px)').matches);
   return (
-    <div className="min-h-screen bg-primary text-primary selection:bg-accent-primary/30 transition-colors duration-300">
+    <MotionConfig reducedMotion={mobile ? 'always' : 'user'}>
+    <div className="home min-h-screen bg-primary text-primary selection:bg-accent-primary/30">
+      <div className="home-wash" aria-hidden="true">
+        {WASH.map((w, i) => (
+          <span key={i} style={{ top: w.top, left: w.left, width: w.size, height: w.size }} />
+        ))}
+      </div>
+      <Navbar />
       <ThemeToggle />
       <PracticeDock />
-      <SystemIntro />
-      <FloatingElements />
-      <SmoothScroll />
+      {introOnLoad && <SystemIntro />}
+      {!mobile && <SmoothScroll />}
       <FaviconAnimator />
-      <Hero />
-      <About />
-      <Achievements />
-      <Experience />
-      <Projects />
-      <Education />
-      <Certifications />
-      <Contact />
+      <main>
+        <Hero />
+        <About />
+        <Achievements />
+        <Experience />
+        <Projects />
+        <PracticeSection />
+        <Certifications />
+        <Contact />
+      </main>
       <Footer />
     </div>
+    </MotionConfig>
   );
 }
 

@@ -14,6 +14,8 @@ export interface Player {
   userId: string;
   email: string;
   nickname: string | null;
+  /** True when the profile couldn't be read (network or a sign-in race): the nickname is unknown, not missing. */
+  unread?: boolean;
 }
 
 export interface BoardRow {
@@ -41,10 +43,27 @@ export const REQUIRE_SIGN_IN = import.meta.env.VITE_HUNT_REQUIRE_SIGNIN !== 'fal
 /** Fired after a result is accepted, so the leaderboard can refresh. */
 export const BOARD_EVENT = 'bug-hunt:board';
 
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** The player's nickname row. Retries a failed read, so a brief hiccup never looks like "no nickname yet". */
+async function readNickname(userId: string): Promise<{ ok: true; nickname: string | null } | { ok: false }> {
+  for (let i = 0; i < 3; i++) {
+    try {
+      const { data, error } = await supabase.from('hunt_players').select('nickname').eq('user_id', userId).maybeSingle();
+      if (!error) return { ok: true, nickname: data?.nickname ?? null };
+    } catch {
+      /* retry */
+    }
+    await wait(400 * (i + 1));
+  }
+  return { ok: false };
+}
+
 async function profile(session: Session | null): Promise<Player | null> {
   if (!session?.user) return null;
-  const { data } = await supabase.from('hunt_players').select('nickname').eq('user_id', session.user.id).maybeSingle();
-  return { userId: session.user.id, email: session.user.email ?? '', nickname: data?.nickname ?? null };
+  const base = { userId: session.user.id, email: session.user.email ?? '' };
+  const row = await readNickname(session.user.id);
+  return row.ok ? { ...base, nickname: row.nickname } : { ...base, nickname: null, unread: true };
 }
 
 export async function getPlayer(): Promise<Player | null> {
@@ -114,11 +133,16 @@ export async function verifyCode(email: string, code: string): Promise<{ ok: boo
  * verification; this covers accounts made before that (and a taken nickname).
  */
 export async function ensureProfile(player: Player, wanted?: string): Promise<Player> {
-  if (player.nickname) return player;
+  // Never touch a profile we couldn't read: it may well have a nickname already.
+  if (player.nickname || player.unread) return player;
   const base = (wanted && NICKNAME_RULE.test(wanted) ? wanted : `tester_${player.userId.replace(/-/g, '').slice(0, 6)}`).slice(0, 20);
   for (const name of [base, `${base.slice(0, 15)}_${Math.floor(Math.random() * 9000 + 1000)}`]) {
-    const res = await saveNickname(player.userId, name);
-    if (res.ok) return { ...player, nickname: name };
+    // Insert only: an existing row (and the name the player picked) is never overwritten.
+    const { error } = await supabase.from('hunt_players').insert({ user_id: player.userId, nickname: name });
+    if (!error) return { ...player, nickname: name };
+    const row = await readNickname(player.userId);
+    if (row.ok && row.nickname) return { ...player, nickname: row.nickname };
+    if (error.code !== '23505') break;
   }
   return player;
 }
@@ -128,7 +152,20 @@ export async function ensureProfile(player: Player, wanted?: string): Promise<Pl
  * verification (tester_ + 6 hex, maybe with _NNNN): they haven't picked one yet.
  */
 export function needsNickname(player: Player | null): boolean {
-  return !!player && (!player.nickname || /^tester_[0-9a-f]{6}(_\d{4})?$/.test(player.nickname));
+  if (!player || player.unread) return false;
+  return !player.nickname || AUTO_NAME.test(player.nickname);
+}
+
+/** The automatic name the database gives a new player. */
+export const AUTO_NAME = /^tester_[0-9a-f]{6}(_\d{4})?$/;
+
+const NICK_A = ['swift', 'sharp', 'keen', 'brave', 'quiet', 'clever', 'steady', 'bold', 'eagle', 'lucky', 'nimble', 'curious', 'calm', 'bright'];
+const NICK_B = ['tester', 'hunter', 'debugger', 'sherpa', 'yeti', 'tracker', 'scout', 'finder', 'climber', 'sleuth', 'checker', 'explorer'];
+
+/** A ready-made nickname for a new player, e.g. keen_sherpa_42. */
+export function suggestNickname(): string {
+  const pick = <T,>(list: T[]) => list[Math.floor(Math.random() * list.length)];
+  return `${pick(NICK_A)}_${pick(NICK_B)}_${Math.floor(Math.random() * 90 + 10)}`.slice(0, 20);
 }
 
 export async function saveNickname(userId: string, nickname: string): Promise<{ ok: boolean; error?: string }> {

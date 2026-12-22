@@ -28,7 +28,7 @@ const starterRow = (id: string): QaQuestionRow | null => {
 };
 
 /**
- * Admin tab for the QA Question of the Day bank. Starter questions ship with
+ * Admin tab for the QA Daily question bank. Starter questions ship with
  * the site; saving one here stores an override row with the same id. New
  * questions get new ids and join the rotation after the starter set.
  */

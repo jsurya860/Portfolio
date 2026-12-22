@@ -2009,3 +2009,42 @@
 .site .daily-gate > svg { color: var(--accent); }
 .site .daily-gate .quiz-q { margin: 0; }
 .site .link-btn { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
+
+/* ── Phone density (≤640px) ──────────────────────────────────────
+   Smaller type and tighter boxes on phones so cards, tables and the
+   author card don't fill the screen. Desktop is untouched. */
+@media (max-width: 640px) {
+  .site .card { padding: 18px; border-radius: 16px; }
+  .site .card + .card { margin-top: 14px; }
+  .site .card-title { font-size: 1.02rem; }
+  .site .card p:not(.card-title):not(.label),
+  .site .card li { font-size: 15px; line-height: 1.6; }
+  .site .hub-card { padding: 18px; gap: 8px; border-radius: 16px; }
+  .site .hub-card__desc { font-size: 13.5px; }
+
+  /* Tables: smaller text and padding; headers stay on one line */
+  .site table.data { font-size: 12.5px; line-height: 1.45; }
+  .site table.data th,
+  .site table.data td { padding: 7px 8px; }
+  .site table.data th { font-size: 10px; letter-spacing: 0.06em; white-space: nowrap; }
+  .site table.data th:first-child,
+  .site table.data td:first-child { padding-left: 2px; }
+  .site .table-wrap { margin-inline: -4px; -webkit-overflow-scrolling: touch; }
+
+  /* Stat tiles: three across, smaller figures */
+  .site .quiz-stats { grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 8px; }
+  .site .quiz-stat { padding: 10px 12px; border-radius: 12px; }
+  .site.page .quiz-stat__v { font-size: 1.35rem; }
+  .site .quiz-stat__l { font-size: 9.5px; letter-spacing: 0.06em; }
+
+  /* Author card: monogram beside the name, compact buttons side by side */
+  .site.page .author-cta { padding: 20px; gap: 16px; border-radius: 18px; }
+  .site.page .author-cta__who { flex-direction: row; align-items: center; gap: 14px; }
+  .site.page .author-cta__mono { width: 52px; height: 52px; }
+  .site.page .author-cta__mono span { width: 40px; height: 40px; font-size: 16px; }
+  .site.page .author-cta__by { font-size: 13px; }
+  .site.page .author-cta__name { font-size: 1.08rem; margin-top: 2px; }
+  .site.page .author-cta__text { font-size: 14px; margin-top: 10px; }
+  .site.page .author-cta__actions { gap: 10px; }
+  .site.page .author-cta .btn { flex: 1 1 0; height: 42px; padding: 0 16px; font-size: 14px; }
+}

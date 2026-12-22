@@ -620,3 +620,19 @@
 .site .hz .hm-panel { padding: 20px; }
 .site .hz .hm-panel__kicker { font-size: 13px; }
 .site .hz .hm-next { border-radius: 14px; padding: 14px; }
+
+/* Nickname step: field with a shuffle button */
+.site .hb-nick { display: flex; gap: 8px; }
+.site .hb-nick input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--field);
+  color: var(--fg);
+  font-size: 14px;
+}
+.site .hb-nick input::placeholder { color: var(--fg-3); font-style: italic; }
+.site .hb-nick input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.site .hb-signin kbd { font-size: 11px; }

@@ -9,7 +9,7 @@ The site has two parts that share one theme:
 | Homepage (the portfolio) | `/` | `src/index.css`, Tailwind classes in `src/components/*` |
 | Learning hub | `/daily`, `/exam/*`, `/tools/*`, `/playground` | `src/pages/site-base.css` + `src/pages/pages.css`, scoped under `.site.page` |
 
-The homepage stays as it is deployed. Change it only when asked, and then only with the tokens below.
+The homepage was redesigned in December 2026 (light mint wash, raised cards, a top bar and the Himalaya art shared with Bug Hunt). Change it only when asked, and then only with the tokens and homepage classes below.
 
 ---
 
@@ -45,7 +45,7 @@ Titles must stand apart from body text at a glance. Use weight **and** size toge
 - Never use negative letter spacing on text below 20px.
 - Numbers that change or line up (scores, timers, streaks) use `font-variant-numeric: tabular-nums`.
 - No italic for emphasis. Use **bold** sparingly.
-- No gradient text on learning pages. The gradient name in the homepage hero is the one exception and is part of the deployed design.
+- No gradient text anywhere. The homepage hero name is two-tone: first name in `--text-primary`, surname in `--accent-primary`.
 
 ---
 
@@ -91,13 +91,24 @@ All colours come from the CSS variables in `src/index.css`. Learning pages read 
   - 24–32px from the page header to the content;
   - 16px between cards;
   - 48px of padding above the footer.
-- **Homepage rhythm:** sections use `py-12 sm:py-14 md:py-16` (64px top and bottom on desktop) and section headings `mb-8 sm:mb-12`. New homepage sections use the same classes.
+- **Homepage rhythm:** sections use `py-10 sm:py-14 md:py-20 px-5 sm:px-6`, a `max-w-6xl` container and the `SectionHeading` component (title with the last word in accent, a 40px accent bar, optional intro). All sections sit on one shared background; do not give a section its own band colour. New homepage sections follow the same pattern.
 - **Widths:**
   - The learning-page container, nav and footer are capped at **1680px**.
   - The Daily page uses 3 columns on wide screens: `320px | fluid | 360px`.
   - The resources and theory pages use a sticky side menu of about 240–280px.
   - Text columns stop at about 44rem so lines stay readable.
 - **Mobile:** columns stack in reading order, and nothing may scroll sideways. The E2E suite checks for horizontal overflow.
+- **Homepage on phones (below 768px)** keeps the page short and still:
+  - plain background: no mint shapes and no hero mountains, just a soft mint fade over the first screen; section headings sit 28px above their content;
+  - no splash screen, no smooth-scroll loop, and no slide-in reveals (`MotionConfig reducedMotion="always"` in `Home`; fades stay);
+  - the hero shows its text, buttons and the three stat tiles only (tablets, 768–1279px: the tiles stack in a narrow column at the top right beside the name; phones: a row under the buttons). The CI/CD pipeline and terminal render from 1280px up, where the hero becomes two columns;
+  - achievements are a 2-column grid without descriptions; core competencies are 2-up without icons; project cards drop the preview art; small practice cards drop their note;
+  - timeline bullet points sit behind a "Show details" toggle.
+  - hero buttons: "View My Work" full width, then "Resume" and "Practice QA" side by side; the stat tiles keep their labels on one line;
+  - the floating QA Daily / Practice buttons are 40px icon-only circles (with `aria-label`) lined up above the theme toggle, 16px from the edges, and appear only once the hero has mostly scrolled away.
+  - the hero status line is a small chip (11px mono, 6px × 12px padding).
+- **Learning pages on phones (≤640px)** use the "Phone density" block at the end of `pages.css`: cards 18px padding and 16px radius, card text 15px, tables 12.5px with 7px × 8px cells and one-line headers, stat tiles three across with 1.35rem figures, and a compact author card (52px monogram beside the name, two 42px buttons side by side). Add phone sizes for new components to that block.
+  Use `useIsMobile()` / `useMediaQuery()` from `src/lib/useMediaQuery.ts` when something should not render (or run timers) on small screens, rather than hiding it with CSS.
 
 ---
 
@@ -108,7 +119,10 @@ All colours come from the CSS variables in `src/index.css`. Learning pages read 
 | Radius | Controls 8–10px, cards 12–16px, large panels 20px. An inner radius = outer radius − padding, and never less than 4px. Pills (999px) only for small tags. |
 | Buttons | 48px tall (40px compact). At most one primary green button per area, plus one ghost/secondary button beside it. Press = `scale(0.97)`. |
 | Cards | `--surface` background, 1px `--line` border, no shadow on learning pages. The "Built by" author card (`AuthorCta` in `PageShell.tsx`) is the one decorated card: "SJ" monogram in a ringed circle, a hairline divider, name and one line about the work, a deep-green "See my work →" pill and an outlined "Hire me" pill, with two soft green waves in the top-left and bottom-right corners. Do not copy this treatment to other cards. |
-| Homepage floating buttons | `src/components/PracticeDock.tsx`, shown once the hero is scrolled past, stacked above the theme toggle: a green **Daily challenge** pill (links to `/daily`, the same page as the hero's "Daily QA Challenge" button; turns into an outlined "Challenge done" once today's question is answered) and a **Practice** pill that opens Mock exam and Exam resources. One name, one route: the Daily challenge (the question of the day) lives only at `/daily`. Add new learning pages to the Practice menu instead of adding more floating buttons. |
+| Practice areas list | `src/content/hub.json` (+ icons in `hub.ts`) is the one list of the free practice areas: QA Daily, ISTQB Mock Exam, Exam Resources, QA Tools, Bug Hunt. The learning-page menu and footer, the homepage Practice section, the floating Practice menu, the homepage footer and `scripts/postbuild.mjs` all read it. Add or rename an area there, never in one component. The daily page is called **QA Daily** everywhere. |
+| Homepage layout | Order: top bar (`Navbar.tsx`), Hero, About, Key Achievements, Career Timeline (jobs, community roles, then education, in one list), Project Exhibits, Practice With Me, Certifications, Get in Touch banner, footer. Shared classes live in the "HOMEPAGE" block at the end of `src/index.css`: `home-card` (raised surface `--surface-raised`, 1px `--card-border`, 16px radius, soft shadow; add `home-card--link` when the whole card is a link), `home-icon` (40px accent-soft tile), `home-tag`, `home-btn` (`--primary` / `--ghost`, 48px pills, `--sm` 40px). The mountain image `public/assets/hunt/himalaya.webp` appears in the hero (bottom-left), the Bug Hunt practice card and the contact banner, always faded at the edges with a mask and dimmed in dark mode. The top bar slides away while scrolling down and comes back on any scroll up (or when it gets keyboard focus). The hero is the original design ("QA system · online" badge, two-tone name, rotating status line, CI/CD pipeline, QA terminal and three stat tiles) recoloured to the green palette, with no blue, sitting on the shared mint background with the mountain art; it has no grid or blob background of its own. The contact form is frosted glass on the tinted banner (`contact-form`, `contact-input`), never a solid white card. |
+| Homepage Practice section | `src/components/PracticeSection.tsx`, right after Projects (`#practice`), in the homepage card style (`home-card home-card--link`). Bug Hunt is the wide card with the mountain art; the others are equal cards. Signed-in visitors see their own progress on each card; stats load only when the section scrolls into view, and nothing heavy (map, question banks) loads on the homepage. The hero has three buttons: View My Work, Download Resume and Practice QA Free (scrolls to the section). |
+| Homepage floating buttons | `src/components/PracticeDock.tsx`, shown once the hero is scrolled past, stacked above the theme toggle: a green **QA Daily** pill (links to `/daily`; turns into an outlined "QA Daily done" once today's question is answered) and a **Practice** pill whose menu lists the other areas from the hub list. Add new learning pages to the hub list instead of adding more floating buttons. |
 | Footer | Learning pages use the homepage footer layout (`ShellFooter`): brand with the terminal mark and tagline on the left, icon buttons (Portfolio, LinkedIn, GitHub, Email) on the right, then a bottom bar with the copyright, the learning pages as icon + label links and the status. Social links are icons only, each with an `aria-label`. |
 | Page titles | Last word in `--accent`. No bar, line or label above or below the title. |
 | Icons | `lucide-react` only, 16–18px, stroke 1.5–2, coloured like the text next to them. No emoji as icons. |

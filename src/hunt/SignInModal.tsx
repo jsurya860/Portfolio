@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Mail, ShieldCheck, X } from 'lucide-react';
-import { BOARD_EVENT, NICKNAME_RULE, saveNickname, sendCode, verifyCode, type Player } from '../lib/huntApi';
+import { Mail, Shuffle, ShieldCheck, X } from 'lucide-react';
+import { AUTO_NAME, BOARD_EVENT, NICKNAME_RULE, saveNickname, sendCode, suggestNickname, verifyCode, type Player } from '../lib/huntApi';
 import { track } from '../lib/analytics';
 import './map/map.css';
 
@@ -11,8 +11,6 @@ import './map/map.css';
  *   3. name   → only for a new player, who still has the automatic tester_ name
  * Returning players skip step 3 and go straight into the hunt they picked.
  */
-
-const AUTO_NAME = /^tester_[0-9a-f]{6}(_\d{4})?$/;
 
 export default function SignInModal({ player, onClose, onSignedIn, purpose = 'hunt' }: {
   player: Player | null;
@@ -25,6 +23,8 @@ export default function SignInModal({ player, onClose, onSignedIn, purpose = 'hu
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [nick, setNick] = useState('');
+  // A ready-made name: Tab (or just pressing the button) takes it, so nobody has to type.
+  const [idea, setIdea] = useState(suggestNickname);
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState('');
@@ -64,19 +64,24 @@ export default function SignInModal({ player, onClose, onSignedIn, purpose = 'hu
   const name = async (e: FormEvent) => {
     e.preventDefault();
     if (!player) return;
-    if (AUTO_NAME.test(nick.trim())) {
+    const wanted = nick.trim() || idea;
+    if (AUTO_NAME.test(wanted)) {
       setError('Pick a name of your own.');
       return;
     }
     setBusy(true);
     setError('');
-    const res = await saveNickname(player.userId, nick);
+    const res = await saveNickname(player.userId, wanted);
     setBusy(false);
     if (res.ok) {
-      track('hunt_signin', { step: 'named' });
+      track('hunt_signin', { step: 'named', suggested: wanted === idea });
       window.dispatchEvent(new Event(BOARD_EVENT));
       onSignedIn();
-    } else setError(res.error ?? 'Something went wrong.');
+    } else {
+      setError(res.error ?? 'Something went wrong.');
+      // The suggestion was taken: offer another one.
+      if (!nick.trim()) setIdea(suggestNickname());
+    }
   };
 
   // Closing is allowed, but the hunt only starts once the player has a name.
@@ -127,14 +132,38 @@ export default function SignInModal({ player, onClose, onSignedIn, purpose = 'hu
         {step === 'name' && (
           <form className="hb-signin" onSubmit={name}>
             <p className="hb-player__text">Your email is verified. This is the only name other players see.</p>
-            <label className="hb-field">
+            <label className="hb-field" htmlFor="hb-nick">
               <span>Nickname</span>
-              <input required minLength={3} maxLength={20} pattern={NICKNAME_RULE.source.slice(1, -1)} placeholder="bug_slayer" value={nick} onChange={(e) => setNick(e.target.value)} />
             </label>
-            <button type="submit" className="btn btn--primary btn--sm" disabled={busy || !NICKNAME_RULE.test(nick.trim())}>
-              {busy ? 'Saving…' : 'Start hunting'}
+            <div className="hb-nick">
+              <input
+                id="hb-nick"
+                maxLength={20}
+                pattern={NICKNAME_RULE.source.slice(1, -1)}
+                placeholder={idea}
+                value={nick}
+                onChange={(e) => setNick(e.target.value)}
+                onKeyDown={(e) => {
+                  // Tab on an empty field takes the suggestion instead of leaving.
+                  if (e.key === 'Tab' && !e.shiftKey && !nick) {
+                    e.preventDefault();
+                    setNick(idea);
+                  }
+                }}
+                aria-describedby="hb-nick-hint"
+                autoComplete="off"
+                spellCheck={false}
+              />
+              <button type="button" className="btn btn--ghost btn--sm" onClick={() => { const next = suggestNickname(); setIdea(next); setNick(next); }} aria-label="Suggest another nickname" title="Suggest another">
+                <Shuffle className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+            <p id="hb-nick-hint" className="muted small">
+              {nick ? '3 to 20 letters, digits or _. You can change it later.' : <>Press <kbd>Tab</kbd> to use <strong>{idea}</strong>, or type your own.</>}
+            </p>
+            <button type="submit" className="btn btn--primary btn--sm" disabled={busy || (!!nick.trim() && !NICKNAME_RULE.test(nick.trim()))}>
+              {busy ? 'Saving…' : nick.trim() ? 'Start hunting' : `Start as ${idea}`}
             </button>
-            <p className="muted small">3 to 20 letters, digits or _. You can change it later.</p>
             {error && <p className="hb-error" role="alert">{error}</p>}
           </form>
         )}

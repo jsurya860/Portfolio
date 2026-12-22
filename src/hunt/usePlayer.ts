@@ -53,6 +53,12 @@ export function usePlayer(): { player: Player | null; ready: boolean; syncing: b
     setPlayer(full);
     setReady(true);
     if (!full) return;
+    // Couldn't read the profile (network blip): try again shortly rather than guess.
+    if (full.unread) window.setTimeout(() => {
+      void getPlayer().then((again) => {
+        if (again && !again.unread) void adopt(again);
+      });
+    }, 3000);
     setSyncing(true);
     await syncFromServer(full).catch(() => undefined);
     setSyncing(false);

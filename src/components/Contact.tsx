@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Send, CheckCircle, AlertCircle, Mail, User, MessageSquare, ChevronDown } from 'lucide-react';
 import emailjs from '@emailjs/browser';
 import { motion } from 'framer-motion';
+import { SOCIAL_ICONS, useSocialLinks } from '../lib/useSocialLinks';
 
 const SUBJECTS = [
   { value: 'collaboration', label: 'Project Collaboration' },
@@ -18,6 +19,7 @@ export default function Contact() {
     message: '',
     website: '', // Honeypot field
   });
+  const socials = useSocialLinks();
   const [status, setStatus] = useState<'idle' | 'submitting' | 'success' | 'error'>('idle');
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -66,42 +68,56 @@ export default function Contact() {
 
   const inputClass =
     'w-full px-4 py-3 rounded-xl focus:outline-none focus:ring-2 transition-all duration-200 text-sm ' +
-    'bg-[var(--bg-secondary)] border border-[var(--border-color)] text-[var(--text-primary)] placeholder-[var(--text-tertiary)] ' +
-    'focus:border-[var(--accent-primary)] focus:ring-[rgb(var(--accent-rgb)_/_0.12)] ' +
-    'dark:bg-[rgba(255,255,255,0.04)] dark:border-[rgba(255,255,255,0.08)] dark:text-[var(--text-primary)] dark:placeholder-[var(--text-tertiary)] ' +
-    'dark:focus:border-[var(--accent-primary)] dark:focus:ring-[rgb(var(--accent-rgb)_/_0.12)]';
+    'contact-input text-[var(--text-primary)] placeholder-[var(--text-tertiary)] ' +
+    'focus:border-[var(--accent-primary)] focus:ring-[rgb(var(--accent-rgb)_/_0.14)]';
 
-  const labelClass = 'block text-xs font-semibold text-[var(--text-primary)] dark:text-[var(--text-secondary)] uppercase tracking-widest mb-2';
+  const labelClass = 'block text-[13px] font-semibold text-[var(--text-primary)] mb-1.5';
+  const email = socials.find((l) => l.url.startsWith('mailto:'))?.url.replace('mailto:', '');
 
   return (
-    <section id="contact" className="py-12 sm:py-14 md:py-16 px-6 relative bg-[var(--bg-primary)] dark:bg-[var(--bg-primary)]">
-      <div className="max-w-xl mx-auto relative z-10">
-
-        {/* Header */}
+    <section id="contact" className="relative py-10 sm:py-14 md:py-20 px-5 sm:px-6">
+      <div className="max-w-6xl mx-auto">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-          className="text-center mb-8 sm:mb-12"
+          viewport={{ once: true, margin: '-60px' }}
+          transition={{ duration: 0.5 }}
+          className="contact-banner px-5 py-10 sm:p-10 lg:p-14"
         >
-          <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight mb-4 px-4 text-primary">
-            Get in <span className="text-accent-primary">Touch</span>
-          </h2>
-          <div className="w-12 h-0.5 bg-accent-primary mx-auto mb-5" />
-          <p className="text-sm sm:text-base text-secondary max-w-md mx-auto">
-            Have a project in mind or want to discuss an opportunity? I'd love to hear from you.
-          </p>
-        </motion.div>
+          <img src="/assets/hunt/himalaya.webp" alt="" aria-hidden="true" loading="lazy" className="contact-banner__mountains" width={1600} height={534} />
 
-        {/* Form card */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.6, delay: 0.15 }}
-          className="glass-card rounded-2xl p-6 sm:p-8 min-w-0 max-w-full box-border overflow-hidden"
-        >
+          <div className="relative grid lg:grid-cols-[1fr_1.1fr] gap-10 lg:gap-14 items-center">
+            <div className="text-center lg:text-left">
+              <span className="home-icon home-icon--round w-14 h-14 contact-plane" aria-hidden="true">
+                <Send className="w-6 h-6 -rotate-12" />
+              </span>
+              <h2 className="mt-6 text-[clamp(1.75rem,3.2vw,2.5rem)] font-extrabold tracking-[-0.025em] leading-tight text-[var(--text-primary)]">
+                Get in <span className="text-[var(--accent-primary)]">Touch</span>
+              </h2>
+              <p className="mt-4 max-w-md mx-auto lg:mx-0 text-[15px] leading-relaxed text-[var(--text-secondary)]">
+                Have a project in mind, a QA role to fill or just want to say hi? Send a message and I'll reply within a day.
+              </p>
+              {email && (
+                <a href={`mailto:${email}`} className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-[var(--accent-primary)] hover:underline underline-offset-4">
+                  <Mail className="w-4 h-4" /> {email}
+                </a>
+              )}
+              <ul className="mt-5 flex justify-center lg:justify-start gap-2" aria-label="Find me online">
+                {socials.filter((l) => !l.url.startsWith('mailto:')).map((l) => {
+                  const Icon = SOCIAL_ICONS[l.icon_type] ?? SOCIAL_ICONS.Globe;
+                  return (
+                    <li key={l.id}>
+                      <a href={l.url} target="_blank" rel="noopener noreferrer" aria-label={l.platform}
+                        className="contact-chip w-10 h-10 inline-flex items-center justify-center rounded-xl text-[var(--text-secondary)] hover:text-[var(--accent-primary)] hover:border-[var(--accent-line)] transition-colors">
+                        <Icon className="w-[18px] h-[18px]" />
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+
+            <div className="contact-form p-6 sm:p-8 min-w-0">
           {status === 'success' ? (
             <div className="bg-[var(--accent-soft)] dark:bg-[rgb(var(--accent-rgb)_/_0.08)] border border-[var(--accent-line)] dark:border-[rgb(var(--accent-rgb)_/_0.25)] rounded-2xl p-10 text-center">
               <CheckCircle className="w-12 h-12 text-[var(--accent-primary)] dark:text-[var(--accent-primary)] mx-auto mb-4" />
@@ -212,13 +228,11 @@ export default function Contact() {
               <button
                 type="submit"
                 disabled={status === 'submitting'}
-                className="w-full py-3.5 rounded-xl font-semibold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 active:scale-[0.98]
-                  bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-white shadow-[0_4px_14px_rgb(var(--accent-rgb)_/_0.28)] hover:shadow-[0_6px_20px_rgb(var(--accent-rgb)_/_0.44)]
-                  dark:bg-[var(--accent-primary)] dark:hover:bg-[var(--accent-hover)] dark:text-[var(--bg-primary)] dark:shadow-[0_4px_14px_rgb(var(--accent-rgb)_/_0.3)] dark:hover:shadow-[0_8px_24px_rgb(var(--accent-rgb)_/_0.5)]"
+                className="home-btn home-btn--primary w-full disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {status === 'submitting' ? (
                   <>
-                    <div className="w-4 h-4 border-2 border-white dark:border-[var(--bg-primary)] border-t-transparent rounded-full animate-spin" />
+                    <div className="w-4 h-4 border-2 border-[var(--on-accent)] border-t-transparent rounded-full animate-spin" />
                     Sending...
                   </>
                 ) : (
@@ -231,6 +245,8 @@ export default function Contact() {
 
             </form>
           )}
+            </div>
+          </div>
         </motion.div>
       </div>
     </section>

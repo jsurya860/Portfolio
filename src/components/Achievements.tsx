@@ -1,25 +1,16 @@
-import { TrendingUp, AlertCircle, CheckCircle, Clock, Loader } from 'lucide-react';
+import { TrendingUp, CheckCircle, Award, Users } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { fetchAchievements, fetchAboutContent, Achievement, AboutContent } from '../lib/supabase';
+import { fetchAchievements, type Achievement } from '../lib/supabase';
 import { motion } from 'framer-motion';
+import SectionHeading from './SectionHeading';
 
 const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   TrendingUp,
-  AlertCircle,
+  AlertCircle: Award,
   CheckCircle,
-  Clock,
-};
-
-const defaultAbout: AboutContent = {
-  id: 'default',
-  summary: '',
-  approach: '',
-  experience_years: 3,
-  tests_written: 1000,
-  bugs_found: 150,
-  success_rate: 99.9,
-  test_coverage: 92,
-  projects_delivered: 20,
+  Clock: Users,
+  Award,
+  Users,
 };
 
 const defaultAchievements: Achievement[] = [
@@ -65,157 +56,40 @@ const defaultAchievements: Achievement[] = [
   },
 ];
 
-const colorMap = {
-  green: {
-    bg: 'bg-[rgb(var(--accent-rgb)_/_0.08)] dark:bg-[rgb(var(--accent-rgb)_/_0.08)]',
-    border: 'border-[rgb(var(--accent-rgb)_/_0.25)] dark:border-[rgb(var(--accent-rgb)_/_0.25)]',
-    text: 'text-[var(--accent-primary)] dark:text-[var(--accent-primary)]',
-    hoverShadow: 'hover:shadow-[rgb(var(--accent-rgb)_/_0.12)]',
-  },
-  red: {
-    bg: 'bg-red-500/10',
-    border: 'border-red-500/25',
-    text: 'text-red-400',
-    hoverShadow: 'hover:shadow-red-500/10',
-  },
-  blue: {
-    bg: 'bg-brand2/10',
-    border: 'border-brand2/25',
-    text: 'text-brand2',
-    hoverShadow: 'hover:shadow-brand2/10',
-  },
-  purple: {
-    bg: 'bg-brand2/10',
-    border: 'border-brand2/25',
-    text: 'text-brand2',
-    hoverShadow: 'hover:shadow-brand2/10',
-  },
-};
-
 export default function Achievements() {
-  const [achievements, setAchievements] = useState<Achievement[]>(defaultAchievements);
-  const [about, setAbout] = useState<AboutContent>(defaultAbout);
-  const [loading, setLoading] = useState(true);
+  const [items, setItems] = useState<Achievement[]>(defaultAchievements);
 
   useEffect(() => {
-    const loadData = async () => {
-      const [achData, aboutData] = await Promise.all([
-        fetchAchievements(),
-        fetchAboutContent(),
-      ]);
-
-      if (achData && achData.length > 0) {
-        setAchievements(achData);
-      }
-      if (aboutData) {
-        setAbout(aboutData);
-      }
-      setLoading(false);
-    };
-
-    loadData();
+    fetchAchievements().then((d) => d && d.length > 0 && setItems(d));
   }, []);
 
-  if (loading) {
-    return (
-      <section className="py-12 sm:py-14 md:py-16 px-6 relative">
-        <div className="max-w-6xl mx-auto relative z-10 flex items-center justify-center">
-          <Loader className="w-8 h-8 text-brand2 animate-spin" />
-        </div>
-      </section>
-    );
-  }
-
   return (
-    <section id="achievements" className="py-12 sm:py-14 md:py-16 px-6 relative bg-[var(--bg-tertiary)] dark:bg-[var(--bg-secondary)]">
-      <div className="max-w-7xl mx-auto relative z-10">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.3 }}
-          transition={{ duration: 0.6 }}
-          className="text-center mb-8 sm:mb-12"
-        >
-          <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight mb-4 px-4 text-primary">
-            Key <span className="text-accent-primary">Achievements</span>
-          </h2>
-          <div className="w-12 h-0.5 bg-accent-primary mx-auto" />
-        </motion.div>
-
-        <motion.div
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, amount: 0.2 }}
-          variants={{
-            visible: { transition: { staggerChildren: 0.15 } }
-          }}
-          className="grid md:grid-cols-2 gap-5"
-        >
-          {achievements.map((achievement) => {
-            const colors = colorMap[achievement.color as keyof typeof colorMap] || colorMap.blue;
-            const IconComponent = iconMap[achievement.icon_type] || TrendingUp;
-
+    <section id="achievements" className="relative py-10 sm:py-14 md:py-20 px-5 sm:px-6">
+      <div className="max-w-6xl mx-auto">
+        <SectionHeading lead="Key" accent="Achievements" />
+        <ul className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          {items.map((a, i) => {
+            const Icon = iconMap[a.icon_type] || TrendingUp;
             return (
-              <motion.div
-                key={achievement.id}
-                variants={{
-                  hidden: { opacity: 0, y: 24 },
-                  visible: { opacity: 1, y: 0, transition: { duration: 0.5 } }
-                }}
-                className={`group relative glass-card rounded-2xl p-6 hover:border-[var(--accent-primary)] hover:shadow-[0_8px_32px_var(--glow-green)] transition-all duration-300 hover:-translate-y-1.5 min-w-0 max-w-full box-border overflow-hidden`}
+              <motion.li
+                key={a.id}
+                initial={{ opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, margin: '-40px' }}
+                transition={{ duration: 0.4, delay: i * 0.06 }}
+                className="home-card p-4 sm:p-5 flex flex-col"
               >
-                <div className="flex items-start justify-between mb-4">
-                  <div className={`${colors.text} p-2.5 rounded-xl ${colors.bg} shrink-0`}>
-                    <IconComponent className="w-5 h-5" />
-                  </div>
-                  <div className={`font-mono text-xs px-3 py-1 rounded-full ${colors.bg} border ${colors.border} ${colors.text}`}>
-                    {achievement.status}
-                  </div>
+                <div className="flex items-center justify-between gap-3">
+                  <span className="home-icon home-icon--round"><Icon className="w-5 h-5" /></span>
+                  <span className="home-tag home-tag--muted max-sm:hidden">{a.status.charAt(0) + a.status.slice(1).toLowerCase()}</span>
                 </div>
-
-                <h3 className="text-base sm:text-lg font-bold mb-2 text-primary break-words">
-                  {achievement.title}
-                </h3>
-
-                <div className={`text-xl sm:text-2xl font-black mb-3 ${colors.text}`}>
-                  {achievement.metric}
-                </div>
-
-                <p className="text-sm text-secondary leading-relaxed break-words">
-                  {achievement.description}
-                </p>
-              </motion.div>
+                <h3 className="mt-3 sm:mt-4 text-sm sm:text-[15px] font-bold leading-snug text-[var(--text-primary)]">{a.title}</h3>
+                <p className="mt-1 text-sm font-semibold text-[var(--accent-primary)]">{a.metric}</p>
+                <p className="mt-3 text-[13px] leading-relaxed text-[var(--text-secondary)] max-sm:hidden">{a.description}</p>
+              </motion.li>
             );
           })}
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.8, delay: 0.4 }}
-          className="mt-10 glass-card rounded-2xl p-6 min-w-0 max-w-full box-border overflow-hidden"
-        >
-          <h4 className="text-xs font-semibold text-[var(--text-tertiary)] dark:text-[var(--text-tertiary)] uppercase tracking-widest mb-6">Impact Summary</h4>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
-            <div>
-              <div className="text-3xl font-black mb-1" style={{ color: 'var(--accent-primary)' }}>{about.test_coverage}%</div>
-              <div className="text-sm text-[var(--text-secondary)] dark:text-[var(--text-tertiary)]">Test Coverage</div>
-            </div>
-            <div>
-              <div className="text-3xl font-black mb-1" style={{ color: 'var(--accent-primary)' }}>{about.bugs_found}+</div>
-              <div className="text-sm text-[var(--text-secondary)] dark:text-[var(--text-tertiary)]">Bugs Resolved</div>
-            </div>
-            <div>
-              <div className="text-3xl font-black mb-1" style={{ color: 'var(--accent-indigo)' }}>40%↑</div>
-              <div className="text-sm text-[var(--text-secondary)] dark:text-[var(--text-tertiary)]">Automation Gain</div>
-            </div>
-            <div>
-              <div className="text-3xl font-black text-primary mb-1">{about.projects_delivered}+</div>
-              <div className="text-sm text-[var(--text-secondary)] dark:text-[var(--text-tertiary)]">Projects Delivered</div>
-            </div>
-          </div>
-        </motion.div>
+        </ul>
       </div>
     </section>
   );

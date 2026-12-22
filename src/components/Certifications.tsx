@@ -1,5 +1,6 @@
-import { Award, ExternalLink, Loader } from 'lucide-react';
+import { Award, ArrowUpRight } from 'lucide-react';
 import { motion } from 'framer-motion';
+import SectionHeading from './SectionHeading';
 
 interface Cert {
   id: string;
@@ -17,68 +18,35 @@ const defaultCerts: Cert[] = [
 ];
 
 export default function Certifications() {
-  const certs = defaultCerts;
-
-  if (!certs || certs.length === 0) {
-    return (
-      <section id="certifications" className="py-12 sm:py-14 md:py-16 px-6 relative bg-[var(--bg-primary)] dark:bg-[var(--bg-primary)]">
-        <div className="max-w-4xl mx-auto relative z-10 flex items-center justify-center">
-          <Loader className="w-8 h-8 text-brand2 animate-spin" />
-        </div>
-      </section>
-    );
-  }
-
   return (
-    <section id="certifications" className="py-12 sm:py-14 md:py-16 px-6 relative bg-[var(--bg-tertiary)] dark:bg-[var(--bg-secondary)]">
-      <div className="max-w-7xl mx-auto relative z-10">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-          className="text-center mb-8 sm:mb-12"
-        >
-          <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight mb-4 px-4 text-primary">
-            Certifications
-          </h2>
-          <div className="w-12 h-0.5 bg-accent-primary mx-auto" />
-        </motion.div>
-
-        <div className="grid sm:grid-cols-2 gap-6">
-          {certs.map((cert) => (
-            <motion.a
+    <section id="certifications" className="relative py-10 sm:py-14 md:py-20 px-5 sm:px-6">
+      <div className="max-w-6xl mx-auto">
+        <SectionHeading accent="Certifications" />
+        <ul className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {defaultCerts.map((cert, i) => (
+            <motion.li
               key={cert.id}
-              href={cert.url && cert.url.length > 0 ? cert.url : undefined}
-              target={cert.url ? "_blank" : undefined}
-              rel={cert.url ? "noopener noreferrer" : undefined}
-              className={`group block p-6 rounded-2xl border bg-white dark:bg-white/[0.02] transition-shadow hover:shadow-lg ${cert.url ? 'cursor-pointer' : 'opacity-80 cursor-default'}`}
-              onClick={(e) => {
-                if (!cert.url) {
-                  e.preventDefault();
-                }
-              }}
+              initial={{ opacity: 0, y: 14 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true }}
+              transition={{ duration: 0.4, delay: i * 0.05 }}
             >
-              <div className="flex items-start gap-4">
-                <div className="w-12 h-12 rounded-lg bg-[rgb(var(--accent2-rgb)_/_0.08)] dark:bg-[rgb(var(--accent2-rgb)_/_0.08)] flex items-center justify-center text-brand2">
-                  <Award className="w-6 h-6" />
-                </div>
-                <div className="flex-1">
-                  <div className="flex items-center justify-between gap-3">
-                    <h3 className="text-lg font-bold text-primary">{cert.title}</h3>
-                    {cert.url ? (
-                      <ExternalLink className="w-4 h-4 text-[var(--text-secondary)] group-hover:text-primary" />
-                    ) : null}
-                  </div>
-                  <div className="text-sm text-secondary mt-1">{cert.issuer}{cert.date ? ` · ${cert.date}` : ''}</div>
-                  {!cert.url ? (
-                    <div className="mt-3 text-xs text-[var(--text-tertiary)] italic">Certificate URL not provided — edit `Certifications.tsx` to add the link.</div>
-                  ) : null}
-                </div>
-              </div>
-            </motion.a>
+              <a
+                href={cert.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="home-card home-card--link group h-full flex items-start gap-3 p-4"
+              >
+                <span className="home-icon w-10 h-10"><Award className="w-5 h-5" /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-bold leading-snug text-[var(--text-primary)]">{cert.title}</span>
+                  <span className="mt-1 block text-xs text-[var(--text-secondary)]">{cert.issuer}{cert.date ? ` · ${cert.date}` : ''}</span>
+                </span>
+                <ArrowUpRight className="w-4 h-4 shrink-0 text-[var(--text-tertiary)] group-hover:text-[var(--accent-primary)] transition-colors" aria-label="Opens the certificate" />
+              </a>
+            </motion.li>
           ))}
-        </div>
+        </ul>
       </div>
     </section>
   );

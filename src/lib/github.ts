@@ -18,6 +18,14 @@ export const FEATURED_REPOS = [
   'Attendance-Management-System'
 ];
 
+/** Shown when the GitHub API can't be reached (rate limit, offline). Counts unknown: -1. */
+export const FALLBACK_REPOS: GithubRepo[] = [
+  { id: 1, name: 'Fake-filler', description: '', html_url: 'https://github.com/jsurya860/Fake-filler', stargazers_count: -1, forks_count: -1, language: 'TypeScript', topics: [], updated_at: '', fork: false },
+  { id: 2, name: 'mobiletestautomation', description: '', html_url: 'https://github.com/jsurya860/mobiletestautomation', stargazers_count: -1, forks_count: -1, language: 'Java', topics: [], updated_at: '', fork: false },
+  { id: 3, name: 'Manual-Testing-Project', description: '', html_url: 'https://github.com/jsurya860/Manual-Testing-Project', stargazers_count: -1, forks_count: -1, language: '', topics: [], updated_at: '', fork: false },
+  { id: 4, name: 'Attendance-Management-System', description: 'Attendance Management System using php and mysql', html_url: 'https://github.com/jsurya860/Attendance-Management-System', stargazers_count: -1, forks_count: -1, language: 'PHP', topics: [], updated_at: '', fork: false },
+];
+
 export async function fetchGithubRepos(username: string): Promise<GithubRepo[]> {
   try {
     const response = await fetch(

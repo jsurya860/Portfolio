@@ -57,6 +57,11 @@
 
   /* ── Shadow ── */
   --shadow-color: rgba(15,23,42,0.06);
+
+  /* ── Homepage raised surface (cards that sit on the mint wash) ── */
+  --surface-raised: #FAFBFA;
+  --wash: 52 199 123;           /* mint used for the soft background shapes */
+  --wash-strength: 0.10;
 }
 
 .dark {
@@ -109,6 +114,10 @@
 
   /* ── Shadow ── */
   --shadow-color: rgba(0,0,0,0.5);
+
+  --surface-raised: rgb(241 243 245 / 0.045);
+  --wash: 52 199 123;
+  --wash-strength: 0.05;
 }
 
 @layer base {
@@ -600,4 +609,207 @@ html.lenis {
 .page-loading {
   min-height: 100vh;
   background: var(--bg-primary);
+}
+
+/* Homepage Practice section: the Bug Hunt card's mountains fade in from the left */
+.practice-card__art {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 30%);
+  mask-image: linear-gradient(to right, transparent, #000 30%);
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   HOMEPAGE (2026-12 revamp)
+   Soft mint wash, raised white cards, mountains from the Bug Hunt
+   art in the hero and contact banner. Tokens only.
+   ═══════════════════════════════════════════════════════════════ */
+@layer components {
+.home { position: relative; isolation: isolate; overflow-x: clip; }
+.home section[id] { scroll-margin-top: 76px; }
+
+/* Large soft shapes in the page margins */
+.home-wash {
+  position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden;
+}
+.home-wash span {
+  position: absolute; border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(var(--wash) / var(--wash-strength)), transparent);
+}
+
+@media (max-width: 767px) { .home-wash { display: none; } .home { background: linear-gradient(180deg, color-mix(in srgb, var(--accent-soft) 45%, var(--bg-primary)), var(--bg-primary) 900px); } }
+
+/* Section heading: title, short accent bar, optional intro */
+.sec-head { text-align: center; margin-bottom: 1.75rem; }
+@media (min-width: 640px) { .sec-head { margin-bottom: 2.5rem; } }
+.sec-head h2 {
+  font-size: clamp(1.75rem, 3.2vw, 2.25rem); font-weight: 800; letter-spacing: -0.025em;
+  line-height: 1.15; color: var(--text-primary);
+}
+.sec-head h2 em { font-style: normal; color: var(--accent-primary); }
+.sec-head__bar { display: block; width: 40px; height: 3px; border-radius: 99px; margin: 12px auto 0; background: var(--accent-primary); }
+.sec-head p { margin: 16px auto 0; max-width: 40rem; font-size: 15px; line-height: 1.6; color: var(--text-secondary); }
+
+/* Raised card */
+.home-card {
+  background: var(--surface-raised);
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  box-shadow: 0 1px 2px var(--shadow-color), 0 12px 32px -18px var(--shadow-color);
+  transition: border-color 250ms ease, box-shadow 250ms ease, transform 250ms ease;
+}
+.home-card--link:hover, .home-card--link:focus-visible {
+  border-color: var(--accent-line);
+  box-shadow: 0 1px 2px var(--shadow-color), 0 18px 40px -20px rgb(var(--accent-rgb) / 0.35);
+  transform: translateY(-2px);
+}
+.home-icon {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 40px; height: 40px; border-radius: 12px;
+  background: var(--accent-soft); color: var(--accent-primary);
+}
+.home-icon--round { border-radius: 999px; }
+.home-tag {
+  display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px;
+  font-size: 11px; font-weight: 600; line-height: 18px;
+  background: var(--accent-soft); color: var(--accent-primary);
+}
+.home-tag--muted { background: color-mix(in srgb, var(--text-primary) 6%, transparent); color: var(--text-secondary); }
+
+/* Buttons */
+.home-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 48px; padding: 0 22px; border-radius: 999px; font-size: 14px; font-weight: 700;
+  transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease, box-shadow 200ms ease, transform 150ms ease;
+}
+.home-btn:active { transform: scale(0.97); }
+.home-btn--primary {
+  background: var(--accent-primary); color: var(--on-accent);
+  box-shadow: 0 8px 20px -10px rgb(var(--accent-rgb) / 0.7);
+}
+.home-btn--primary:hover { background: var(--accent-hover); }
+.home-btn--ghost {
+  border: 1px solid var(--card-border); background: var(--surface-raised); color: var(--text-primary);
+}
+.home-btn--ghost:hover { border-color: var(--accent-primary); color: var(--accent-primary); }
+.home-btn--sm { height: 40px; padding: 0 18px; font-size: 13px; }
+
+/* Navbar */
+.home-nav {
+  position: fixed; inset: 0 0 auto; z-index: 60; height: 64px;
+  transition: background-color 250ms ease, border-color 250ms ease, box-shadow 250ms ease, transform 300ms cubic-bezier(.2,.8,.2,1);
+  border-bottom: 1px solid transparent;
+}
+.home-nav.is-hidden { transform: translateY(-100%); }
+.home-nav.is-scrolled {
+  background: rgb(var(--bg-rgb) / 0.82);
+  backdrop-filter: saturate(1.4) blur(14px); -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  border-bottom-color: var(--card-border);
+}
+.home-nav__link {
+  position: relative; padding: 8px 12px; font-size: 14px; font-weight: 500; color: var(--text-secondary);
+  border-radius: 8px; transition: color 200ms ease;
+}
+.home-nav__link:hover { color: var(--text-primary); }
+.home-nav__link[aria-current="true"] { color: var(--accent-primary); font-weight: 600; }
+.home-nav__link[aria-current="true"]::after {
+  content: ''; position: absolute; left: 12px; right: 12px; bottom: 0; height: 2px; border-radius: 2px;
+  background: var(--accent-primary);
+}
+.home-mono {
+  display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px;
+  border-radius: 10px; border: 1.5px solid var(--accent-primary); color: var(--accent-primary);
+  font-weight: 800; font-size: 13px; letter-spacing: -0.02em; background: var(--accent-soft);
+}
+
+/* Hero */
+.hero-mountains {
+  position: absolute; left: -14%; bottom: 0; width: min(70%, 1000px); z-index: 0; pointer-events: none;
+  opacity: 0.75;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 18%, #000 70%, transparent), linear-gradient(to top, transparent, #000 30%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent, #000 18%, #000 70%, transparent), linear-gradient(to top, transparent 0%, #000 30%);
+  mask-composite: intersect;
+}
+.dark .hero-mountains { opacity: 0.22; }
+.dark .hero-run { background: var(--bg-secondary); }
+/* soft halo behind the run card */
+.hero-visual::before {
+  content: ''; position: absolute; inset: -12% -10%; z-index: -1; border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(var(--accent-rgb) / 0.16), transparent);
+}
+.dark .hero-visual::before { background: radial-gradient(closest-side, rgb(var(--accent-rgb) / 0.08), transparent); }
+
+/* Timeline */
+.tl { position: relative; }
+.tl::before {
+  content: ''; position: absolute; top: 8px; bottom: 8px; left: 19px; width: 2px; border-radius: 2px;
+  background: linear-gradient(var(--accent-primary), var(--accent-line) 70%, transparent);
+}
+@media (min-width: 768px) { .tl::before { left: 50%; transform: translateX(-1px); } }
+.tl-dot {
+  position: absolute; left: 13px; top: 26px; width: 14px; height: 14px; border-radius: 99px; z-index: 1;
+  background: var(--bg-primary); border: 3px solid var(--accent-primary);
+}
+.tl-dot.is-muted { border-color: var(--accent-line); }
+@media (min-width: 768px) { .tl-dot { left: calc(50% - 7px); } }
+
+/* Project cover */
+.proj-cover {
+  position: relative; height: 128px; border-radius: 12px; overflow: hidden;
+  background:
+    radial-gradient(120% 90% at 100% 0%, color-mix(in srgb, var(--lang) 22%, transparent), transparent 60%),
+    linear-gradient(135deg, var(--accent-soft), color-mix(in srgb, var(--accent-soft) 40%, var(--surface-raised)));
+  border: 1px solid var(--card-border);
+}
+.proj-cover__win {
+  position: absolute; left: 18px; right: 18px; top: 22px; bottom: -12px; border-radius: 10px;
+  background: var(--surface-raised); border: 1px solid var(--card-border);
+  box-shadow: 0 12px 24px -16px var(--shadow-color);
+  padding: 10px 12px;
+}
+.dark .proj-cover__win { background: var(--bg-tertiary); }
+.proj-cover__line { height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--text-primary) 10%, transparent); margin-top: 7px; }
+
+/* Contact banner: one tinted surface; the form is frosted glass on it, not a white slab */
+.contact-banner {
+  position: relative; overflow: hidden; border-radius: 28px;
+  background:
+    radial-gradient(70% 90% at 0% 0%, rgb(var(--accent-rgb) / 0.10), transparent 65%),
+    radial-gradient(60% 80% at 100% 100%, rgb(var(--accent-rgb) / 0.08), transparent 70%),
+    color-mix(in srgb, var(--accent-soft) 45%, var(--bg-primary));
+  border: 1px solid color-mix(in srgb, var(--accent-line) 60%, transparent);
+}
+.contact-banner__mountains {
+  position: absolute; left: 0; right: 0; bottom: 0; width: 100%; pointer-events: none; opacity: 0.45;
+  -webkit-mask-image: linear-gradient(to top, #000 10%, transparent 70%);
+  mask-image: linear-gradient(to top, #000 10%, transparent 70%);
+}
+.dark .contact-banner { background:
+    radial-gradient(70% 90% at 0% 0%, rgb(var(--accent-rgb) / 0.08), transparent 65%),
+    color-mix(in srgb, var(--accent-soft) 35%, var(--bg-primary)); }
+.dark .contact-banner__mountains { opacity: 0.12; }
+.contact-form {
+  position: relative; border-radius: 20px;
+  background: color-mix(in srgb, var(--surface-raised) 55%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-line) 70%, transparent);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 20px 40px -28px rgb(var(--accent-rgb) / 0.35);
+}
+.dark .contact-form { background: color-mix(in srgb, var(--bg-primary) 45%, transparent); box-shadow: none; }
+.contact-input {
+  background: color-mix(in srgb, var(--surface-raised) 70%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-line) 75%, transparent);
+}
+.contact-input:hover { border-color: var(--accent-line); }
+.dark .contact-input { background: color-mix(in srgb, var(--bg-primary) 70%, transparent); border-color: var(--card-border); }
+.contact-plane, .contact-chip {
+  background: color-mix(in srgb, var(--surface-raised) 60%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent-line) 70%, transparent);
+}
+.contact-chip:hover { color: var(--accent-primary); border-color: var(--accent-line); }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-card--link:hover { transform: none; }
 }

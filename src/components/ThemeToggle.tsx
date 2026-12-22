@@ -9,7 +9,7 @@ export default function ThemeToggle() {
       onClick={toggle}
       aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
       title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-      className="fixed bottom-6 right-6 z-50 w-10 h-10 rounded-full border backdrop-blur-md flex items-center justify-center
+      className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 w-10 h-10 rounded-full border backdrop-blur-md flex items-center justify-center
         border-[var(--border-color)] bg-[rgb(var(--bg-rgb)_/_0.9)] text-[var(--text-secondary)]
         dark:border-[rgba(255,255,255,0.12)] dark:bg-[rgb(var(--bg-rgb)_/_0.85)] dark:text-[var(--text-secondary)]
         shadow-md dark:shadow-[0_4px_16px_rgba(0,0,0,0.5)]

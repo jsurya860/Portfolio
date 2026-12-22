@@ -1112,50 +1112,34 @@
 .site .page-head__art {
   margin-top: 18px;
   /* Soft edges so the hills melt into the page. */
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 16%), linear-gradient(to bottom, #000 70%, transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 22%, #000 86%, transparent), linear-gradient(to bottom, #000 72%, transparent);
   -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(to right, transparent, #000 16%), linear-gradient(to bottom, #000 70%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 22%, #000 86%, transparent), linear-gradient(to bottom, #000 72%, transparent);
   mask-composite: intersect;
 }
 .site .summit-art { display: block; width: 100%; height: auto; max-height: 200px; overflow: visible; }
 @media (min-width: 1080px) {
-  .site .page-head.has-art > :not(.page-head__art) { position: relative; z-index: 1; max-width: 64%; }
+  .site .page-head.has-art > :not(.page-head__art) { position: relative; z-index: 1; max-width: 62%; }
   /* As tall as the title and intro, on the right. */
   .site .page-head__art {
     position: absolute;
     top: -44px;
-    bottom: -40px;
-    right: 0;
-    width: 40%;
+    bottom: -48px;
+    right: -12px;
+    width: 58%;
     margin: 0;
     pointer-events: none;
   }
   .site .summit-art { width: 100%; height: 100%; max-height: none; }
 }
-.site .summit-art .sa-sun { fill: color-mix(in srgb, var(--accent) 10%, transparent); }
-/* Himalaya: pale far range, main range with snow and shaded east faces, mist, then green foothills */
-.site .summit-art { --sa-rock-far: color-mix(in srgb, var(--accent) 12%, #e3eeea); --sa-rock: color-mix(in srgb, var(--accent) 20%, #d3e4de); --sa-snow: #fbfdfc; --sa-shade: rgb(24 72 76); --sa-shade-a: 0.2; }
-.dark .site .summit-art { --sa-rock-far: color-mix(in srgb, var(--accent) 8%, #1b2124); --sa-rock: color-mix(in srgb, var(--accent) 12%, #20282b); --sa-snow: rgb(226 236 236 / 0.6); --sa-shade: rgb(0 0 0); --sa-shade-a: 0.38; }
-.site .summit-art .sa-range--far { opacity: 0.75; }
-.site .summit-art .sa-range--far .sa-rock { fill: var(--sa-rock-far); }
-.site .summit-art .sa-range--main .sa-rock { fill: var(--sa-rock); }
-.site .summit-art .sa-snow { fill: var(--sa-snow); }
-.site .summit-art .sa-shade-0 { stop-color: var(--sa-shade); stop-opacity: var(--sa-shade-a); }
-.site .summit-art .sa-shade-1 { stop-color: var(--sa-shade); stop-opacity: 0; }
-.site .summit-art .sa-range--far .sa-shade { opacity: 0.7; }
-.site .summit-art .sa-mist-0 { stop-color: var(--ink); stop-opacity: 0; }
-.site .summit-art .sa-mist-1 { stop-color: var(--ink); stop-opacity: 0.85; }
-.site .summit-art .sa-hills { fill: color-mix(in srgb, var(--accent) 24%, #d6e7dd); }
-.site .summit-art .sa-near { fill: color-mix(in srgb, var(--accent) 34%, #cbe0d2); }
-.dark .site .summit-art .sa-hills { fill: color-mix(in srgb, var(--accent) 12%, #161b1d); }
-.dark .site .summit-art .sa-near { fill: color-mix(in srgb, var(--accent) 17%, #141819); }
+.site .summit-art .sa-mountains { opacity: 0.95; }
+.dark .site .summit-art .sa-mountains { opacity: 0.5; filter: saturate(0.8) brightness(0.85); }
 .site .summit-art .sa-trail {
   fill: none;
   stroke: var(--accent);
   stroke-width: 2;
   stroke-linecap: round;
   stroke-dasharray: 0.5 7;
-  opacity: 0.85;
 }
 .site .summit-art .sa-stop {
   fill: var(--surface, #fff);
