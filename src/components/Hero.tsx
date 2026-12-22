@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Terminal, Download, ArrowRight, Brain, ClipboardCheck } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Terminal, Download, ArrowRight, GraduationCap } from 'lucide-react';
 import HeroPipeline from './HeroPipeline';
 import { fetchHeroContent, HeroContent } from '../lib/supabase';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useMediaQuery } from '../lib/useMediaQuery';
 
 const defaultHeroContent: HeroContent = {
   id: 'default',
@@ -19,7 +19,7 @@ const defaultHeroContent: HeroContent = {
 // touch taps fire a synthetic pointermove/mousemove but never a leave event,
 // which used to leave the element stuck offset from its resting position
 // after a tap on mobile.
-function Magnetic({ children }: { children: React.ReactNode }) {
+function Magnetic({ children, className }: { children: React.ReactNode; className?: string }) {
   const ref = React.useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState({ x: 0, y: 0 });
 
@@ -43,6 +43,7 @@ function Magnetic({ children }: { children: React.ReactNode }) {
       onPointerCancel={reset}
       animate={{ x: position.x, y: position.y }}
       transition={{ type: 'spring', stiffness: 150, damping: 15, mass: 0.1 }}
+      className={className}
     >
       {children}
     </motion.div>
@@ -52,7 +53,7 @@ function Magnetic({ children }: { children: React.ReactNode }) {
 const STATUS_LINES = [
   { sym: '▶', text: 'Running test suite...', hex: 'var(--accent-primary)' },
   { sym: '⚠', text: 'Detecting defects...', hex: '#f59e0b' },
-  { sym: '⚡', text: 'Executing automation...', hex: 'var(--accent-secondary)' },
+  { sym: '⚡', text: 'Executing automation...', hex: 'var(--accent-primary)' },
   { sym: '✓', text: 'Delivering quality...', hex: 'var(--accent-success)' },
   { sym: '◉', text: 'QA Gate: Approved', hex: 'var(--accent-success)' },
 ];
@@ -65,14 +66,14 @@ const LOG_LINES = [
   { sym: '⚙', text: 'Hotfix applied, retrying...', hex: '#f59e0b' },
   { sym: '✓', text: 'Bug #247 resolved', hex: 'var(--accent-success)' },
   { sym: '✓', text: 'QA Gate: APPROVED', hex: 'var(--accent-success)' },
-  { sym: '→', text: 'Deploying to production...', hex: 'var(--accent-secondary)' },
+  { sym: '→', text: 'Deploying to production...', hex: 'var(--accent-primary)' },
   { sym: '✓', text: 'v2.4.1 LIVE', hex: 'var(--accent-success)' },
 ];
 
 const STATS = [
   { label: 'Test Coverage', value: 92, suffix: '%', hex: 'var(--accent-primary)' },
-  { label: 'Bugs Resolved', value: 150, suffix: '+', hex: 'var(--accent-secondary)' },
-  { label: 'Automation', value: 40, suffix: '%↑', hex: 'var(--accent-indigo)' },
+  { label: 'Bugs Resolved', value: 150, suffix: '+', hex: 'var(--accent-primary)' },
+  { label: 'Automation', value: 40, suffix: '%↑', hex: 'var(--accent-primary)' },
 ];
 
 // ─── Scrolling terminal log ────────────────────────────────────────────────────
@@ -144,6 +145,9 @@ function CountUp({ to, suffix }: { to: number; suffix: string }) {
 
 // ─── Hero ──────────────────────────────────────────────────────────────────────
 export default function Hero() {
+  // The pipeline and terminal are desktop decoration (1280px+): on smaller screens they doubled the
+  // hero's height and kept timers running, so only the stat tiles are shown there.
+  const wide = useMediaQuery('(min-width: 1280px)');
   const [heroContent, setHeroContent] = useState<HeroContent>(defaultHeroContent);
   const [statusIdx, setStatusIdx] = useState(0);
   const [cursor, setCursor] = useState(true);
@@ -165,33 +169,12 @@ export default function Hero() {
   const status = STATUS_LINES[statusIdx];
 
   return (
-    <section className="relative min-h-screen flex items-center overflow-hidden bg-[var(--bg-primary)] dark:bg-[var(--bg-primary)] px-4 sm:px-6">
+    <section id="home" className="relative xl:min-h-screen flex items-center overflow-hidden px-4 sm:px-6 pt-16">
 
-      {/* ── Background: dot grid + directional gradient overlay ── */}
-      <div
-        className="absolute inset-0 z-0"
-        style={{
-          backgroundImage:
-            'radial-gradient(circle, var(--grid-dot-color) 1.2px, transparent 1.2px), ' +
-            'linear-gradient(to right, var(--grid-line-color) 1px, transparent 1px), ' +
-            'linear-gradient(to bottom, var(--grid-line-color) 1px, transparent 1px)',
-          backgroundSize: '32px 32px, 32px 32px, 32px 32px',
-        }}
-      />
-      <div
-        className="absolute inset-0 z-[1] pointer-events-none"
-        style={{
-          background: 'linear-gradient(180deg, var(--bg-overlay-start) 0%, var(--bg-overlay-end) 100%)',
-        }}
-      />
+      <img src="/assets/hunt/himalaya.webp" alt="" aria-hidden="true" className="hero-mountains max-md:hidden" width={1600} height={534} />
 
-      <div className="absolute top-1/4 left-1/4 w-64 h-64 rounded-full blur-3xl pointer-events-none z-[1] opacity-20 dark:opacity-10"
-        style={{ background: 'radial-gradient(circle, rgb(var(--accent-rgb) / 0.35), transparent 70%)' }} />
-      <div className="absolute bottom-1/4 right-1/4 w-64 h-64 rounded-full blur-3xl pointer-events-none z-[1] opacity-15 dark:opacity-8"
-        style={{ background: 'radial-gradient(circle, rgb(var(--accent2-rgb) / 0.3), transparent 70%)' }} />
-
-      <div className="relative z-10 w-full max-w-7xl mx-auto py-24 lg:py-0 lg:min-h-screen lg:flex lg:items-center">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-16 w-full items-center">
+      <div className="relative z-10 w-full max-w-7xl mx-auto pt-8 pb-8 sm:pt-16 sm:pb-24 xl:py-0 xl:min-h-screen xl:flex xl:items-center">
+        <div className="grid grid-cols-1 md:grid-cols-[1fr_auto] xl:grid-cols-2 gap-8 md:gap-6 lg:gap-10 xl:gap-16 w-full items-center md:items-start xl:items-center">
 
           {/* ── LEFT: Identity ── */}
           <motion.div
@@ -212,30 +195,34 @@ export default function Hero() {
             </div>
 
             <div>
-              <h1 className="text-5xl sm:text-6xl lg:text-7xl font-black tracking-tight leading-none">
-                <span
-                  className="bg-gradient-to-r from-[var(--accent-primary)] via-[var(--accent-hover)] to-[var(--accent-secondary)] bg-clip-text text-transparent"
-                  style={{ WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}
-                >
-                  {heroContent.headline}
-                </span>
+              <h1 className="text-[clamp(2rem,11vw,3rem)] sm:text-6xl lg:text-7xl font-black tracking-tight leading-none whitespace-nowrap">
+                {(() => {
+                  const words = heroContent.headline.trim().split(/\s+/);
+                  const last = words.pop();
+                  return (
+                    <>
+                      {words.length > 0 && <span className="text-[var(--text-primary)]">{words.join(' ')} </span>}
+                      <span className="text-[var(--accent-primary)]">{last}</span>
+                    </>
+                  );
+                })()}
                 <span
                   className="inline-block w-[3px] h-[0.85em] bg-[var(--accent-primary)] dark:bg-[var(--accent-primary)] ml-1 align-middle"
                   style={{ opacity: cursor ? 1 : 0, transition: 'opacity 0.08s' }}
                   aria-hidden="true"
                 />
               </h1>
-              <div className="mt-2 text-base sm:text-lg font-mono font-semibold text-[var(--accent-secondary)] dark:text-[var(--accent-secondary)] tracking-wide">
+              <div className="mt-2 text-base sm:text-lg font-mono font-semibold text-[var(--text-primary)] dark:text-[var(--text-primary)] tracking-wide">
                 {heroContent.subheadline}
               </div>
             </div>
 
-            <div className="flex items-center gap-2.5 font-mono text-sm rounded-xl px-4 py-2.5 w-fit max-w-xs overflow-hidden
+            <div className="flex items-center gap-2 sm:gap-2.5 font-mono text-[11px] sm:text-sm rounded-lg sm:rounded-xl px-3 py-1.5 sm:px-4 sm:py-2.5 w-fit max-w-xs overflow-hidden
               border border-[var(--border-color)] bg-[var(--bg-tertiary)]
               dark:border-[rgba(255,255,255,0.08)] dark:bg-[rgba(255,255,255,0.04)]
               glass-card backdrop-blur-sm transition-colors duration-350"
             >
-              <Terminal className="w-3.5 h-3.5 text-[var(--accent-secondary)] dark:text-[var(--accent-secondary)] shrink-0" />
+              <Terminal className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-[var(--accent-primary)] dark:text-[var(--accent-primary)] shrink-0" />
               <AnimatePresence mode="wait">
                 <motion.span
                   key={statusIdx}
@@ -255,12 +242,12 @@ export default function Hero() {
               {heroContent.description}
             </p>
 
-            <div className="flex flex-col sm:flex-row sm:flex-wrap gap-4">
-              <Magnetic>
+            <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-row sm:flex-wrap sm:gap-4 md:gap-3 lg:gap-4">
+              <Magnetic className="col-span-2 sm:col-span-1">
                 <a
                   href="#projects"
                   onClick={(e) => { e.preventDefault(); document.getElementById('projects')?.scrollIntoView({ behavior: 'smooth' }); }}
-                  className="inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-xl font-bold text-sm active:scale-95
+                  className="inline-flex items-center justify-center gap-2 px-3 sm:px-6 md:px-4 lg:px-6 py-3 sm:py-3.5 rounded-xl font-bold text-[13px] sm:text-sm whitespace-nowrap active:scale-95
                     bg-[var(--accent-primary)] hover:bg-[var(--accent-hover)] text-white
                     dark:bg-[var(--accent-primary)] dark:hover:bg-[var(--accent-hover)] dark:text-[var(--bg-primary)]
                     shadow-[0_4px_14px_rgb(var(--accent-rgb)_/_0.28)] hover:shadow-[0_6px_20px_rgb(var(--accent-rgb)_/_0.44)]
@@ -275,38 +262,25 @@ export default function Hero() {
                 <a
                   href="/assets/docs/surya-cv.pdf"
                   download="surya-cv.pdf"
-                  className="inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-xl font-bold text-sm
-                    border border-[rgb(var(--accent2-rgb)_/_0.5)] text-[var(--accent-secondary)] hover:bg-[rgb(var(--accent2-rgb)_/_0.08)] hover:border-[var(--accent-secondary)] hover:shadow-[0_4px_14px_rgb(var(--accent2-rgb)_/_0.18)]
-                    dark:border-[rgb(var(--accent2-rgb)_/_0.4)] dark:text-[var(--accent-secondary)] dark:hover:bg-[rgb(var(--accent2-rgb)_/_0.08)] dark:hover:border-[var(--accent-secondary)] dark:hover:shadow-[0_4px_14px_rgb(var(--accent2-rgb)_/_0.22)]
+                  className="inline-flex items-center justify-center gap-2 px-3 sm:px-6 md:px-4 lg:px-6 py-3 sm:py-3.5 rounded-xl font-bold text-[13px] sm:text-sm whitespace-nowrap
+                    border border-[var(--card-border)] bg-[var(--surface-raised)] text-[var(--text-primary)] hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] hover:shadow-[0_4px_14px_var(--glow-green)]
                     transition-all duration-300 w-full sm:w-auto"
                 >
-                  <Download className="w-4 h-4" />
-                  Download Resume
+                  <Download className="w-4 h-4 shrink-0" />
+                  <span className="sm:hidden">Resume</span><span className="max-sm:hidden">Download Resume</span>
                 </a>
               </Magnetic>
               <Magnetic>
-                <Link
-                  to="/daily"
-                  className="inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-xl font-bold text-sm
-                    border border-[rgb(var(--accent2-rgb)_/_0.5)] text-[var(--accent-secondary)] hover:bg-[rgb(var(--accent2-rgb)_/_0.08)] hover:border-[var(--accent-secondary)] hover:shadow-[0_4px_14px_rgb(var(--accent2-rgb)_/_0.18)]
-                    dark:border-[rgb(var(--accent2-rgb)_/_0.4)] dark:text-[var(--accent-secondary)] dark:hover:bg-[rgb(var(--accent2-rgb)_/_0.08)] dark:hover:border-[var(--accent-secondary)] dark:hover:shadow-[0_4px_14px_rgb(var(--accent2-rgb)_/_0.22)]
+                <a
+                  href="#practice"
+                  onClick={(e) => { e.preventDefault(); document.getElementById('practice')?.scrollIntoView({ behavior: 'smooth' }); }}
+                  className="inline-flex items-center justify-center gap-2 px-3 sm:px-6 md:px-4 lg:px-6 py-3 sm:py-3.5 rounded-xl font-bold text-[13px] sm:text-sm whitespace-nowrap
+                    border border-[var(--card-border)] bg-[var(--surface-raised)] text-[var(--text-primary)] hover:border-[var(--accent-primary)] hover:text-[var(--accent-primary)] hover:shadow-[0_4px_14px_var(--glow-green)]
                     transition-all duration-300 w-full sm:w-auto"
                 >
-                  <Brain className="w-4 h-4" />
-                  Daily QA Challenge
-                </Link>
-              </Magnetic>
-              <Magnetic>
-                <Link
-                  to="/exam"
-                  className="inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-xl font-bold text-sm
-                    border border-[rgb(var(--accent2-rgb)_/_0.5)] text-[var(--accent-secondary)] hover:bg-[rgb(var(--accent2-rgb)_/_0.08)] hover:border-[var(--accent-secondary)] hover:shadow-[0_4px_14px_rgb(var(--accent2-rgb)_/_0.18)]
-                    dark:border-[rgb(var(--accent2-rgb)_/_0.4)] dark:text-[var(--accent-secondary)] dark:hover:bg-[rgb(var(--accent2-rgb)_/_0.08)] dark:hover:border-[var(--accent-secondary)] dark:hover:shadow-[0_4px_14px_rgb(var(--accent2-rgb)_/_0.22)]
-                    transition-all duration-300 w-full sm:w-auto"
-                >
-                  <ClipboardCheck className="w-4 h-4" />
-                  ISTQB Mock Exam
-                </Link>
+                  <GraduationCap className="w-4 h-4 shrink-0" />
+                  <span className="sm:hidden">Practice QA</span><span className="max-sm:hidden">Practice QA Free</span>
+                </a>
               </Magnetic>
             </div>
           </motion.div>
@@ -316,8 +290,10 @@ export default function Hero() {
             initial={{ opacity: 0, x: 30 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.7, delay: 0.15 }}
-            className="flex flex-col gap-4"
+            className="flex flex-col gap-4 md:pt-2 xl:pt-0"
           >
+            {wide && (
+              <>
             <HeroPipeline />
 
             <div className="rounded-2xl overflow-hidden
@@ -345,14 +321,17 @@ export default function Hero() {
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-3">
+              </>
+            )}
+
+            <div className="grid grid-cols-3 md:grid-cols-1 xl:grid-cols-3 gap-2 sm:gap-3 md:w-40 lg:w-52 xl:w-auto">
               {STATS.map((stat, i) => (
                 <motion.div
                   key={stat.label}
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.45, delay: 0.5 + i * 0.1 }}
-                  className="rounded-xl p-3 text-center
+                  className="rounded-xl px-2 py-2.5 sm:p-3 md:px-4 md:py-3.5 xl:p-3 text-center
                     border border-[var(--border-color)] bg-[var(--bg-secondary)] shadow-[0_2px_8px_rgba(0,0,0,0.04)]
                     dark:border-[rgba(255,255,255,0.08)] dark:bg-[rgba(255,255,255,0.03)] dark:shadow-none
                     transition-colors duration-350"
@@ -360,7 +339,7 @@ export default function Hero() {
                   <div className="text-lg sm:text-xl font-black font-mono" style={{ color: stat.hex }}>
                     <CountUp to={stat.value} suffix={stat.suffix} />
                   </div>
-                  <div className="text-[10px] font-mono text-[var(--text-secondary)] dark:text-[var(--text-tertiary)] mt-0.5 leading-tight">{stat.label}</div>
+                  <div className="text-[10px] font-mono text-[var(--text-secondary)] dark:text-[var(--text-tertiary)] mt-0.5 leading-tight whitespace-nowrap">{stat.label}</div>
                 </motion.div>
               ))}
             </div>

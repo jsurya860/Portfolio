@@ -325,6 +325,16 @@ export function computeStats(store: Store, today: Date): Stats {
   };
 }
 
+/**
+ * Read-only summary for the homepage: has this player answered today, and
+ * their streak. Uses the browser copy only, and never creates a store.
+ */
+export function dailySummary(userId: string, now: Date = new Date()): { today: boolean; streak: number } | null {
+  const saved = readJson<unknown>(PREFIX + userId);
+  if (!isStore(saved)) return null;
+  return { today: answeredOnDay(saved.days[dateKey(now)]), streak: computeStats(saved, now).streak };
+}
+
 /** True when today's question has been answered (used by the floating Daily button). */
 export function answeredToday(now: Date = new Date()): boolean {
   // Read only: opening the homepage must not set anyone's Day 1.
@@ -340,7 +350,7 @@ export function answeredToday(now: Date = new Date()): boolean {
 
 export function shareText(correct: boolean, streak: number): string {
   const lines = [
-    correct ? `I answered today's QA Question of the Day correctly.` : `I missed today's QA Question of the Day.`,
+    correct ? `I answered today's QA Daily question correctly.` : `I missed today's QA Daily question.`,
     streak > 1 ? `Streak: ${streak} days in a row.` : null,
     'One ISTQB-style testing question a day:',
     'https://joshisurya.com.np/daily',

@@ -124,11 +124,11 @@ function PipelineNode({
 
 // ─── Connector line ───────────────────────────────────────────────────────────
 
-function PipelineConnector({ active, reduced, isDark }: { active: boolean; reduced: boolean; isDark: boolean }) {
+function PipelineConnector({ active, reduced, isDark, compact = false }: { active: boolean; reduced: boolean; isDark: boolean; compact?: boolean }) {
   return (
     <div
       aria-hidden="true"
-      className="flex-shrink-0 mt-[15px] sm:mt-[23px] mx-0.5 sm:mx-1.5 w-2.5 sm:w-7"
+      className={`flex-shrink-0 mt-[15px] sm:mt-[23px] mx-0.5 sm:mx-1.5 ${compact ? 'w-2.5 sm:w-4' : 'w-2.5 sm:w-7'}`}
     >
       <div
         className="w-full h-px relative overflow-hidden"
@@ -148,7 +148,8 @@ function PipelineConnector({ active, reduced, isDark }: { active: boolean; reduc
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
-export default function HeroPipeline() {
+/** `bare`: no window chrome or frame, for use inside another card. */
+export default function HeroPipeline({ bare = false }: { bare?: boolean }) {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
   const prefersReduced = useReducedMotion() ?? false;
@@ -220,7 +221,7 @@ export default function HeroPipeline() {
       aria-label="Animated CI/CD pipeline showing code, build, tests, integration, QA gate, and deployment stages"
     >
       {/* Window chrome */}
-      <div className="flex items-center gap-2 mb-3" aria-hidden="true">
+      {!bare && <div className="flex items-center gap-2 mb-3" aria-hidden="true">
         <div className="flex gap-1.5 items-center">
           <div className="w-2.5 h-2.5 rounded-full bg-[var(--accent-error)]" />
           <div className="w-2.5 h-2.5 rounded-full bg-[var(--accent-warning)]" />
@@ -229,11 +230,11 @@ export default function HeroPipeline() {
         <span className="text-[11px] font-mono font-semibold text-[var(--text-secondary)] tracking-widest uppercase select-none">
           ci / cd · pipeline
         </span>
-      </div>
+      </div>}
 
       {/* Card */}
-      <div className="rounded-2xl border border-[var(--border-color)] dark:border-[rgba(255,255,255,0.07)] bg-[rgb(var(--bg-rgb)_/_0.8)] dark:bg-[rgba(255,255,255,0.03)] overflow-x-auto">
-        <div className="p-3 sm:p-6">
+      <div className={bare ? 'overflow-x-auto' : 'rounded-2xl border border-[var(--border-color)] dark:border-[rgba(255,255,255,0.07)] bg-[rgb(var(--bg-rgb)_/_0.8)] dark:bg-[rgba(255,255,255,0.03)] overflow-x-auto'}>
+        <div className={bare ? 'pt-1' : 'p-3 sm:p-6'}>
           {/* Stage row */}
           <div className="flex items-start justify-between sm:justify-center">
             {STAGES.map((stage, i) => (
@@ -250,6 +251,7 @@ export default function HeroPipeline() {
                     active={statuses[i] === 'pass'}
                     reduced={prefersReduced}
                     isDark={isDark}
+                    compact={bare}
                   />
                 )}
               </div>

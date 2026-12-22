@@ -1,0 +1,7 @@
+[
+  {"id": "daily", "to": "/daily", "name": "QA Daily", "nav": "QA Daily", "note": "One ISTQB-style question a day. Learn why, and build a streak.", "hint": "Today’s question"},
+  {"id": "exam", "to": "/exam", "name": "ISTQB Mock Exam", "nav": "Mock Exam", "note": "40 questions in 60 minutes, scored like the real CTFL exam.", "end": true, "hint": "40 questions, 60 minutes"},
+  {"id": "resources", "to": "/exam/resources", "name": "Exam Resources", "nav": "Exam Resources", "note": "Theory notes for every CTFL chapter, in plain words.", "hint": "Theory by chapter"},
+  {"id": "tools", "to": "/tools", "name": "QA Tools", "nav": "Tools", "note": "Test case generator, boundary values, JSON checker and more.", "hint": "Generators and checkers"},
+  {"id": "hunt", "to": "/playground", "name": "Bug Hunt", "nav": "Bug Hunt", "note": "Find planted bugs on a tester’s journey across Nepal, from the far west to Everest.", "hint": "A bug-hunting journey across Nepal"}
+]

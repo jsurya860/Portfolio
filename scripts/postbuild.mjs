@@ -19,12 +19,8 @@ const today = new Date().toISOString().slice(0, 10);
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-const HUB = [
-  ['/', 'Portfolio'],
-  ['/daily', 'QA Question of the Day'],
-  ['/tools', 'Free QA tools'],
-  ['/playground', 'Bug Hunt'],
-];
+// Same list as the site's menus (src/content/hub.json).
+const HUB = [['/', 'Portfolio'], ...JSON.parse(readFileSync(join(root, 'src/content/hub.json'), 'utf8')).map((a) => [a.to, a.name])];
 
 const shellStyle = 'max-width:760px;margin:0 auto;padding:96px 24px;color:#d4d4d8;font-family:system-ui,sans-serif;line-height:1.6;background:#050506';
 const nav = `<nav aria-label="Site">${HUB.map(([href, label]) => `<a href="${href}" style="color:#4ade80;margin-right:16px">${esc(label)}</a>`).join('')}</nav>`;

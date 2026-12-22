@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { BookOpen, CircleCheck, ClipboardCheck, GraduationCap, PencilRuler } from 'lucide-react';
+import { CircleCheck, GraduationCap, PencilRuler } from 'lucide-react';
 import { answeredToday } from '../daily/daily';
 import { track } from '../lib/analytics';
+import { HUB } from '../content/hub';
 
-const LINKS = [
-  { to: '/exam', label: 'Mock exam', note: '40 questions, 60 minutes', Icon: ClipboardCheck },
-  { to: '/exam/resources', label: 'Exam resources', note: 'Theory by chapter', Icon: BookOpen },
-];
+// QA Daily has its own button; the menu lists the other practice areas.
+const LINKS = HUB.filter((a) => a.id !== 'daily');
 
 /**
  * Homepage shortcut to the learning pages. Sits above the theme toggle and
@@ -20,7 +19,7 @@ export default function PracticeDock() {
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
 
-  // Whether today's question (the Daily QA Challenge) is answered, read when the dock appears.
+  // Whether today's QA Daily question is answered, read when the dock appears.
   const [doneToday, setDoneToday] = useState(false);
   useEffect(() => {
     if (!shown) return;
@@ -29,8 +28,11 @@ export default function PracticeDock() {
   }, [shown]);
 
   useEffect(() => {
+    // Appear once the hero (which has its own Practice button) has mostly left the screen.
     const onScroll = () => {
-      const past = window.scrollY > window.innerHeight * 0.7;
+      const hero = document.getElementById('home');
+      const limit = hero ? hero.offsetHeight - window.innerHeight * 0.25 : window.innerHeight * 0.7;
+      const past = window.scrollY > Math.max(limit, 120);
       setShown(past);
       if (!past) setOpen(false);
     };
@@ -61,7 +63,7 @@ export default function PracticeDock() {
   return (
     <div
       ref={root}
-      className={`practice-dock fixed right-6 bottom-[76px] z-50 flex flex-col items-end gap-2
+      className={`practice-dock fixed right-4 sm:right-6 bottom-16 sm:bottom-[76px] z-50 flex flex-col items-end gap-2
         transition-[opacity,transform] duration-300 ease-out
         ${shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2 pointer-events-none'}`}
       aria-hidden={!shown}
@@ -70,15 +72,16 @@ export default function PracticeDock() {
         to="/daily"
         tabIndex={shown ? 0 : -1}
         onClick={() => track('practice_menu', { to: '/daily', from: 'challenge_button' })}
-        title="Today's Daily QA Challenge question"
-        className={`h-10 pl-3.5 pr-4 rounded-full border inline-flex items-center gap-2 text-sm font-semibold select-none
+        title="Today's QA Daily question"
+        aria-label={doneToday ? 'QA Daily done' : 'QA Daily'}
+        className={`h-10 w-10 sm:w-auto justify-center sm:pl-3.5 sm:pr-4 rounded-full border inline-flex items-center gap-2 text-sm font-semibold select-none
           shadow-md dark:shadow-[0_4px_16px_rgba(0,0,0,0.5)] transition-colors duration-200
           ${doneToday
             ? 'border-[color-mix(in_srgb,var(--accent-primary)_45%,transparent)] bg-[rgb(var(--bg-rgb)_/_0.9)] dark:bg-[rgb(var(--bg-rgb)_/_0.85)] text-[var(--accent-primary)] backdrop-blur-md hover:border-[var(--accent-primary)]'
             : 'border-transparent bg-[var(--accent-primary)] text-white dark:text-[var(--bg-primary)] hover:bg-[var(--accent-hover)] dark:hover:bg-[var(--accent-hover)]'}`}
       >
         {doneToday ? <CircleCheck className="w-4 h-4" aria-hidden="true" /> : <PencilRuler className="w-4 h-4" aria-hidden="true" />}
-        {doneToday ? 'Challenge done' : 'Daily challenge'}
+        <span className="max-sm:hidden">{doneToday ? 'QA Daily done' : 'QA Daily'}</span>
       </Link>
       {open && (
         <nav
@@ -88,7 +91,7 @@ export default function PracticeDock() {
             border-[var(--card-border)] bg-[var(--bg-secondary)]
             shadow-[0_12px_32px_rgb(var(--bg-rgb)_/_0.12)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.5)]"
         >
-          {LINKS.map(({ to, label, note, Icon }) => (
+          {LINKS.map(({ to, nav: label, hint: note, Icon }) => (
             <Link
               key={to}
               to={to}
@@ -114,7 +117,9 @@ export default function PracticeDock() {
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-controls="practice-menu"
-        className="h-10 pl-3.5 pr-4 rounded-full border backdrop-blur-md inline-flex items-center gap-2
+        aria-label="Practice"
+        title="Practice"
+        className="h-10 w-10 sm:w-auto justify-center sm:pl-3.5 sm:pr-4 rounded-full border backdrop-blur-md inline-flex items-center gap-2
           text-sm font-semibold select-none
           border-[var(--border-color)] bg-[rgb(var(--bg-rgb)_/_0.9)] text-[var(--text-primary)]
           dark:border-[rgba(255,255,255,0.12)] dark:bg-[rgb(var(--bg-rgb)_/_0.85)]
@@ -124,7 +129,7 @@ export default function PracticeDock() {
           transition-colors duration-200"
       >
         <GraduationCap className="w-4 h-4" aria-hidden="true" />
-        Practice
+        <span className="max-sm:hidden">Practice</span>
       </button>
     </div>
   );

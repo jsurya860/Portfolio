@@ -187,7 +187,7 @@ export default function Daily() {
 
   const nativeShare = async () => {
     try {
-      await navigator.share({ title: 'QA Question of the Day', text });
+      await navigator.share({ title: 'QA Daily', text });
       track('share', { channel: 'native', from: 'daily' });
     } catch {
       /* cancelled */

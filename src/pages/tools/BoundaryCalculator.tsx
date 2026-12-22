@@ -173,7 +173,7 @@ export default function BoundaryCalculator() {
 
       <ToolFooter>
         <p>Developers often write <code>&gt;</code> where they meant <code>&gt;=</code>. Boundary values catch exactly that, which is why ISTQB exams ask about them so often.</p>
-        <p style={{ marginTop: 10 }}>Test yourself: today’s <Link className="accent" to="/daily">QA Question of the Day</Link> might be about boundaries.</p>
+        <p style={{ marginTop: 10 }}>Test yourself: today’s <Link className="accent" to="/daily">QA Daily</Link> question might be about boundaries.</p>
       </ToolFooter>
     </PageShell>
   );

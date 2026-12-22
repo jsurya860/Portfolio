@@ -1,29 +1,40 @@
-import { Star, GitFork, ExternalLink, Github } from 'lucide-react';
+import { Star, GitFork, ArrowUpRight, Github } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { fetchGithubRepos, type GithubRepo, GITHUB_LANG_COLORS } from '../lib/github';
+import { fetchGithubRepos, FALLBACK_REPOS, type GithubRepo, GITHUB_LANG_COLORS } from '../lib/github';
 import { motion } from 'framer-motion';
+import SectionHeading from './SectionHeading';
 
-const ProjectSkeleton = () => (
-  <div className="group glass-card rounded-2xl p-7 animate-pulse border-[var(--border-subtle)] min-w-0 max-w-full box-border overflow-hidden">
-    <div className="flex flex-col h-full">
-      <div className="flex items-start justify-between mb-4">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-[var(--glow-green)] rounded-xl opacity-20" />
-          <div className="space-y-2">
-            <div className="h-5 w-32 bg-[var(--text-tertiary)] opacity-20 rounded" />
-            <div className="h-3 w-16 bg-[var(--text-tertiary)] opacity-10 rounded" />
-          </div>
+const pretty = (name: string) => name.replace(/[-_]+/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2');
+
+function Cover({ repo }: { repo: GithubRepo }) {
+  const lang = GITHUB_LANG_COLORS[repo.language] || 'var(--accent-primary)';
+  return (
+    <div className="proj-cover max-sm:hidden" style={{ ['--lang' as string]: lang }} aria-hidden="true">
+      <div className="proj-cover__win">
+        <div className="flex items-center gap-1.5">
+          <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-error)] opacity-70" />
+          <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-warning)] opacity-70" />
+          <span className="w-1.5 h-1.5 rounded-full bg-[var(--accent-primary)] opacity-70" />
+          <span className="ml-auto inline-flex items-center gap-1 font-mono text-[10px] text-[var(--text-tertiary)]">
+            <span className="w-2 h-2 rounded-full" style={{ background: lang }} />
+            {repo.language || 'Code'}
+          </span>
         </div>
-        <div className="w-8 h-8 bg-[var(--bg-primary)] border border-[var(--border-subtle)] rounded-lg opacity-20" />
+        <div className="proj-cover__line w-3/4" />
+        <div className="proj-cover__line w-1/2" />
+        <div className="proj-cover__line w-2/3" />
       </div>
-      <div className="space-y-2 mb-6 flex-grow">
-        <div className="h-4 w-full bg-[var(--text-tertiary)] opacity-10 rounded" />
-        <div className="h-4 w-5/6 bg-[var(--text-tertiary)] opacity-10 rounded" />
-      </div>
-      <div className="flex items-center gap-6 pt-4 border-t border-[var(--border-subtle)]">
-        <div className="h-3 w-12 bg-[var(--text-tertiary)] opacity-20 rounded" />
-        <div className="h-3 w-12 bg-[var(--text-tertiary)] opacity-20 rounded" />
-      </div>
+    </div>
+  );
+}
+
+const Skeleton = () => (
+  <div className="home-card p-3 animate-pulse">
+    <div className="h-32 rounded-xl bg-[var(--accent-soft)]" />
+    <div className="p-2 pt-4 space-y-2">
+      <div className="h-4 w-2/3 rounded bg-[var(--card-border)]" />
+      <div className="h-3 w-1/3 rounded bg-[var(--card-border)]" />
+      <div className="h-3 w-full rounded bg-[var(--card-border)]" />
     </div>
   </div>
 );
@@ -33,110 +44,59 @@ export default function Projects() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const loadData = async () => {
-      setLoading(true);
-      const githubData = await fetchGithubRepos('jsurya860');
-      if (githubData && githubData.length > 0) setRepos(githubData);
+    fetchGithubRepos('jsurya860').then((d) => {
+      setRepos(d && d.length > 0 ? d : FALLBACK_REPOS);
       setLoading(false);
-    };
-
-    loadData();
+    });
   }, []);
 
   return (
-    <section id="projects" className="py-12 sm:py-14 md:py-16 px-6 relative bg-[var(--bg-primary)] overflow-hidden transition-colors duration-500">
-      {/* System Decorations */}
-      <div className="absolute top-0 left-0 w-full h-full pointer-events-none opacity-20">
-        <div className="absolute top-[10%] left-[5%] w-64 h-64 bg-[var(--accent-primary)] blur-[120px]" />
-        <div className="absolute bottom-[10%] right-[5%] w-64 h-64 bg-[var(--accent-secondary)] blur-[120px]" />
-      </div>
+    <section id="projects" className="relative py-10 sm:py-14 md:py-20 px-5 sm:px-6">
+      <div className="max-w-6xl mx-auto">
+        <SectionHeading lead="Project" accent="Exhibits" />
 
-      <div className="max-w-6xl mx-auto relative z-10">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-          className="text-center mb-8 sm:mb-12"
-        >
-          <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight mb-4 text-[var(--text-primary)]">
-            Project <span className="text-[var(--accent-primary)]">Exhibits</span>
-          </h2>
-          <div className="w-12 h-1 bg-[var(--accent-primary)] mx-auto rounded-full shadow-[0_0_10px_var(--glow-green)]" />
-        </motion.div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {loading ? (
-            Array.from({ length: 4 }).map((_, i) => <ProjectSkeleton key={i} />)
-          ) : (
-            repos.map((repo) => (
-              <motion.div
-                key={repo.id}
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                className="group glass-card rounded-2xl p-7 hover:border-[var(--accent-primary)] transition-all duration-500 hover:shadow-[0_12px_40px_var(--glow-green)] min-w-0 max-w-full box-border overflow-hidden"
-              >
-                <div className="flex flex-col h-full">
-                  <div className="flex items-start justify-between mb-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 bg-[var(--glow-green)] border border-[var(--accent-primary)]/20 rounded-xl flex items-center justify-center text-[var(--accent-primary)]">
-                        <Github className="w-5 h-5" />
-                      </div>
-                      <div>
-                        <h3 className="text-lg font-bold text-[var(--text-primary)] transition-colors group-hover:text-[var(--accent-primary)] truncate max-w-[200px]">
-                          {repo.name}
-                        </h3>
-                        <div className="flex items-center gap-2 mt-1">
-                          <div 
-                            className="w-2.5 h-2.5 rounded-full" 
-                            style={{ backgroundColor: GITHUB_LANG_COLORS[repo.language] || 'var(--text-tertiary)' }}
-                          />
-                          <span className="text-[10px] font-bold text-[var(--text-tertiary)] uppercase tracking-widest">{repo.language}</span>
-                        </div>
-                      </div>
-                    </div>
-                    <a 
-                      href={repo.html_url} 
-                      target="_blank" 
-                      rel="noopener noreferrer"
-                      className="hidden md:flex p-2 bg-[var(--bg-primary)] border border-[var(--border-subtle)] rounded-lg text-[var(--text-secondary)] hover:text-[var(--accent-primary)] hover:border-[var(--accent-primary)]/30 transition-all font-bold text-xs items-center gap-2"
-                    >
-                      <ExternalLink className="w-4 h-4" />
-                      Code
-                    </a>
-                  </div>
-
-                  <p className="text-sm text-[var(--text-secondary)] mb-6 line-clamp-3 leading-relaxed flex-grow break-words min-w-0">
-                    {repo.description || "Building reliable software tools that help ensure applications are fast, secure, and work perfectly for every user."}
-                  </p>
-
-                  <div className="flex items-center gap-6 pt-4 border-t border-[var(--border-subtle)]">
-                    <div className="flex items-center gap-1.5 text-xs text-[var(--text-tertiary)]">
-                      <Star className="w-3.5 h-3.5 text-yellow-500" />
-                      <span className="font-mono">{repo.stargazers_count}</span>
-                    </div>
-                    <div className="flex items-center gap-1.5 text-xs text-[var(--text-tertiary)]">
-                      <GitFork className="w-3.5 h-3.5 text-[var(--accent-primary)]" />
-                      <span className="font-mono">{repo.forks_count}</span>
-                    </div>
-
-                    {/* Mobile-only Code button aligned to the right inside footer */}
-                    <div className="ml-auto md:hidden">
-                      <a
-                        href={repo.html_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="p-2 bg-[var(--bg-primary)] border border-[var(--border-subtle)] rounded-lg text-[var(--text-secondary)] hover:text-[var(--accent-primary)] hover:border-[var(--accent-primary)]/30 transition-all font-bold text-xs flex items-center gap-2"
-                      >
-                        <ExternalLink className="w-4 h-4" />
-                        Code
-                      </a>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {loading
+            ? Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} />)
+            : repos.map((repo, i) => (
+                <motion.a
+                  key={repo.id}
+                  href={repo.html_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  initial={{ opacity: 0, y: 16 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.4, delay: i * 0.06 }}
+                  className="home-card home-card--link group p-3 flex flex-col min-w-0"
+                >
+                  <Cover repo={repo} />
+                  <div className="flex flex-col flex-1 px-2 pt-2 sm:pt-4 pb-2">
+                    <h3 className="text-[15px] font-bold text-[var(--text-primary)] truncate capitalize" title={repo.name}>{pretty(repo.name)}</h3>
+                    <p className="mt-0.5 text-xs font-medium text-[var(--accent-primary)]">{repo.language || 'Repository'}</p>
+                    <p className="mt-2 text-[13px] leading-relaxed text-[var(--text-secondary)] line-clamp-2 flex-1">
+                      {repo.description || 'Building reliable software tools that help ensure applications are fast, secure, and work for every user.'}
+                    </p>
+                    <div className="mt-4 flex items-center gap-3 text-xs text-[var(--text-tertiary)]">
+                      <span className="inline-flex items-center gap-1 font-semibold text-[var(--accent-primary)]">
+                        View project <ArrowUpRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                      </span>
+                      {repo.stargazers_count >= 0 && (
+                        <>
+                          <span className="ml-auto inline-flex items-center gap-1 tabular-nums" title="Stars"><Star className="w-3.5 h-3.5" />{repo.stargazers_count}</span>
+                          <span className="inline-flex items-center gap-1 tabular-nums" title="Forks"><GitFork className="w-3.5 h-3.5" />{repo.forks_count}</span>
+                        </>
+                      )}
                     </div>
                   </div>
-                </div>
-              </motion.div>
-            ))
-          )}
+                </motion.a>
+              ))}
+        </div>
+
+        <div className="mt-8 text-center">
+          <a href="https://github.com/jsurya860" target="_blank" rel="noopener noreferrer" className="home-btn home-btn--ghost home-btn--sm">
+            <Github className="w-4 h-4" /> More on GitHub
+          </a>
         </div>
       </div>
     </section>

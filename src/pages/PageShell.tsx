@@ -2,45 +2,25 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import {
   ArrowRight,
-  BookOpen,
-  Bug,
-  ClipboardCheck,
   Github,
-  HelpCircle,
   Home,
   Linkedin,
   Mail,
   Menu,
   Terminal,
-  Wrench,
   X,
   type LucideIcon,
 } from 'lucide-react';
 import './site-base.css';
 import './pages.css';
 import { useSeo, type PageMeta } from '../lib/seo';
+import { HUB } from '../content/hub';
 import ThemeToggle from '../components/ThemeToggle';
 
 const SOCIAL: { id: string; platform: string; url: string; Icon: LucideIcon }[] = [
   { id: 'linkedin', platform: 'LinkedIn', url: 'https://linkedin.com/in/jsurya860', Icon: Linkedin },
   { id: 'github', platform: 'GitHub', url: 'https://github.com/jsurya860', Icon: Github },
   { id: 'email', platform: 'Email', url: 'mailto:jsurya860@gmail.com', Icon: Mail },
-];
-
-const HUB_ICONS: Record<string, LucideIcon> = {
-  '/daily': HelpCircle,
-  '/exam': ClipboardCheck,
-  '/exam/resources': BookOpen,
-  '/tools': Wrench,
-  '/playground': Bug,
-};
-
-const HUB_LINKS: { to: string; label: string; end?: boolean }[] = [
-  { to: '/daily', label: 'Daily' },
-  { to: '/exam', label: 'Mock Exam', end: true },
-  { to: '/exam/resources', label: 'Exam Resources' },
-  { to: '/tools', label: 'Tools' },
-  { to: '/playground', label: 'Bug Hunt' },
 ];
 
 function ShellNav() {
@@ -50,9 +30,9 @@ function ShellNav() {
       <nav aria-label="Main" className="site-nav__inner">
         <Link to="/" className="site-nav__brand">Surya Joshi</Link>
         <ul className="site-nav__links">
-          {HUB_LINKS.map((l) => (
+          {HUB.map((l) => (
             <li key={l.to}>
-              <NavLink to={l.to} end={l.end} className={({ isActive }) => (isActive ? 'is-active' : '')}>{l.label}</NavLink>
+              <NavLink to={l.to} end={l.end} className={({ isActive }) => (isActive ? 'is-active' : '')}>{l.nav}</NavLink>
             </li>
           ))}
         </ul>
@@ -72,8 +52,8 @@ function ShellNav() {
       {open && (
         <ul className="site-nav__sheet">
           <li><Link to="/" onClick={() => setOpen(false)}>Portfolio</Link></li>
-          {HUB_LINKS.map((l) => (
-            <li key={l.to}><Link to={l.to} onClick={() => setOpen(false)}>{l.label}</Link></li>
+          {HUB.map((l) => (
+            <li key={l.to}><Link to={l.to} onClick={() => setOpen(false)}>{l.nav}</Link></li>
           ))}
         </ul>
       )}
@@ -137,15 +117,12 @@ function ShellFooter() {
         <div className="shell-footer__bottom">
           <span>© {year} Surya Joshi</span>
           <nav aria-label="Learn" className="shell-footer__links">
-            {HUB_LINKS.map((l) => {
-              const Icon = HUB_ICONS[l.to] ?? HelpCircle;
-              return (
-                <Link key={l.to} to={l.to}>
-                  <Icon className="w-3.5 h-3.5" aria-hidden="true" />
-                  {l.label}
-                </Link>
-              );
-            })}
+            {HUB.map(({ to, nav, Icon }) => (
+              <Link key={to} to={to}>
+                <Icon className="w-3.5 h-3.5" aria-hidden="true" />
+                {nav}
+              </Link>
+            ))}
           </nav>
           <span className="shell-footer__status"><span className="status-dot" />All tests passing</span>
         </div>
