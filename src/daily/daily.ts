@@ -1,11 +1,13 @@
 import { STARTER_QUESTIONS, type DailyQuestion } from './questions';
 
 /*
- * QA Daily: one question a day, per visitor.
+ * QA Daily: one question a day, per player.
  *
- * Everything lives in this browser's localStorage under one key, so each
- * visitor (each browser) has their own Day 1, questions, answers and streak.
- * Nothing is shared between visitors and nothing is sent to a server.
+ * Players verify their email first (the same account as Bug Hunt). Each
+ * player's Day 1, questions, answers and streak are saved in their own row in
+ * the database (daily_progress, readable only by them) and cached in this
+ * browser under a key per player, so two people on one browser never see
+ * each other's progress. With nobody signed in there is no progress at all.
  *
  * The question for each day is assigned once and stored. History therefore
  * never shifts when the question bank changes (questions added, hidden or
@@ -13,7 +15,11 @@ import { STARTER_QUESTIONS, type DailyQuestion } from './questions';
  * missed-questions list all read the same records.
  */
 
-const STORE_KEY = 'qa-daily-v2';
+/** Progress from before sign-in existed: moved into the first player who signs in on this browser. */
+const LEGACY_KEY = 'qa-daily-v2';
+const PREFIX = 'qa-daily-v2:';
+/** The last player who used QA Daily here, so the homepage button can show "done today". */
+const LAST_OWNER = 'qa-daily-owner';
 // Version 1 keys, migrated once into version 2.
 const V1_ANSWERS = 'qa-daily-v1';
 const V1_PRACTICE = 'qa-daily-practice-v1';
@@ -78,18 +84,66 @@ function readJson<T>(key: string): T | null {
 }
 
 let memory: Store | null = null; // used when storage is blocked
+let owner: string | null = null;
+let onWrite: ((s: Store) => void) | null = null;
 
-function write(store: Store): Store {
-  memory = store;
+/** The localStorage key of the current player's cache, or null when nobody is signed in. */
+export function dailyStoreKey(): string | null {
+  return owner ? PREFIX + owner : null;
+}
+
+/**
+ * Whose progress QA Daily shows: a player's user id, 'guest' (when the site
+ * is built to allow play without signing in), or null (nobody).
+ */
+export function setDailyOwner(id: string | null): void {
+  if (id === owner) return;
+  owner = id;
+  memory = null;
+  if (!id) return;
   try {
-    localStorage.setItem(STORE_KEY, JSON.stringify(store));
+    localStorage.setItem(LAST_OWNER, id);
+    if (id === 'guest') return;
+    // Progress saved here before sign-in belongs to the first player who signs in.
+    const legacy = localStorage.getItem(LEGACY_KEY);
+    if (!localStorage.getItem(PREFIX + id)) {
+      if (legacy) localStorage.setItem(PREFIX + id, legacy);
+      else {
+        const v1 = migrateV1();
+        if (v1) localStorage.setItem(PREFIX + id, JSON.stringify(v1));
+      }
+    }
+    [LEGACY_KEY, V1_ANSWERS, V1_PRACTICE, V1_START].forEach((k) => localStorage.removeItem(k));
   } catch {
-    /* storage full or blocked: keep it for this visit */
+    /* storage blocked */
   }
+}
+
+/** Called after every save, so the page can send the change to the database. */
+export function setDailyWriteHook(fn: ((s: Store) => void) | null): void {
+  onWrite = fn;
+}
+
+function write(store: Store, notify = true): Store {
+  memory = store;
+  const key = dailyStoreKey();
+  if (key) {
+    try {
+      localStorage.setItem(key, JSON.stringify(store));
+    } catch {
+      /* storage full or blocked: keep it for this visit */
+    }
+  }
+  if (notify) onWrite?.(store);
   return store;
 }
 
-function isStore(x: unknown): x is Store {
+/** Replaces the cache with a copy from the database (without sending it back). */
+export function adoptStore(store: Store): Store {
+  return write(store, false);
+}
+
+export function isStore(x: unknown): x is Store {
   const s = x as Store;
   return !!s && s.v === 2 && KEY_RE.test(s.start) && typeof s.days === 'object' && typeof s.practice === 'object';
 }
@@ -122,13 +176,41 @@ function migrateV1(): Store | null {
   return store;
 }
 
-/** This visitor's saved progress. Day 1 is set the first time they open QA Daily. */
+/** This player's saved progress. Day 1 is set the first time they open QA Daily. */
 export function loadStore(today: Date = new Date()): Store {
-  const saved = readJson<unknown>(STORE_KEY);
+  const key = dailyStoreKey();
+  const saved = key ? readJson<unknown>(key) : null;
   if (isStore(saved)) return saved;
   if (memory) return memory;
-  const migrated = migrateV1();
-  return write(migrated ?? { v: 2, start: dateKey(today), days: {}, practice: {} });
+  const fresh: Store = { v: 2, start: dateKey(today), days: {}, practice: {} };
+  // Nobody signed in: an empty, unsaved store.
+  return key ? write(fresh) : fresh;
+}
+
+/**
+ * Combines two copies of the same player's progress (this browser and the
+ * database): the earlier Day 1, every answered day (an on-the-day answer wins
+ * over none), and the latest practice attempt per day. For an unanswered
+ * day the database copy wins, so every device shows the same question.
+ */
+export function mergeStores(local: Store, server: Store): Store {
+  const start = local.start < server.start ? local.start : server.start;
+  const days: Record<string, DayRecord> = { ...local.days };
+  for (const [k, sd] of Object.entries(server.days)) {
+    const ld = days[k];
+    if (!ld) days[k] = sd;
+    else if (answeredOnDay(sd) && !answeredOnDay(ld)) days[k] = sd;
+    else if (answeredOnDay(sd) && answeredOnDay(ld)) days[k] = (sd.at ?? 0) <= (ld.at ?? 0) ? sd : ld;
+    else if (!answeredOnDay(ld)) days[k] = sd;
+  }
+  const practice: Record<string, PracticeRecord> = { ...local.practice };
+  for (const [k, sp] of Object.entries(server.practice)) {
+    const lp = practice[k];
+    if (!lp || sp.at > lp.at) practice[k] = sp;
+  }
+  // Drop practice for a day whose question changed.
+  for (const k of Object.keys(practice)) if (!days[k]) delete practice[k];
+  return { v: 2, start, days, practice };
 }
 
 /**
@@ -245,10 +327,15 @@ export function computeStats(store: Store, today: Date): Stats {
 
 /** True when today's question has been answered (used by the floating Daily button). */
 export function answeredToday(now: Date = new Date()): boolean {
-  // Read only: opening the homepage must not set this visitor's Day 1.
-  const saved = readJson<unknown>(STORE_KEY);
-  if (isStore(saved)) return answeredOnDay(saved.days[dateKey(now)]);
-  return !!readJson<{ answers?: Record<string, unknown> }>(V1_ANSWERS)?.answers?.[dateKey(now)];
+  // Read only: opening the homepage must not set anyone's Day 1.
+  let last: string | null = null;
+  try {
+    last = localStorage.getItem(LAST_OWNER);
+  } catch {
+    return false;
+  }
+  const saved = last ? readJson<unknown>(PREFIX + last) : null;
+  return isStore(saved) && answeredOnDay(saved.days[dateKey(now)]);
 }
 
 export function shareText(correct: boolean, streak: number): string {

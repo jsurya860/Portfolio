@@ -44,7 +44,11 @@ export default function FaviconAnimator() {
             frameIndex = (frameIndex + 1) % frames.length;
         }, 375);
 
-        return () => clearInterval(intervalId);
+        return () => {
+            clearInterval(intervalId);
+            // Leaving the homepage: put the still icon back for the other pages.
+            link.href = '/assets/icons/bug-icon.svg';
+        };
     }, [settings]);
 
     return null;

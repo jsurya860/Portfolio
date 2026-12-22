@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useReducedMotion } from 'framer-motion';
 import { Map as MLMap, Marker, NavigationControl, LngLatBounds, setWorkerUrl, type GeoJSONSource, type MapOptions } from 'maplibre-gl';
@@ -11,6 +11,7 @@ import { CITIES, COMING_SOON, type City, type LngLat } from '../journey';
 import { cityCleared, cityUnlocked, huntState, nextHunt, currentCity, levelLabel, worldOf } from '../unlock';
 import { NEPAL_OUTLINE, PROVINCES } from './nepalGeo';
 import CloudCurtain from '../CloudCurtain';
+import SidePanel from '../map/SidePanel';
 import CityPanel, { JourneyPanel } from './CityPanel';
 import { track } from '../../lib/analytics';
 import { hush, narrate, readingMs, setSound, SOUND_EVENT, soundOn, soundReady, startAmbience, stopAmbience, whoosh } from '../sound';
@@ -218,11 +219,15 @@ function markStory(id: string) {
 
 type Mode = 'loading' | 'flight' | 'clouds' | 'story' | 'city' | 'overview';
 
-export default function Map3D({ focus, onFocus, onPlay, onFail }: {
+export default function Map3D({ focus, onFocus, onPlay, onFail, controls, panelHost }: {
   focus: string | null;
   onFocus: (id: string | null) => void;
   onPlay: (world: WorldId, level: Difficulty) => void;
   onFail: () => void;
+  /** Extra controls drawn inside the map (the 3D / Flat switch). */
+  controls?: ReactNode;
+  /** Where to draw the side panel (the page's sidebar). Next to the map when missing. */
+  panelHost?: HTMLElement | null;
 }) {
   const reduce = useReducedMotion();
   const box = useRef<HTMLDivElement>(null);
@@ -650,11 +655,12 @@ export default function Map3D({ focus, onFocus, onPlay, onFail }: {
   const northUp = () => mapRef.current?.easeTo({ bearing: 0, duration: 700 });
 
   return (
-    <div className="hm m3">
+    <div className={`hm m3${panelHost ? ' is-solo' : ''}`}>
       <div className={`m3-stage is-${mode}`}>
         <div ref={box} className="m3-map" aria-label="3D map of Nepal" role="region" />
 
         {mode === 'loading' && <div className="m3-loading">Loading the mountains…</div>}
+        {controls}
         <CloudCurtain open={cloudsOpen} />
 
         {mode === 'flight' && (
@@ -745,13 +751,13 @@ export default function Map3D({ focus, onFocus, onPlay, onFail }: {
         </nav>
       </div>
 
-      <aside className="hm-panel" aria-live="polite">
+      <SidePanel host={panelHost}>
         {mode === 'overview' ? (
           <JourneyPanel next={next} onTravel={(c) => travel(c)} onPlay={onPlay} />
         ) : (
           <CityPanel city={city} onPlay={onPlay} onNext={(c) => travel(c)} />
         )}
-      </aside>
+      </SidePanel>
 
       {/* Marker contents, rendered into the map's marker elements */}
       {CITIES.map((c, i) =>

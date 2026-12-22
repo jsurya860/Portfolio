@@ -1,23 +1,33 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, Copy, Flame, Linkedin, Share2 } from 'lucide-react';
+import { Check, Copy, Flame, Linkedin, Lock, Share2, ShieldCheck } from 'lucide-react';
 import PageShell from './PageShell';
 import { pageMeta } from '../lib/seo';
 import { track } from '../lib/analytics';
 import { useQuestionBank } from '../daily/useQuestionBank';
 import { CHAPTERS, loadHistory } from '../exam/exam';
+import { usePlayer } from '../hunt/usePlayer';
+import SignInModal from '../hunt/SignInModal';
+import { needsNickname, REQUIRE_SIGN_IN } from '../lib/huntApi';
+import SignOutButton from '../hunt/SignOutButton';
+import { flushDaily, pullDaily, pushDaily } from '../lib/dailyApi';
 import {
   addDays,
   answerDay,
   answeredOnDay,
+  adoptStore,
   computeStats,
+  dailyStoreKey,
   dateKey,
   dayNumber,
   isCleared,
   loadStore,
+  mergeStores,
   msUntilTomorrow,
   practiseDay,
   questionOf,
+  setDailyOwner,
+  setDailyWriteHook,
   shareText,
   syncDays,
   type DailyQuestion,
@@ -82,21 +92,69 @@ export default function Daily() {
   const { bank, ready } = useQuestionBank();
   const [today] = useState(() => new Date());
   const todayKey = dateKey(today);
+  const { player, ready: playerReady, refresh } = usePlayer();
+  // QA Daily needs the same one-time email check as Bug Hunt.
+  const allowed = !REQUIRE_SIGN_IN || (!!player && !needsNickname(player));
+  const ownerId = player?.userId ?? (REQUIRE_SIGN_IN ? null : 'guest');
+  const [asking, setAsking] = useState(false);
   const [store, setStore] = useState<Store>(() => loadStore(today));
+  /** The player's progress has been loaded from the database (or it can't be reached). */
+  const [loaded, setLoaded] = useState(false);
   const [synced, setSynced] = useState(false);
   const [copied, setCopied] = useState(false);
   const [practice, setPractice] = useState<{ key: string; picked: number | null } | null>(null);
 
-  // Give each day from this visitor's Day 1 to today its question, once the final bank is known.
+  // Whose progress this is. Every save goes to that player's private row in the database.
   useEffect(() => {
-    if (!ready) return;
+    if (!playerReady) return;
+    let alive = true;
+    setLoaded(false);
+    setSynced(false);
+    // Nothing is sent until the database copy has been read, so it's never overwritten by a blank start.
+    setDailyWriteHook(null);
+    setDailyOwner(ownerId);
+    setStore(loadStore(today));
+    if (!player) {
+      setLoaded(!!ownerId);
+      return;
+    }
+    const userId = player.userId;
+    pullDaily(userId).then((server) => {
+      if (!alive) return;
+      const local = loadStore(today);
+      const merged = server ? mergeStores(local, server) : local;
+      setStore(adoptStore(merged));
+      // Database unreachable: keep to this browser for now rather than risk overwriting the saved copy.
+      if (server !== undefined) setDailyWriteHook((s) => pushDaily(userId, s));
+      // First time on this account, or this browser had answers the database didn't: send them up.
+      if (server === null || (server && JSON.stringify(merged) !== JSON.stringify(server))) pushDaily(userId, merged);
+      setLoaded(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [playerReady, ownerId, player, today]);
+
+  useEffect(() => {
+    const hide = () => document.visibilityState === 'hidden' && flushDaily();
+    document.addEventListener('visibilitychange', hide);
+    return () => {
+      document.removeEventListener('visibilitychange', hide);
+      flushDaily();
+      setDailyWriteHook(null);
+    };
+  }, []);
+
+  // Give each day from the player's Day 1 to today its question, once the final bank and their saved progress are known.
+  useEffect(() => {
+    if (!ready || !loaded) return;
     setStore(syncDays(bank, today));
     setSynced(true);
-  }, [ready, bank, today]);
+  }, [ready, loaded, bank, today]);
 
   // Another tab answered or practised: pick up its changes so the two never disagree.
   useEffect(() => {
-    const onStorage = (e: StorageEvent) => { if (e.key === 'qa-daily-v2') setStore(loadStore(today)); };
+    const onStorage = (e: StorageEvent) => { if (e.key && e.key === dailyStoreKey()) setStore(loadStore(today)); };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
   }, [today]);
@@ -108,7 +166,7 @@ export default function Daily() {
   const stats = computeStats(store, today);
 
   const pick = (i: number) => {
-    if (!q) return;
+    if (!q || !allowed) return;
     const correct = i === q.answer;
     setStore(answerDay(todayKey, i, correct));
     track('quiz_answer', { question_id: q.id, correct, day: n });
@@ -157,7 +215,21 @@ export default function Daily() {
       <div className="daily-layout">
         <main className="daily-main">
           <div className="card">
-            {!synced || !q ? (
+            {!playerReady ? (
+              <p className="muted">Loading…</p>
+            ) : !allowed ? (
+              <div className="daily-gate">
+                <Lock className="w-6 h-6" aria-hidden="true" />
+                <h2 className="quiz-q">{player ? 'Pick your nickname to start' : 'Verify your email to start your streak'}</h2>
+                <p className="muted">
+                  QA Daily keeps your Day 1, answers and streak in your own account, so they follow you to any device and nobody else can see them.
+                  It’s a one-time check with a code sent to your email. The same account plays Bug Hunt.
+                </p>
+                <button type="button" className="btn btn--primary" onClick={() => setAsking(true)}>
+                  <ShieldCheck className="w-4 h-4" aria-hidden="true" /> {player ? 'Pick a nickname' : 'Verify my email'}
+                </button>
+              </div>
+            ) : !synced || !q ? (
               <p className="muted">Loading today’s question…</p>
             ) : (
               <QuestionCard q={q} picked={picked} onPick={pick} label={`Day ${n}`} />
@@ -242,7 +314,13 @@ export default function Daily() {
                 );
               })}
             </div>
-            <p className="muted small" style={{ marginTop: 10 }}>Answered and Correct include past questions answered in practice. Streaks count answers on the day. Saved in this browser only.</p>
+            <p className="muted small" style={{ marginTop: 10 }}>Answered and Correct include past questions answered in practice. Streaks count answers on the day. Saved to your account; only you can see it.</p>
+            {player?.nickname && allowed && (
+              <p className="muted small" style={{ marginTop: 8 }}>
+                Signed in as <strong>{player.nickname}</strong> ·{' '}
+                <SignOutButton className="link-btn">Sign out</SignOutButton>
+              </p>
+            )}
           </div>
 
           <div className="card exam-cta">
@@ -318,6 +396,10 @@ export default function Daily() {
           </div>
         </aside>
       </div>
+
+      {asking && !allowed && (
+        <SignInModal player={player} purpose="daily" onClose={() => setAsking(false)} onSignedIn={refresh} />
+      )}
     </PageShell>
   );
 }

@@ -62,6 +62,12 @@
       "heading": "Bug Hunt playground"
     },
     {
+      "path": "/playground/leaderboard",
+      "title": "Top Testers — the full Bug Hunt leaderboard | Surya Joshi",
+      "description": "Every tester on the Bug Hunt board: points, hunts cleared, bugs found and perfect runs, all-time or this week.",
+      "heading": "Top Testers"
+    },
+    {
       "path": "/exam",
       "title": "Free ISTQB CTFL Mock Exams — timed, 40 questions | Surya Joshi",
       "description": "Free timed ISTQB Foundation Level (CTFL v4.0) style mock exams: 40 questions in 60 minutes, pass mark 26, with a score, chapter breakdown and explanations.",

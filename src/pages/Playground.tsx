@@ -1,17 +1,18 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Box, CheckCircle2, Crosshair, List, Lock, Map as MapIcon, MousePointerClick, Search, Trophy, X } from 'lucide-react';
+import { Lock, X } from 'lucide-react';
 import PageShell from './PageShell';
 import Mission from '../hunt/Mission';
 import Leaderboard from '../hunt/Leaderboard';
 import PlayerBar from '../hunt/PlayerBar';
+import HowToPlay from '../hunt/HowToPlay';
+import SummitArt from '../hunt/SummitArt';
 import SignInModal from '../hunt/SignInModal';
-import CityPanel from '../hunt/map3d/CityPanel';
 import FlatMap from '../hunt/map/FlatMap';
+import MapViewSwitch, { type MapView } from '../hunt/map/MapViewSwitch';
 import { usePlayer } from '../hunt/usePlayer';
 import { WORLDS, findWorld } from '../hunt/worlds';
 import { DIFFICULTIES, type Difficulty, type WorldId } from '../hunt/types';
-import { getBest } from '../hunt/progress';
 import { CITIES, HUNTS, findHunt } from '../hunt/journey';
 import { blocker, huntLabel } from '../hunt/unlock';
 import { needsNickname, REQUIRE_SIGN_IN } from '../lib/huntApi';
@@ -23,7 +24,6 @@ const Map3D = lazy(() => import('../hunt/map3d/Map3D'));
 
 const LEVELS = DIFFICULTIES.map((d) => d.id);
 const VIEW_KEY = 'bug-hunt-view-v3';
-type View = '3d' | 'flat' | 'list';
 
 export default function Playground() {
   const [params, setParams] = useSearchParams();
@@ -38,11 +38,11 @@ export default function Playground() {
   const world = requested && !lock && !needsSignIn ? requested : undefined;
   const focus = params.get('c');
   const [note, setNote] = useState<string | null>(null);
+  const [panelHost, setPanelHost] = useState<HTMLDivElement | null>(null);
   const [pending, setPending] = useState<{ w: WorldId; l: Difficulty } | null>(null);
-  const [view, setView] = useState<View>(() => {
+  const [view, setView] = useState<MapView>(() => {
     try {
-      const v = localStorage.getItem(VIEW_KEY);
-      return v === 'list' || v === 'flat' ? v : '3d';
+      return localStorage.getItem(VIEW_KEY) === 'flat' ? 'flat' : '3d';
     } catch {
       return '3d';
     }
@@ -62,7 +62,7 @@ export default function Playground() {
     setParams(h ? { c: h.city.id } : {});
   };
   const setFocus = (id: string | null) => setParams(id ? { c: id } : {}, { replace: true });
-  const pickView = (v: View) => {
+  const pickView = (v: MapView) => {
     setView(v);
     try {
       localStorage.setItem(VIEW_KEY, v);
@@ -115,15 +115,12 @@ export default function Playground() {
   }
 
   const totalBugs = WORLDS.reduce((s, w) => s + w.bugs.length, 0);
-  const totalFound = WORLDS.reduce(
-    (s, w) => s + LEVELS.reduce((t, l) => t + (getBest(w.id, l)?.found ?? 0), 0),
-    0,
-  );
 
   return (
     <PageShell
       meta={pageMeta('/playground')}
       wide
+      art={<SummitArt />}
       intro={
         <p>
           A tester’s journey across Nepal, from the far west to Everest: {CITIES.length} cities, {HUNTS.length} bug hunts and {totalBugs} planted bugs and flags. The further east you go, the harder
@@ -131,61 +128,45 @@ export default function Playground() {
         </p>
       }
     >
-      <div className="hb-wrap">
-        <Leaderboard />
-        <PlayerBar player={player} ready={ready} syncing={syncing} onChange={refresh} />
-      </div>
+      {/* Main column: you, how to play and the map. Sidebar: Top Testers and the map's city panel. */}
+      <div className="hz">
+        <div className="hz-main">
+          <PlayerBar player={player} ready={ready} syncing={syncing} onChange={refresh} />
+          <HowToPlay />
 
-      <section className="hs-how" aria-label="How it works">
-        <div><Search className="w-5 h-5" aria-hidden="true" /><strong>Explore</strong><span>Read the requirements (that’s your expected result), then use the app and break things on purpose.</span></div>
-        <div><Crosshair className="w-5 h-5" aria-hidden="true" /><strong>Aim</strong><span>Press <kbd>B</kbd> (or hold <kbd>Alt</kbd>) to turn on the Bug lens.</span></div>
-        <div><MousePointerClick className="w-5 h-5" aria-hidden="true" /><strong>Report</strong><span>Click the bug. Your steps are already filled in. Add severity, expected and actual.</span></div>
-        <div><Trophy className="w-5 h-5" aria-hidden="true" /><strong>Travel</strong><span>Find half a hunt’s bugs to clear it. Clear a city to move east. Every confirmed bug counts on the board straight away.</span></div>
-      </section>
+          {note && (
+            <p className="hm-note" role="status">
+              <Lock className="w-4 h-4" aria-hidden="true" /> {note}
+              <button type="button" onClick={() => setNote(null)} aria-label="Dismiss"><X className="w-4 h-4" /></button>
+            </p>
+          )}
 
-      {note && (
-        <p className="hm-note" role="status">
-          <Lock className="w-4 h-4" aria-hidden="true" /> {note}
-          <button type="button" onClick={() => setNote(null)} aria-label="Dismiss"><X className="w-4 h-4" /></button>
-        </p>
-      )}
+          {!ready ? (
+            <div className="m3-stage-fallback" aria-busy="true" />
+          ) : view === '3d' ? (
+            <Suspense fallback={<div className="m3-stage-fallback" />}>
+              <Map3D
+                focus={focus}
+                onFocus={setFocus}
+                onPlay={play}
+                panelHost={panelHost}
+                controls={<MapViewSwitch view={view} onChange={pickView} />}
+                onFail={() => {
+                  setView('flat');
+                  setNote('The 3D map couldn’t load on this device, so here’s the flat map.');
+                }}
+              />
+            </Suspense>
+          ) : (
+            <FlatMap focus={focus} onFocus={setFocus} onPlay={play} panelHost={panelHost} controls={<MapViewSwitch view={view} onChange={pickView} />} />
+          )}
+        </div>
 
-      <div className="hm-viewbar">
-        <p className="hs-progress-line" style={{ margin: 0 }}>
-          {syncing ? <span className="muted">Loading your journey…</span> : totalFound > 0 && <><CheckCircle2 className="w-4 h-4" aria-hidden="true" /> You’ve found {totalFound} of {totalBugs} so far.</>}
-        </p>
-        <div className="hm-toggle" role="group" aria-label="View">
-          <button type="button" aria-pressed={view === '3d'} onClick={() => pickView('3d')}><Box className="w-4 h-4" aria-hidden="true" /> 3D map</button>
-          <button type="button" aria-pressed={view === 'flat'} onClick={() => pickView('flat')}><MapIcon className="w-4 h-4" aria-hidden="true" /> Flat map</button>
-          <button type="button" aria-pressed={view === 'list'} onClick={() => pickView('list')}><List className="w-4 h-4" aria-hidden="true" /> List</button>
+        <div className="hz-side">
+          <Leaderboard />
+          <div ref={setPanelHost} className="hz-panel" />
         </div>
       </div>
-
-      {!ready ? (
-        <div className="m3-stage-fallback" aria-busy="true" />
-      ) : view === '3d' ? (
-        <Suspense fallback={<div className="m3-stage-fallback" />}>
-          <Map3D
-            focus={focus}
-            onFocus={setFocus}
-            onPlay={play}
-            onFail={() => {
-              setView('flat');
-              setNote('The 3D map couldn’t load on this device, so here’s the flat map.');
-            }}
-          />
-        </Suspense>
-      ) : view === 'flat' ? (
-        <FlatMap focus={focus} onFocus={setFocus} onPlay={play} />
-      ) : (
-        <div className="hj-list">
-          {CITIES.map((c) => (
-            <section key={c.id} className="hm-panel" aria-label={c.name}>
-              <CityPanel city={c} onPlay={play} onNext={() => undefined} />
-            </section>
-          ))}
-        </div>
-      )}
 
       {pending && needsSignIn && (
         <SignInModal player={player} onClose={() => setPending(null)} onSignedIn={refresh} />

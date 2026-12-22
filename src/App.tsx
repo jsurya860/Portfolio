@@ -30,6 +30,7 @@ const JsonChecker = lazy(() => import('./pages/tools/JsonChecker'));
 const BoundaryCalculator = lazy(() => import('./pages/tools/BoundaryCalculator'));
 const TestDataGenerator = lazy(() => import('./pages/tools/TestDataGenerator'));
 const Playground = lazy(() => import('./pages/Playground'));
+const HuntLeaderboard = lazy(() => import('./pages/HuntLeaderboard'));
 const ExamHub = lazy(() => import('./pages/exam/ExamHub'));
 const ChapterTheory = lazy(() => import('./pages/exam/ChapterTheory'));
 const ExamResources = lazy(() => import('./pages/exam/ExamResources'));
@@ -155,6 +156,7 @@ function App() {
           <Route path="/tools/boundary-value-calculator" element={<BoundaryCalculator />} />
           <Route path="/tools/test-data-generator" element={<TestDataGenerator />} />
           <Route path="/playground" element={<Playground />} />
+          <Route path="/playground/leaderboard" element={<HuntLeaderboard />} />
           <Route path="/exam" element={<ExamHub />} />
           <Route path="/exam/resources" element={<ExamResources />} />
           <Route path="/exam/resources/:chapterId" element={<ChapterTheory />} />

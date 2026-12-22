@@ -2,9 +2,10 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Mail, ShieldCheck, X } from 'lucide-react';
 import { BOARD_EVENT, NICKNAME_RULE, saveNickname, sendCode, verifyCode, type Player } from '../lib/huntApi';
 import { track } from '../lib/analytics';
+import './map/map.css';
 
 /*
- * The only way into the hunt. Three steps:
+ * The only way into Bug Hunt and QA Daily (one account for both). Three steps:
  *   1. email  → we email a one-time code (OTP), no link
  *   2. code   → typed here; this browser then stays signed in
  *   3. name   → only for a new player, who still has the automatic tester_ name
@@ -13,9 +14,11 @@ import { track } from '../lib/analytics';
 
 const AUTO_NAME = /^tester_[0-9a-f]{6}(_\d{4})?$/;
 
-export default function SignInModal({ player, onClose, onSignedIn }: {
+export default function SignInModal({ player, onClose, onSignedIn, purpose = 'hunt' }: {
   player: Player | null;
   onClose: () => void;
+  /** Where the player is signing in from, for the wording. */
+  purpose?: 'hunt' | 'daily';
   /** Re-read the player after verifying or naming. */
   onSignedIn: () => void;
 }) {
@@ -78,7 +81,7 @@ export default function SignInModal({ player, onClose, onSignedIn }: {
 
   // Closing is allowed, but the hunt only starts once the player has a name.
   const kicker = step === 'name' ? 'Almost there' : 'One-time check';
-  const title = step === 'name' ? 'Pick the name shown on Top Testers' : 'Verify your email to start hunting';
+  const title = step === 'name' ? 'Pick the name shown on Top Testers' : purpose === 'daily' ? 'Verify your email to start your streak' : 'Verify your email to start hunting';
 
   return (
     <div className="hb-modal" role="dialog" aria-modal="true" aria-labelledby="hb-modal-title" onKeyDown={(e) => e.key === 'Escape' && onClose()}>
@@ -90,7 +93,7 @@ export default function SignInModal({ player, onClose, onSignedIn }: {
         {step === 'email' && (
           <form className="hb-signin" onSubmit={send}>
             <p className="hb-player__text">
-              Enter your email once. We email you a one-time code. After that this browser remembers you, and every hunt goes on the Top Testers board. Your email is never shown.
+              Enter your email once. We email you a one-time code. After that this browser remembers you. The same account keeps your QA Daily streak and your Bug Hunt points, and only you can see your progress. Your email is never shown.
             </p>
             <label className="hb-field">
               <span>Email</span>

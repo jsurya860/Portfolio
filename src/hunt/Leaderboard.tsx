@@ -1,21 +1,20 @@
 import { useEffect, useState } from 'react';
-import { Medal, WifiOff } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ArrowRight, Trophy, WifiOff } from 'lucide-react';
 import { BOARD_EVENT, fetchLeaderboard, type BoardRow, type Period } from '../lib/huntApi';
 
 /**
- * Top Testers: everyone's points, all-time or this week. Shows the top 5 at
- * first (it sits at the top of the page), with the top 20 one click away.
- * Your own row is pinned when you're outside what's shown.
+ * Top Testers: the top 5, all-time or this week, with a link to the full
+ * leaderboard page. Your own row is pinned when you're outside the top 5.
  */
 const SHORT = 5;
 export default function Leaderboard() {
   const [period, setPeriod] = useState<Period>('all');
-  const [more, setMore] = useState(false);
   const [rows, setRows] = useState<BoardRow[] | null | undefined>(undefined);
 
   useEffect(() => {
     let alive = true;
-    const load = () => fetchLeaderboard(period).then((r) => alive && setRows(r));
+    const load = () => fetchLeaderboard(period, SHORT).then((r) => alive && setRows(r));
     setRows(undefined);
     load();
     window.addEventListener(BOARD_EVENT, load);
@@ -25,15 +24,13 @@ export default function Leaderboard() {
     };
   }, [period]);
 
-  const limit = more ? 20 : SHORT;
-  const all = rows?.filter((r) => r.place <= 20) ?? [];
-  const top = all.slice(0, limit);
+  const top = rows?.filter((r) => r.place <= SHORT).slice(0, SHORT) ?? [];
   const me = rows?.find((r) => r.is_me && !top.includes(r));
 
   return (
     <section className="hb-board" aria-labelledby="hb-board-title">
       <header className="hb-board__head">
-        <h2 id="hb-board-title">Top Testers</h2>
+        <h2 id="hb-board-title"><Trophy className="w-5 h-5" aria-hidden="true" /> Top Testers</h2>
         <div className="hm-toggle" role="group" aria-label="Period">
           <button type="button" aria-pressed={period === 'all'} onClick={() => setPeriod('all')}>All time</button>
           <button type="button" aria-pressed={period === 'week'} onClick={() => setPeriod('week')}>This week</button>
@@ -58,23 +55,22 @@ export default function Leaderboard() {
           )}
         </ol>
       )}
-      {all.length > SHORT && (
-        <button type="button" className="hb-link hb-more" onClick={() => setMore(!more)} aria-expanded={more}>
-          {more ? 'Show top 5' : `Show top ${Math.min(20, all.length)}`}
-        </button>
-      )}
+      <Link to="/playground/leaderboard" className="btn btn--ghost btn--sm hb-all">
+        Full leaderboard <ArrowRight className="w-4 h-4" aria-hidden="true" />
+      </Link>
     </section>
   );
 }
 
 function Row({ r }: { r: BoardRow }) {
+  const meta = `${r.levels} ${r.levels === 1 ? 'level' : 'levels'} · ${r.bugs} ${r.bugs === 1 ? 'bug' : 'bugs'}${r.perfect ? ` · ${r.perfect}★` : ''}`;
   return (
-    <li className={`hb-row ${r.is_me ? 'is-me' : ''} ${r.place <= 3 ? `is-top is-top${r.place}` : ''}`}>
+    <li title={`${r.nickname}: ${r.score} pts · ${meta}`} className={`hb-row ${r.is_me ? 'is-me' : ''} ${r.place <= 3 ? `is-top is-top${r.place}` : ''}`}>
       <span className="hb-row__place">
-        {r.place <= 3 ? <Medal className="w-4 h-4" aria-label={`Place ${r.place}`} /> : r.place}
+        <span className="hb-badge" aria-label={`Place ${r.place}`}>{r.place}</span>
       </span>
       <span className="hb-row__name">{r.nickname}{r.is_me && <span className="hb-you">you</span>}</span>
-      <span className="hb-row__meta">{r.levels} {r.levels === 1 ? 'level' : 'levels'} · {r.bugs} bugs{r.perfect ? ` · ${r.perfect}★` : ''}</span>
+      <span className="hb-row__meta">{meta}</span>
       <strong className="hb-row__score">{r.score}</strong>
     </li>
   );

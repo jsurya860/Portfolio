@@ -1,9 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { LogOut, MapPin, Pencil, ShieldCheck, UserRound } from 'lucide-react';
-import { BOARD_EVENT, myPlace, NICKNAME_RULE, saveNickname, signOut, type Player } from '../lib/huntApi';
+import { Bug, CheckCircle2, MapPin, PencilLine, ShieldCheck, UserRound } from 'lucide-react';
+import { BOARD_EVENT, myPlace, NICKNAME_RULE, saveNickname, type Player } from '../lib/huntApi';
 import { HUNTS } from './journey';
 import { currentCity, huntCleared } from './unlock';
-import { PROGRESS_EVENT } from './progress';
+import { getBest, PROGRESS_EVENT } from './progress';
+import { WORLDS } from './worlds';
+import { DIFFICULTIES } from './types';
+import SignOutButton from './SignOutButton';
 
 /** The player's status card: how to join, or nickname, rank, points and how far across Nepal they are. */
 export default function PlayerBar({ player, ready, syncing, onChange }: {
@@ -61,35 +64,51 @@ export default function PlayerBar({ player, ready, syncing, onChange }: {
 
   const cleared = HUNTS.filter(huntCleared).length;
   const city = currentCity();
+  const totalBugs = WORLDS.reduce((n, w) => n + w.bugs.length, 0);
+  const found = WORLDS.reduce((n, w) => n + DIFFICULTIES.reduce((t, d) => t + (getBest(w.id, d.id)?.found ?? 0), 0), 0);
+  const pct = totalBugs ? Math.min(100, Math.round((found / totalBugs) * 100)) : 0;
+  const wait = syncing ? '…' : null;
 
   return (
     <div className="hb-player is-in">
-      <div className="hb-player__head">
-        <span className="hb-avatar" aria-hidden="true"><UserRound className="w-4 h-4" /></span>
-        <div>
+      <div className="hb-id">
+        <span className="hb-avatar" aria-hidden="true"><UserRound className="w-6 h-6" /></span>
+        <div className="hb-id__text">
           <p className="hb-player__title">{player.nickname}</p>
-          <p className="muted small">{rank ? `#${rank.place} on the board · ${rank.score} pts` : 'On the board · 0 pts'}</p>
+          <p className="hb-id__rank">{rank ? `#${rank.place} on the board · ${rank.score} pts` : 'On the board · 0 pts'}</p>
+          {renaming ? (
+            <form className="hb-form" onSubmit={rename}>
+              <label className="sr-only" htmlFor="hb-rename">New nickname</label>
+              <input id="hb-rename" required minLength={3} maxLength={20} pattern={NICKNAME_RULE.source.slice(1, -1)} value={nick} onChange={(e) => setNick(e.target.value)} autoFocus />
+              <button type="submit" className="btn btn--primary btn--sm">Save</button>
+              <button type="button" className="btn btn--ghost btn--sm" onClick={() => { setRenaming(false); setError(''); }}>Cancel</button>
+            </form>
+          ) : (
+            <button type="button" className="hb-link" onClick={() => { setNick(player.nickname ?? ''); setRenaming(true); }}>
+              <PencilLine className="w-3.5 h-3.5" aria-hidden="true" /> Change nickname
+            </button>
+          )}
+          {error && <p className="hb-error" role="alert">{error}</p>}
         </div>
-        <button type="button" className="btn btn--ghost btn--sm" onClick={() => signOut()} aria-label="Sign out" title="Sign out">
-          <LogOut className="w-4 h-4" aria-hidden="true" />
-        </button>
       </div>
+
+      <SignOutButton className="hb-signout" />
+
       <dl className="hb-stats">
-        <div><dt>Hunts cleared</dt><dd>{syncing ? '…' : `${cleared}/${HUNTS.length}`}</dd></div>
-        <div><dt>Now in</dt><dd><MapPin className="w-3.5 h-3.5" aria-hidden="true" /> {syncing ? 'Loading your journey…' : city.name}</dd></div>
+        <div>
+          <dt><Bug className="w-3.5 h-3.5" aria-hidden="true" /> Bugs found</dt>
+          <dd>{wait ?? <>{found}<span className="hb-stats__of">/{totalBugs}</span></>}</dd>
+          <span className="hb-stats__bar" aria-hidden="true"><span style={{ width: syncing ? 0 : `${pct}%` }} /></span>
+        </div>
+        <div>
+          <dt><CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" /> Hunts cleared</dt>
+          <dd>{wait ?? <>{cleared}<span className="hb-stats__of">/{HUNTS.length}</span></>}</dd>
+        </div>
+        <div>
+          <dt><MapPin className="w-3.5 h-3.5" aria-hidden="true" /> Now in</dt>
+          <dd>{syncing ? 'Loading…' : city.name}</dd>
+        </div>
       </dl>
-      {renaming ? (
-        <form className="hb-form" onSubmit={rename}>
-          <label className="sr-only" htmlFor="hb-rename">New nickname</label>
-          <input id="hb-rename" required minLength={3} maxLength={20} pattern={NICKNAME_RULE.source.slice(1, -1)} value={nick} onChange={(e) => setNick(e.target.value)} />
-          <button type="submit" className="btn btn--primary btn--sm">Save</button>
-        </form>
-      ) : (
-        <button type="button" className="hb-link" onClick={() => { setNick(player.nickname ?? ''); setRenaming(true); }}>
-          <Pencil className="w-3 h-3" aria-hidden="true" /> Change nickname
-        </button>
-      )}
-      {error && <p className="hb-error" role="alert">{error}</p>}
     </div>
   );
 }

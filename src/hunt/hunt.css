@@ -36,33 +36,79 @@
 .site .hs-level--super { --lv: var(--bug); }
 
 /* ── Hub ──────────────────────────────────────────────────────── */
-.site .hs-how {
-  display: grid;
-  gap: 12px;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  margin-bottom: 28px;
-}
-.site .hs-how > div {
-  display: grid;
-  gap: 4px;
-  padding: 16px;
+.site .hs-steps {
+  margin-bottom: 18px;
+  padding: 14px 16px;
   border: 1px solid var(--line);
   border-radius: 14px;
   background: var(--surface);
 }
-.site .hs-how svg { color: var(--accent); margin-bottom: 4px; }
-.site .hs-how strong { font-size: 15px; }
-.site .hs-how span { font-size: 13.5px; color: var(--fg-2); }
-
-.site .hs-progress-line {
+.site .hs-steps.is-hidden { padding-block: 8px; }
+.site .hs-steps__head {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 14px;
-  color: var(--fg-2);
-  margin-bottom: 16px;
+  justify-content: space-between;
+  gap: 12px;
 }
-.site .hs-progress-line svg { color: var(--ok); }
+.site .hs-steps__head h2 { margin: 0; font-size: 15px; font-weight: 700; }
+.site .hs-steps__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--fg-2);
+}
+.site .hs-steps__toggle:hover { color: var(--fg); background: color-mix(in srgb, var(--fg) 6%, transparent); }
+.site .hs-steps__list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.site .hs-steps__list li {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  column-gap: 10px;
+  row-gap: 4px;
+  align-items: center;
+  align-content: start;
+}
+.site .hs-steps__line {
+  height: 1px;
+  margin-right: -8px;
+  background: var(--line);
+}
+.site .hs-steps__num {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.site .hs-steps__list strong { font-size: 14.5px; }
+.site .hs-steps__text {
+  grid-column: 1 / -1;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--fg-2);
+}
+@media (max-width: 760px) {
+  .site .hs-steps__list { grid-template-columns: 1fr 1fr; }
+  .site .hs-steps__line { display: none; }
+}
+@media (max-width: 420px) {
+  .site .hs-steps__list { grid-template-columns: 1fr; gap: 10px; }
+}
+
 
 .site .hs-worlds {
   display: grid;
@@ -1060,3 +1106,85 @@
 }
 .site .hs-brieflay__sound:hover { color: var(--fg); border-color: var(--fg-3); }
 .site .hs-brieflay__sound[aria-pressed='true'] { color: var(--accent); }
+
+/* Header art: hills to Everest, the trail and a flag on the summit */
+.site .page-head.has-art { position: relative; }
+.site .page-head__art {
+  margin-top: 18px;
+  /* Soft edges so the hills melt into the page. */
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 16%), linear-gradient(to bottom, #000 70%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent, #000 16%), linear-gradient(to bottom, #000 70%, transparent);
+  mask-composite: intersect;
+}
+.site .summit-art { display: block; width: 100%; height: auto; max-height: 200px; overflow: visible; }
+@media (min-width: 1080px) {
+  .site .page-head.has-art > :not(.page-head__art) { position: relative; z-index: 1; max-width: 64%; }
+  /* As tall as the title and intro, on the right. */
+  .site .page-head__art {
+    position: absolute;
+    top: -44px;
+    bottom: -40px;
+    right: 0;
+    width: 40%;
+    margin: 0;
+    pointer-events: none;
+  }
+  .site .summit-art { width: 100%; height: 100%; max-height: none; }
+}
+.site .summit-art .sa-sun { fill: color-mix(in srgb, var(--accent) 10%, transparent); }
+/* Himalaya: pale far range, main range with snow and shaded east faces, mist, then green foothills */
+.site .summit-art { --sa-rock-far: color-mix(in srgb, var(--accent) 12%, #e3eeea); --sa-rock: color-mix(in srgb, var(--accent) 20%, #d3e4de); --sa-snow: #fbfdfc; --sa-shade: rgb(24 72 76); --sa-shade-a: 0.2; }
+.dark .site .summit-art { --sa-rock-far: color-mix(in srgb, var(--accent) 8%, #1b2124); --sa-rock: color-mix(in srgb, var(--accent) 12%, #20282b); --sa-snow: rgb(226 236 236 / 0.6); --sa-shade: rgb(0 0 0); --sa-shade-a: 0.38; }
+.site .summit-art .sa-range--far { opacity: 0.75; }
+.site .summit-art .sa-range--far .sa-rock { fill: var(--sa-rock-far); }
+.site .summit-art .sa-range--main .sa-rock { fill: var(--sa-rock); }
+.site .summit-art .sa-snow { fill: var(--sa-snow); }
+.site .summit-art .sa-shade-0 { stop-color: var(--sa-shade); stop-opacity: var(--sa-shade-a); }
+.site .summit-art .sa-shade-1 { stop-color: var(--sa-shade); stop-opacity: 0; }
+.site .summit-art .sa-range--far .sa-shade { opacity: 0.7; }
+.site .summit-art .sa-mist-0 { stop-color: var(--ink); stop-opacity: 0; }
+.site .summit-art .sa-mist-1 { stop-color: var(--ink); stop-opacity: 0.85; }
+.site .summit-art .sa-hills { fill: color-mix(in srgb, var(--accent) 24%, #d6e7dd); }
+.site .summit-art .sa-near { fill: color-mix(in srgb, var(--accent) 34%, #cbe0d2); }
+.dark .site .summit-art .sa-hills { fill: color-mix(in srgb, var(--accent) 12%, #161b1d); }
+.dark .site .summit-art .sa-near { fill: color-mix(in srgb, var(--accent) 17%, #141819); }
+.site .summit-art .sa-trail {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 0.5 7;
+  opacity: 0.85;
+}
+.site .summit-art .sa-stop {
+  fill: var(--surface, #fff);
+  stroke: var(--accent);
+  stroke-width: 2;
+  animation: sa-pop 0.4s ease-out both;
+}
+.site .summit-art .sa-stop.is-start { fill: var(--accent); }
+.site .summit-art .sa-pole { stroke: var(--fg-2); stroke-width: 1.6; stroke-linecap: round; }
+.site .summit-art .sa-flag {
+  fill: #dc3b3b;
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: sa-wave 2.4s ease-in-out infinite;
+}
+.site .summit-art .sa-body { fill: none; stroke: var(--fg); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.site .summit-art .sa-body-fill { fill: var(--fg); }
+.site .summit-art .sa-label { font: 600 10px/1 var(--mono, ui-monospace, monospace); fill: var(--fg-3); letter-spacing: 0.02em; }
+@keyframes sa-wave {
+  0%, 100% { transform: skewY(0deg) scaleX(1); }
+  50% { transform: skewY(-6deg) scaleX(0.9); }
+}
+@keyframes sa-pop {
+  from { opacity: 0; transform: scale(0.4); }
+  to { opacity: 1; transform: scale(1); }
+}
+.site .summit-art .sa-stop { transform-box: fill-box; transform-origin: center; }
+@media (prefers-reduced-motion: reduce) {
+  .site .summit-art .sa-flag,
+  .site .summit-art .sa-stop { animation: none; }
+}
+.site .summit-art .sa-label--sub { font-weight: 500; opacity: 0.8; }
