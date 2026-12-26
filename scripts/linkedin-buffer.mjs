@@ -13,7 +13,7 @@ import { mergeBank } from '../src/daily/bank.ts';
 import { fullPost } from '../src/daily/linkedin.ts';
 
 const HOURS_AHEAD = 4;
-const MINUTES_NEEDED = 5; // Buffer needs a time that is still ahead
+const MINUTES_NEEDED = 2; // Buffer needs a time that is still ahead
 const UTC_OFFSET = '+05:45'; // Nepal: calendar times are the admin's local time
 const TIME_ZONE = 'Asia/Kathmandu';
 
