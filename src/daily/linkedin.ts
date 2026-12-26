@@ -1,4 +1,4 @@
-import { addDays, dateKey, keyToDate, type DailyQuestion } from './daily';
+import type { DailyQuestion } from './daily';
 
 /*
  * LinkedIn text for the scheduled QA Daily question. The admin copies it and
@@ -48,23 +48,4 @@ export function linkedInAnswer(q: DailyQuestion): string {
   return [`Correct answer: ${LETTERS[q.answer]}) ${q.options[q.answer]}`, q.explanation, `Today’s question: ${URL}`]
     .filter(Boolean)
     .join('\n\n');
-}
-
-/**
- * Dates for every question not scheduled yet, in bank order. Starts after the
- * last scheduled day, and never before tomorrow: today's question may already
- * have been answered.
- */
-export function planSchedule(
-  bank: DailyQuestion[],
-  existing: { day: string; question_id: string }[],
-  today: Date,
-): { day: string; question_id: string }[] {
-  const used = new Set(existing.map((r) => r.question_id));
-  const tomorrow = dateKey(addDays(today, 1));
-  const afterLast = existing.map((r) => dateKey(addDays(keyToDate(r.day), 1)));
-  const first = [tomorrow, ...afterLast].sort().pop()!;
-  return bank
-    .filter((q) => !used.has(q.id))
-    .map((q, i) => ({ day: dateKey(addDays(keyToDate(first), i)), question_id: q.id }));
 }
