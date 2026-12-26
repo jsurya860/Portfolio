@@ -1,0 +1,31 @@
+name: QA Daily Reminder
+
+# Emails the site owner when 14, 7, 3, 1 or 0 scheduled QA Daily questions are
+# left, so new ones can be added in time. See scripts/daily-reminder.mjs.
+# If a run fails, GitHub emails the repository owner as well.
+
+on:
+  schedule:
+    - cron: '15 3 * * *' # 09:00 in Nepal
+  workflow_dispatch: # "Run workflow" in the Actions tab sends a test email now
+
+permissions:
+  contents: read
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check the calendar and send a reminder if it is running low
+        run: node scripts/daily-reminder.mjs ${{ github.event_name == 'workflow_dispatch' && '--test' || '' }}
+        env:
+          SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          EMAILJS_SERVICE_ID: ${{ secrets.EMAILJS_SERVICE_ID }}
+          EMAILJS_TEMPLATE_ID: ${{ secrets.EMAILJS_TEMPLATE_ID }}
+          EMAILJS_PUBLIC_KEY: ${{ secrets.EMAILJS_PUBLIC_KEY }}
+          EMAILJS_PRIVATE_KEY: ${{ secrets.EMAILJS_PRIVATE_KEY }}

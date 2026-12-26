@@ -508,29 +508,63 @@ export interface DailyScheduleRow {
   day: string;
   question_id: string;
   posted_at: string | null;
+  /** "HH:MM", the admin's local time. A plan for posting by hand; nothing is sent at this time. */
+  post_time: string;
 }
 
-/** The calendar in date order, or null when the table is missing or offline. */
-export async function fetchDailySchedule(): Promise<DailyScheduleRow[] | null> {
+/** What /daily needs: each date's question. Null when the table is missing or offline. */
+export async function fetchDailySchedule(): Promise<Pick<DailyScheduleRow, 'day' | 'question_id'>[] | null> {
   // Newest first, so the API's row limit can only ever cut off the oldest days.
-  const { data, error } = await supabase.from('daily_schedule').select('day, question_id, posted_at').order('day', { ascending: false });
-  return error ? null : ((data ?? []) as DailyScheduleRow[]).reverse();
+  const { data, error } = await supabase.from('daily_schedule').select('day, question_id').order('day', { ascending: false });
+  return error ? null : (data ?? []);
+}
+
+/** The whole calendar in date order, for the admin. Null when a migration is missing or offline. */
+export async function fetchScheduleRows(): Promise<DailyScheduleRow[] | null> {
+  const { data, error } = await supabase
+    .from('daily_schedule')
+    .select('day, question_id, posted_at, post_time')
+    .order('day', { ascending: false });
+  if (error) return null;
+  // Postgres returns times as HH:MM:SS.
+  return ((data ?? []) as DailyScheduleRow[]).map((r) => ({ ...r, post_time: r.post_time.slice(0, 5) })).reverse();
+}
+
+type ScheduleInput = Pick<DailyScheduleRow, 'day' | 'question_id' | 'post_time'>;
+
+/**
+ * True when exactly the expected number of days changed. Row level security
+ * hides rows from a non-admin instead of raising an error, so count them.
+ */
+function changed(result: { data: unknown[] | null; error: unknown }, expected: number): boolean {
+  if (result.error) console.error('Error updating daily_schedule:', result.error);
+  return !result.error && result.data?.length === expected;
 }
 
 /** Adds all the days or none. Fails if a day or a question is already scheduled. */
-export async function addDailySchedule(rows: Pick<DailyScheduleRow, 'day' | 'question_id'>[]): Promise<boolean> {
-  const { error } = await supabase.from('daily_schedule').insert(rows);
-  if (error) console.error('Error saving daily_schedule:', error);
-  return !error;
+export async function addDailySchedule(rows: ScheduleInput[]): Promise<boolean> {
+  return changed(await supabase.from('daily_schedule').insert(rows).select('day'), rows.length);
+}
+
+/** Overwrites days in one step, so two days can swap questions. */
+export async function saveScheduleDays(rows: ScheduleInput[]): Promise<boolean> {
+  return changed(await supabase.from('daily_schedule').upsert(rows, { onConflict: 'day' }).select('day'), rows.length);
+}
+
+/** Moves a day to a free date. */
+export async function moveScheduleDay(from: string, to: string, post_time: string): Promise<boolean> {
+  return changed(await supabase.from('daily_schedule').update({ day: to, post_time }).eq('day', from).select('day'), 1);
+}
+
+export async function setScheduleTime(days: string[], post_time: string): Promise<boolean> {
+  return changed(await supabase.from('daily_schedule').update({ post_time }).in('day', days).select('day'), days.length);
+}
+
+export async function removeScheduleDays(days: string[]): Promise<boolean> {
+  return changed(await supabase.from('daily_schedule').delete().in('day', days).select('day'), days.length);
 }
 
 export async function setSchedulePosted(day: string, posted: boolean): Promise<boolean> {
-  const { data, error } = await supabase
-    .from('daily_schedule')
-    .update({ posted_at: posted ? new Date().toISOString() : null })
-    .eq('day', day)
-    .select('day');
-  if (error) console.error('Error updating daily_schedule:', error);
-  // Row level security hides the row from a non-admin instead of raising an error.
-  return !error && data.length === 1;
+  const posted_at = posted ? new Date().toISOString() : null;
+  return changed(await supabase.from('daily_schedule').update({ posted_at }).eq('day', day).select('day'), 1);
 }

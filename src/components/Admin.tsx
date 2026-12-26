@@ -174,7 +174,7 @@ export default function Admin() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-primary text-white flex items-center justify-center">
+      <div className="min-h-screen bg-primary text-primary flex items-center justify-center">
         <div className="text-center">
           <div className="w-12 h-12 border-4 border-brand border-t-transparent rounded-full animate-spin mx-auto mb-4" />
           <p className="font-mono text-sm animate-pulse">Initializing Admin System...</p>
@@ -184,7 +184,7 @@ export default function Admin() {
   }
 
   return (
-    <div className="min-h-screen bg-primary text-white flex">
+    <div className="min-h-screen bg-primary text-primary flex">
       {/* Sidebar Overlay for Mobile */}
       {!isSidebarCollapsed && isMobile && (
         <div
@@ -224,7 +224,7 @@ export default function Admin() {
         <div className="pt-6 border-t border-card">
           <button
             onClick={handleLogout}
-            className={`w-full flex items-center transition-all text-red-400 hover:bg-red-500/10 rounded-xl ${isSidebarCollapsed ? 'justify-center py-4' : 'gap-3 px-4 py-3'}`}
+            className={`w-full flex items-center transition-all text-red-600 dark:text-red-400 hover:bg-red-500/10 rounded-xl ${isSidebarCollapsed ? 'justify-center py-4' : 'gap-3 px-4 py-3'}`}
             title={isSidebarCollapsed ? 'Sign Out' : ''}
           >
             <LogOut className="w-5 h-5 flex-shrink-0" />
@@ -400,7 +400,7 @@ function SectionEditor({ activeTab, data, setData, showMessage, setSaving, refre
             </button>
             <button
               onClick={() => handleReset(resetHeroData, 'Hero')}
-              className="p-4 bg-red-500/10 text-red-400 hover:bg-red-500/20 rounded-lg transition-all"
+              className="p-4 bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/20 rounded-lg transition-all"
               title="Reset to Defaults"
             >
               <Trash2 className="w-5 h-5" />
@@ -463,7 +463,7 @@ function SectionEditor({ activeTab, data, setData, showMessage, setSaving, refre
                 <h4 className="text-sm font-bold text-secondary uppercase font-mono tracking-widest">Core Competencies</h4>
                 <button
                   onClick={() => handleReset(resetSkillsData, 'Skills')}
-                  className="px-3 py-1 bg-red-500/10 text-red-400 hover:bg-red-500/20 rounded-lg text-xs font-mono transition-all"
+                  className="px-3 py-1 bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/20 rounded-lg text-xs font-mono transition-all"
                 >
                   RESET SKILLS
                 </button>
@@ -485,7 +485,7 @@ function SectionEditor({ activeTab, data, setData, showMessage, setSaving, refre
                 <h4 className="text-sm font-bold text-secondary uppercase font-mono tracking-widest">Technology Stack</h4>
                 <button
                   onClick={() => handleReset(resetTechStackData, 'Tech Stack')}
-                  className="px-3 py-1 bg-red-500/10 text-red-400 hover:bg-red-500/20 rounded-lg text-xs font-mono transition-all"
+                  className="px-3 py-1 bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/20 rounded-lg text-xs font-mono transition-all"
                 >
                   RESET TECH
                 </button>
@@ -512,7 +512,7 @@ function SectionEditor({ activeTab, data, setData, showMessage, setSaving, refre
             </button>
             <button
               onClick={() => handleReset(resetAboutData, 'About')}
-              className="p-4 bg-red-500/10 text-red-400 hover:bg-red-500/20 rounded-lg transition-all"
+              className="p-4 bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/20 rounded-lg transition-all"
               title="Reset to Defaults"
             >
               <Trash2 className="w-5 h-5" />
@@ -535,7 +535,7 @@ function SectionEditor({ activeTab, data, setData, showMessage, setSaving, refre
           />
           <button
             onClick={() => handleReset(resetProjectsData, 'Projects')}
-            className="w-full py-4 bg-red-500/10 text-red-400 hover:bg-red-500/20 rounded-lg transition-all text-xs font-mono uppercase tracking-widest border border-red-500/20"
+            className="w-full py-4 bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/20 rounded-lg transition-all text-xs font-mono uppercase tracking-widest border border-red-500/20"
           >
             Reset All Projects to Demo
           </button>
@@ -557,7 +557,7 @@ function SectionEditor({ activeTab, data, setData, showMessage, setSaving, refre
           />
           <button
             onClick={() => handleReset(resetAchievementsData, 'Achievements')}
-            className="w-full py-4 bg-red-500/10 text-red-400 hover:bg-red-500/20 rounded-lg transition-all text-xs font-mono uppercase tracking-widest border border-red-500/20"
+            className="w-full py-4 bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/20 rounded-lg transition-all text-xs font-mono uppercase tracking-widest border border-red-500/20"
           >
             Reset All Achievements to Demo
           </button>
@@ -579,7 +579,7 @@ function SectionEditor({ activeTab, data, setData, showMessage, setSaving, refre
           />
           <button
             onClick={() => handleReset(resetEducationData, 'Education')}
-            className="w-full py-4 bg-red-500/10 text-red-400 hover:bg-red-500/20 rounded-lg transition-all text-xs font-mono uppercase tracking-widest border border-red-500/20"
+            className="w-full py-4 bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/20 rounded-lg transition-all text-xs font-mono uppercase tracking-widest border border-red-500/20"
           >
             Reset Education Timeline
           </button>
@@ -601,7 +601,7 @@ function SectionEditor({ activeTab, data, setData, showMessage, setSaving, refre
           />
           <button
             onClick={() => handleReset(resetSocialLinksData, 'Social Links')}
-            className="w-full py-4 bg-red-500/10 text-red-400 hover:bg-red-500/20 rounded-lg transition-all text-xs font-mono uppercase tracking-widest border border-red-500/20"
+            className="w-full py-4 bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/20 rounded-lg transition-all text-xs font-mono uppercase tracking-widest border border-red-500/20"
           >
             Reset Social Links
           </button>
@@ -641,7 +641,7 @@ function SectionEditor({ activeTab, data, setData, showMessage, setSaving, refre
             </button>
             <button
               onClick={() => handleReset(resetSettingsData, 'Settings')}
-              className="p-4 bg-red-500/10 text-red-400 hover:bg-red-500/20 rounded-lg transition-all"
+              className="p-4 bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/20 rounded-lg transition-all"
               title="Reset Settings"
             >
               <Trash2 className="w-5 h-5" />
@@ -718,7 +718,7 @@ function CRUDList<T extends { id: string }>({ items, onUpsert, onDelete, refresh
   return (
     <div className="bg-secondary rounded-xl p-8 border border-[var(--border-color)] dark:border-[rgba(255,255,255,0.1)]">
       <div className="flex justify-between items-center mb-6">
-        <h3 className="text-lg font-bold text-[var(--border-color)]">{label}s Management</h3>
+        <h3 className="text-lg font-bold text-primary">{label}s Management</h3>
         <button onClick={handleCreate} className="px-4 py-2 bg-brand text-[var(--on-accent)] rounded-lg text-sm font-bold flex items-center gap-2 hover:bg-brand transition-all">
           <Plus className="w-4 h-4" /> Add New
         </button>
@@ -834,7 +834,7 @@ function CRUDList<T extends { id: string }>({ items, onUpsert, onDelete, refresh
 
 const previewColorMap: Record<string, { bg: string; border: string; text: string }> = {
   green:  { bg: 'bg-brand/10',  border: 'border-brand/25', text: 'text-brand' },
-  red:    { bg: 'bg-red-500/10',      border: 'border-red-500/25',     text: 'text-red-400' },
+  red:    { bg: 'bg-red-500/10',      border: 'border-red-500/25',     text: 'text-red-600 dark:text-red-400' },
   blue:   { bg: 'bg-brand2/10',     border: 'border-brand2/25',    text: 'text-brand2' },
   purple: { bg: 'bg-brand2/10',   border: 'border-brand2/25',  text: 'text-brand2' },
   cyan:   { bg: 'bg-brand2/10',     border: 'border-brand2/25',    text: 'text-brand2' },
@@ -843,9 +843,9 @@ const previewColorMap: Record<string, { bg: string; border: string; text: string
 
 const previewStatusColors: Record<string, string> = {
   PASSED:      'text-brand border-brand/30 bg-brand/10',
-  FAILED:      'text-red-400 border-red-400/30 bg-red-500/10',
+  FAILED:      'text-red-600 dark:text-red-400 border-red-400/30 bg-red-500/10',
   IN_PROGRESS: 'text-yellow-400 border-yellow-400/30 bg-yellow-500/10',
-  CRITICAL:    'text-red-400 border-red-400/30 bg-red-500/10',
+  CRITICAL:    'text-red-600 dark:text-red-400 border-red-400/30 bg-red-500/10',
   HIGH:        'text-yellow-400 border-yellow-400/30 bg-yellow-500/10',
   MEDIUM:      'text-brand2 border-brand2/30 bg-brand2/10',
 };

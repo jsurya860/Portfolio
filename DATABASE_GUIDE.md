@@ -287,8 +287,11 @@ One shared question per date, used by `/daily` and the LinkedIn posts in the adm
 - `day` - Date (primary key)
 - `question_id` - Question id, from `qa_questions` or the built-in set. Unique, so a question is never scheduled twice
 - `posted_at` - When the LinkedIn post was marked as posted
+- `post_time` - When you plan to post on LinkedIn, in your own time zone (nothing is sent automatically)
 
 Fill it with **Fill calendar** in the admin. Dates without a row use each player's own question order.
+
+**Reminder email:** `.github/workflows/daily-reminder.yml` checks the calendar every morning and emails you when 14, 7, 3, 1 or 0 scheduled questions are left. It needs these GitHub repository secrets: `EMAILJS_SERVICE_ID`, `EMAILJS_TEMPLATE_ID` (the contact form's template), `EMAILJS_PUBLIC_KEY` and `EMAILJS_PRIVATE_KEY`, plus the two `VITE_SUPABASE_*` secrets. Use **Run workflow** in the Actions tab to send a test email.
 
 ---
 
