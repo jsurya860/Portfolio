@@ -1,0 +1,41 @@
+name: LinkedIn Posts via Buffer
+
+# Every hour, sends QA Daily posts due in the next 4 hours to Buffer, which
+# publishes them on LinkedIn at the time set in the admin calendar.
+# See scripts/linkedin-buffer.mjs. Does nothing until BUFFER_API_KEY is set.
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch: {} # "Run workflow" in the Actions tab checks straight away
+
+permissions:
+  contents: read
+
+# Two runs at once could both send the same post.
+concurrency:
+  group: linkedin-buffer
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    # The EmailJS and Buffer keys are secrets of the Production environment.
+    environment:
+      name: Production
+      deployment: false
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npx esbuild scripts/linkedin-buffer.mjs --bundle --platform=node --format=esm --outfile="$RUNNER_TEMP/linkedin-buffer.mjs" --log-level=warning
+      - name: Send due posts to Buffer
+        run: node "$RUNNER_TEMP/linkedin-buffer.mjs"
+        env:
+          SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+          BUFFER_CHANNEL_ID: ${{ secrets.BUFFER_CHANNEL_ID }}

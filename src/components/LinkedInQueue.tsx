@@ -1,18 +1,19 @@
 import { useEffect, useState } from 'react';
-import { CalendarPlus, CalendarX, Check, Clock, Copy, Linkedin, Save } from 'lucide-react';
+import { CalendarPlus, CalendarX, Check, Clock, Copy, Linkedin, RotateCcw, Save } from 'lucide-react';
 import {
   addDailySchedule,
   fetchScheduleRows,
   moveScheduleDay,
   removeScheduleDays,
   saveScheduleDays,
+  setScheduleCaption,
   setSchedulePosted,
   setScheduleTime,
   type DailyScheduleRow,
 } from '../lib/supabase';
 import { addDays, dateKey, keyToDate, type DailyQuestion } from '../daily/daily';
-import { linkedInAnswer, linkedInPost } from '../daily/linkedin';
-import { DEFAULT_TIME, editDay, isEditable, planSchedule, type ScheduledDay } from '../daily/schedule';
+import { fullPost, linkedInAnswer, linkedInPost, yesterdaysAnswer } from '../daily/linkedin';
+import { DEFAULT_TIME, editDay, isEditable, isUpcoming, planSchedule, type ScheduledDay } from '../daily/schedule';
 
 const button = 'flex items-center gap-2 px-3 py-2 rounded-lg border border-card text-sm disabled:opacity-50';
 const input = 'w-full bg-primary border border-[var(--border-color)] px-3 py-2 rounded-lg focus:border-brand outline-none text-sm';
@@ -43,7 +44,9 @@ function DayOptions({ row, bank, rows, today, onSave, onRemove }: {
     const holder = holderOf.get(q.id);
     return !holder || holder.day === row.day || isEditable(holder, today);
   });
-  const swapsWith = moving ? rows.find((r) => r.day === day)?.day : question !== row.question_id ? holderOf.get(question)?.day : undefined;
+  const target = moving ? rows.find((r) => r.day === day) : undefined;
+  const blocked = !!target && !isEditable(target, today);
+  const swapsWith = blocked ? undefined : moving ? rows.find((r) => r.day === day)?.day : question !== row.question_id ? holderOf.get(question)?.day : undefined;
   const changed = moving || question !== row.question_id || time !== row.post_time;
 
   return (
@@ -51,7 +54,7 @@ function DayOptions({ row, bank, rows, today, onSave, onRemove }: {
       <div className="grid gap-3 sm:grid-cols-[10rem_8rem_1fr]">
         <label className={fieldLabel}>
           <span>Date</span>
-          <input type="date" className={input} value={day} min={dateKey(addDays(keyToDate(today), 1))} disabled={!editable || question !== row.question_id} onChange={(e) => setDay(e.target.value || row.day)} />
+          <input type="date" className={input} value={day} min={today} disabled={!editable || question !== row.question_id} onChange={(e) => setDay(e.target.value || row.day)} />
         </label>
         <label className={fieldLabel}>
           <span>Post time</span>
@@ -75,14 +78,16 @@ function DayOptions({ row, bank, rows, today, onSave, onRemove }: {
       <p className="text-xs text-secondary">
         {!editable
           ? 'Only the time can change, because this question is already out.'
-          : swapsWith
+          : blocked
+            ? 'That day already has a question people may have seen. Choose another date.'
+            : swapsWith
             ? `Saving swaps this question with the one on ${dayLabel(swapsWith)}.`
             : moving
               ? `Saving leaves ${dayLabel(row.day)} empty.`
               : 'Choosing a date or question that is already scheduled swaps the two days.'}
       </p>
       <div className="flex flex-wrap gap-2">
-        <button type="button" className={button} disabled={!changed} onClick={() => onSave(row, { day, question_id: question, post_time: time })}>
+        <button type="button" className={button} disabled={!changed || blocked} onClick={() => onSave(row, { day, question_id: question, post_time: time, caption: row.caption })}>
           <Save className="w-4 h-4" /> Save changes
         </button>
         {editable && (
@@ -120,8 +125,9 @@ export default function LinkedInQueue({ bank, showMessage, setSaving }: {
   if (rows === null) {
     return (
       <div className={notice}>
-        The calendar couldn’t be loaded. In Supabase, run <code>20261226090000_daily_schedule.sql</code> and then{' '}
-        <code>20261226120000_daily_schedule_options.sql</code> from <code>supabase/migrations</code>, and reload this page. Days that are already
+        The calendar couldn’t be loaded. In Supabase, run these files from <code>supabase/migrations</code> in order, skipping any
+        you have already run, and reload this page: <code>20261226090000_daily_schedule.sql</code>,{' '}
+        <code>20261226120000_daily_schedule_options.sql</code>, <code>20261226150000_daily_schedule_caption.sql</code>. Days that are already
         scheduled are kept, and /daily keeps using them.
       </div>
     );
@@ -136,9 +142,10 @@ export default function LinkedInQueue({ bank, showMessage, setSaving }: {
   const missing = upcoming.filter((r) => !byId.has(r.question_id));
   const unused = planSchedule(bank, rows, now).length;
   const plan = planSchedule(bank, rows, now, { from: from || undefined, count: count ? Math.max(1, Math.floor(Number(count))) : undefined, time });
+  const passedToday = !rows.some((r) => r.day === today) && (!from || from === today) && !isUpcoming(today, time, now);
   const due = rows.find((r) => r.day === dateKey(addDays(now, -1)));
   const dueQuestion = due && byId.get(due.question_id);
-  const next = upcoming.find((r) => !r.posted_at);
+  const next = upcoming.find((r) => !r.posted_at && isUpcoming(r.day, r.post_time, now));
   const bulk = rows.filter((r) => isEditable(r, today) && r.day >= (bulkFrom || tomorrow));
 
   const copy = async (text: string, what: string) => {
@@ -160,12 +167,21 @@ export default function LinkedInQueue({ bank, showMessage, setSaving }: {
   };
 
   const fill = () => {
-    if (!confirm(`Schedule ${plan.length} questions from ${dayLabel(plan[0].day)} to ${dayLabel(plan[plan.length - 1].day)}? Everyone gets the same question on those days.`)) return;
+    // The page may have been open for a while: today's post time could have passed since.
+    if (plan[0].day === today && !isUpcoming(today, time, new Date())) {
+      showMessage('error', 'That time has passed today. Choose a later time.');
+      return;
+    }
+    const note = plan[0].day === today ? ' Today’s question goes on /daily straight away and can’t be changed afterwards.' : '';
+    if (!confirm(`Schedule ${plan.length} questions from ${dayLabel(plan[0].day)} to ${dayLabel(plan[plan.length - 1].day)}? Everyone gets the same question on those days.${note}`)) return;
     run(() => addDailySchedule(plan), `Scheduled ${plan.length} days.`);
   };
 
   const save = (row: DailyScheduleRow, changed: ScheduledDay) => {
-    const edit = editDay(rows, row, changed, today);
+    const edit = editDay(rows, row, changed, new Date());
+    if (edit.kind !== 'refused' && changed.day === today && row.day !== today) {
+      if (!confirm('Use this question today? It goes on /daily straight away and can’t be changed afterwards.')) return;
+    }
     if (edit.kind === 'refused') showMessage('error', edit.reason);
     else if (edit.kind === 'move') run(() => moveScheduleDay(edit.from, edit.to, edit.post_time), `Moved to ${dayLabel(edit.to)}.`);
     else run(() => saveScheduleDays(edit.rows), edit.rows.length > 1 ? 'Swapped the two days.' : 'Saved.');
@@ -186,8 +202,9 @@ export default function LinkedInQueue({ bank, showMessage, setSaving }: {
       <div className="space-y-1">
         <p className="font-bold">Daily calendar and LinkedIn posts</p>
         <p className="text-sm text-secondary">
-          Everyone gets the scheduled question on /daily, and the post below uses the same one. Post it on LinkedIn yourself: the time is your
-          plan, and nothing is sent automatically.
+          Everyone gets the scheduled question on /daily, and the post below uses the same one. With Buffer connected, each
+          post is sent to Buffer about 4 hours before its time, and Buffer publishes it on LinkedIn. After that, change or cancel it in Buffer
+          too. To post one yourself, copy it and click Mark posted so it isn’t sent again.
         </p>
         {next && (
           <p className="text-sm">
@@ -216,7 +233,7 @@ export default function LinkedInQueue({ bank, showMessage, setSaving }: {
           <div className="grid gap-3 sm:grid-cols-3">
             <label className={fieldLabel}>
               <span>Start date</span>
-              <input type="date" className={input} min={tomorrow} value={from} onChange={(e) => setFrom(e.target.value)} />
+              <input type="date" className={input} min={today} value={from} onChange={(e) => setFrom(e.target.value)} />
             </label>
             <label className={fieldLabel}>
               <span>Number of days</span>
@@ -227,7 +244,11 @@ export default function LinkedInQueue({ bank, showMessage, setSaving }: {
               <input type="time" className={input} value={time} onChange={(e) => setTime(e.target.value || DEFAULT_TIME)} />
             </label>
           </div>
-          <p className="text-xs text-secondary">Uses the first free days from the start date. With no start date, it begins at the first free day after today.</p>
+          <p className="text-xs text-secondary">
+            {passedToday
+              ? `${timeLabel(time)} has passed today, so this starts tomorrow. Choose a later time to include today.`
+              : 'Uses the first free days from the start date. With no start date, it begins at the first free day, which can be today.'}
+          </p>
           <button type="button" onClick={fill} className="flex items-center gap-2 px-4 py-2 rounded-lg bg-brand text-[var(--on-accent)] font-semibold">
             <CalendarPlus className="w-4 h-4" /> Fill calendar ({plan.length})
           </button>
@@ -263,9 +284,9 @@ export default function LinkedInQueue({ bank, showMessage, setSaving }: {
         </details>
       )}
 
-      {dueQuestion && (
+      {dueQuestion && !rows.some((r) => r.day === today) && (
         <div className="p-4 rounded-lg border border-card space-y-3">
-          <p className="font-semibold text-sm">Answer comment for yesterday’s post ({dueQuestion.id})</p>
+          <p className="font-semibold text-sm">No post today, so answer yesterday’s in a comment ({dueQuestion.id})</p>
           <p className="text-sm whitespace-pre-wrap">{linkedInAnswer(dueQuestion)}</p>
           <button type="button" className={button} onClick={() => copy(linkedInAnswer(dueQuestion), 'Answer comment')}>
             <Copy className="w-4 h-4" /> Copy answer comment
@@ -276,7 +297,11 @@ export default function LinkedInQueue({ bank, showMessage, setSaving }: {
       {shown.map((r) => {
         const q = byId.get(r.question_id);
         const draftKey = `${r.day} ${r.question_id}`;
-        const text = q ? drafts[draftKey] ?? linkedInPost(q, r.day) : '';
+        const saved = q ? r.caption ?? linkedInPost(q, r.day) : '';
+        const text = drafts[draftKey] ?? saved;
+        const before = rows.find((x) => x.day === dateKey(addDays(keyToDate(r.day), -1)));
+        const beforeQuestion = before && byId.get(before.question_id);
+        const clearDraft = () => setDrafts(({ [draftKey]: _done, ...rest }) => rest);
         const label = dayLabel(r.day);
         return (
           <details key={r.day} open={r.day === today} className="p-4 rounded-lg border border-card">
@@ -288,6 +313,12 @@ export default function LinkedInQueue({ bank, showMessage, setSaving }: {
             <div className="mt-3 space-y-3">
               {q && (
                 <>
+                  {beforeQuestion && (
+                    <div className="p-3 rounded-lg border border-card text-sm space-y-1">
+                      <p className="text-xs text-secondary">Added at the top automatically:</p>
+                      <p className="whitespace-pre-wrap">{yesterdaysAnswer(beforeQuestion)}</p>
+                    </div>
+                  )}
                   <textarea
                     aria-label={`LinkedIn post for ${label}`}
                     className={input}
@@ -295,13 +326,37 @@ export default function LinkedInQueue({ bank, showMessage, setSaving }: {
                     value={text}
                     onChange={(e) => setDrafts({ ...drafts, [draftKey]: e.target.value })}
                   />
-                  <p className="text-xs text-secondary">Text edits are kept until you leave this page.</p>
+                  <p className="text-xs text-secondary">
+                    {text !== saved ? 'You have unsaved changes. Save the text so Buffer gets your version.' : r.caption ? 'Using your own text.' : 'Using the standard text. Edit it and save to use your own.'}
+                  </p>
                   <div className="flex flex-wrap gap-2">
-                    <button type="button" className={button} onClick={() => copy(text, 'Post')}>
-                      <Copy className="w-4 h-4" /> Copy post
+                    <button
+                      type="button"
+                      className={button}
+                      disabled={text === saved || !text.trim()}
+                      onClick={() => run(async () => {
+                        const ok = await setScheduleCaption(r.day, text.trim());
+                        if (ok) clearDraft();
+                        return ok;
+                      }, 'Text saved.')}
+                    >
+                      <Save className="w-4 h-4" /> Save text
                     </button>
-                    <button type="button" className={button} onClick={() => copy(linkedInAnswer(q), 'Answer comment')}>
-                      <Copy className="w-4 h-4" /> Copy answer comment
+                    {r.caption && (
+                      <button
+                        type="button"
+                        className={button}
+                        onClick={() => confirm('Replace your text with the standard text?') && run(async () => {
+                          const ok = await setScheduleCaption(r.day, null);
+                          if (ok) clearDraft();
+                          return ok;
+                        }, 'Back to the standard text.')}
+                      >
+                        <RotateCcw className="w-4 h-4" /> Use standard text
+                      </button>
+                    )}
+                    <button type="button" className={button} onClick={() => copy(fullPost(q, r.day, text, beforeQuestion), 'Post')}>
+                      <Copy className="w-4 h-4" /> Copy post
                     </button>
                     <a className={button} href="https://www.linkedin.com/feed/?shareActive=true" target="_blank" rel="noopener noreferrer">
                       <Linkedin className="w-4 h-4" /> Open LinkedIn

@@ -287,11 +287,14 @@ One shared question per date, used by `/daily` and the LinkedIn posts in the adm
 - `day` - Date (primary key)
 - `question_id` - Question id, from `qa_questions` or the built-in set. Unique, so a question is never scheduled twice
 - `posted_at` - When the LinkedIn post was marked as posted
-- `post_time` - When you plan to post on LinkedIn, in your own time zone (nothing is sent automatically)
+- `post_time` - When the post goes on LinkedIn, in Nepal time
+- `caption` - Your own post text; empty means the standard text
 
 Fill it with **Fill calendar** in the admin. Dates without a row use each player's own question order.
 
-**Reminder email:** `.github/workflows/daily-reminder.yml` checks the calendar every morning and emails you when 14, 7, 3, 1 or 0 scheduled questions are left. It needs these GitHub repository secrets: `EMAILJS_SERVICE_ID`, `EMAILJS_TEMPLATE_ID` (the contact form's template), `EMAILJS_PUBLIC_KEY` and `EMAILJS_PRIVATE_KEY`, plus the two `VITE_SUPABASE_*` secrets. Use **Run workflow** in the Actions tab to send a test email.
+**Automatic LinkedIn posts:** `.github/workflows/linkedin-buffer.yml` runs every hour and sends posts due in the next 4 hours to Buffer, which publishes them. It needs a `BUFFER_API_KEY` secret in the GitHub **Production** environment (Buffer → Settings → API) and a LinkedIn profile connected in Buffer. Set `BUFFER_CHANNEL_ID` only if Buffer has several LinkedIn profiles. Without the key, copy and post by hand. After a post has gone to Buffer, change or cancel it in Buffer as well.
+
+**Reminder email:** `.github/workflows/daily-reminder.yml` checks the calendar every morning and emails you when 14, 7, 3, 1 or 0 scheduled questions are left. It needs these secrets in the GitHub **Production** environment: `EMAILJS_SERVICE_ID`, `EMAILJS_TEMPLATE_ID` (the contact form's template), `EMAILJS_PUBLIC_KEY` and `EMAILJS_PRIVATE_KEY`, plus the two `VITE_SUPABASE_*` repository secrets. Use **Run workflow** in the Actions tab to send a test email.
 
 ---
 

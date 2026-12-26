@@ -7,6 +7,23 @@
   <title>Surya Joshi — QA Engineer</title>
   <meta name="description" content="Surya Joshi is a QA engineer who finds the bug before your users do — manual, API and automated testing for software that holds up." />
   <meta name="theme-color" content="#050506" />
+  <script src="/boot.js"></script>
+  <style>
+    /* Before the app starts: see public/boot.js and scripts/postbuild.mjs. */
+    .boot-text { max-width: 760px; margin: 0 auto; padding: 96px 24px; line-height: 1.6; color: var(--text-secondary); }
+    .boot-text h1 { font-size: 2.2rem; line-height: 1.15; margin: 32px 0 16px; color: var(--text-primary); }
+    .boot-text a { color: var(--accent-primary); }
+    .boot-text nav a { margin-right: 16px; }
+    .boot-spinner { display: none; }
+    .booting .boot-text { display: none; }
+    .booting .boot-spinner {
+      display: block; position: fixed; top: 50%; left: 50%; width: 32px; height: 32px; margin: -16px 0 0 -16px;
+      border: 3px solid var(--border-color); border-top-color: var(--accent-primary); border-radius: 50%;
+      opacity: 0; animation: boot-spin 0.9s linear infinite, boot-show 0.2s 0.4s forwards;
+    }
+    @keyframes boot-spin { to { transform: rotate(360deg); } }
+    @keyframes boot-show { to { opacity: 1; } }
+  </style>
   <link rel="icon" type="image/svg+xml" href="/assets/icons/bug-icon.svg" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="canonical" href="https://joshisurya.com.np/" />
