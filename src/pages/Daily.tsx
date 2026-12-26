@@ -89,7 +89,7 @@ function Countdown() {
 
 export default function Daily() {
   const meta = pageMeta('/daily');
-  const { bank, ready } = useQuestionBank();
+  const { bank, schedule, ready } = useQuestionBank();
   const [today] = useState(() => new Date());
   const todayKey = dateKey(today);
   const { player, ready: playerReady, refresh } = usePlayer();
@@ -148,9 +148,9 @@ export default function Daily() {
   // Give each day from the player's Day 1 to today its question, once the final bank and their saved progress are known.
   useEffect(() => {
     if (!ready || !loaded) return;
-    setStore(syncDays(bank, today));
+    setStore(syncDays(bank, today, schedule));
     setSynced(true);
-  }, [ready, loaded, bank, today]);
+  }, [ready, loaded, bank, schedule, today]);
 
   // Another tab answered or practised: pick up its changes so the two never disagree.
   useEffect(() => {
@@ -210,7 +210,7 @@ export default function Daily() {
     <PageShell
       meta={meta}
       wide
-      intro={<p>One ISTQB Foundation-style testing question a day. You start on Day 1 with question one, and a new question arrives at midnight. Keep your streak going.</p>}
+      intro={<p>One ISTQB Foundation-style testing question a day. A new question arrives at midnight. Keep your streak going.</p>}
     >
       <div className="daily-layout">
         <main className="daily-main">
