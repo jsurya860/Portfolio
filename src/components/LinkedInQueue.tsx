@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CalendarPlus, CalendarX, Check, Clock, Copy, Linkedin, RotateCcw, Save } from 'lucide-react';
+import { CalendarDays, CalendarPlus, Check, Clock, Copy, Linkedin, RotateCcw, Save, Trash2 } from 'lucide-react';
 import {
   addDailySchedule,
   fetchScheduleRows,
@@ -13,7 +13,7 @@ import {
 } from '../lib/supabase';
 import { addDays, dateKey, keyToDate, type DailyQuestion } from '../daily/daily';
 import { fullPost, linkedInAnswer, linkedInPost, yesterdaysAnswer } from '../daily/linkedin';
-import { DEFAULT_TIME, editDay, isEditable, isUpcoming, planSchedule, type ScheduledDay } from '../daily/schedule';
+import { DEFAULT_TIME, editDay, isEditable, isUpcoming, mayBeInBuffer, planSchedule, type ScheduledDay } from '../daily/schedule';
 
 const button = 'flex items-center gap-2 px-3 py-2 rounded-lg border border-card text-sm disabled:opacity-50';
 const input = 'w-full bg-primary border border-[var(--border-color)] px-3 py-2 rounded-lg focus:border-brand outline-none text-sm';
@@ -25,14 +25,13 @@ const LOW = 14;
 const dayLabel = (day: string) => keyToDate(day).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
 const timeLabel = (time: string) => new Date(`2000-01-01T${time}:00`).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
 
-/** Date, question and time of one day, with Save and Unschedule. */
-function DayOptions({ row, bank, rows, today, onSave, onRemove }: {
+/** Date, question and time of one day. */
+function DayOptions({ row, bank, rows, today, onSave }: {
   row: DailyScheduleRow;
   bank: DailyQuestion[];
   rows: DailyScheduleRow[];
   today: string;
   onSave: (row: DailyScheduleRow, next: ScheduledDay) => void;
-  onRemove: (row: DailyScheduleRow) => void;
 }) {
   const [day, setDay] = useState(row.day);
   const [question, setQuestion] = useState(row.question_id);
@@ -58,7 +57,7 @@ function DayOptions({ row, bank, rows, today, onSave, onRemove }: {
         </label>
         <label className={fieldLabel}>
           <span>Post time</span>
-          <input type="time" className={input} value={time} onChange={(e) => setTime(e.target.value || row.post_time)} />
+          <input type="time" className={input} value={time} disabled={!editable} onChange={(e) => setTime(e.target.value || row.post_time)} />
         </label>
         <label className={`${fieldLabel} min-w-0`}>
           <span>Question</span>
@@ -77,9 +76,9 @@ function DayOptions({ row, bank, rows, today, onSave, onRemove }: {
       </div>
       <p className="text-xs text-secondary">
         {!editable
-          ? 'Only the time can change, because this question is already out.'
+          ? 'This day is marked as posted. Click Mark not posted first to change it.'
           : blocked
-            ? 'That day already has a question people may have seen. Choose another date.'
+            ? 'That day has already been posted. Choose another date.'
             : swapsWith
             ? `Saving swaps this question with the one on ${dayLabel(swapsWith)}.`
             : moving
@@ -90,11 +89,6 @@ function DayOptions({ row, bank, rows, today, onSave, onRemove }: {
         <button type="button" className={button} disabled={!changed || blocked} onClick={() => onSave(row, { day, question_id: question, post_time: time, caption: row.caption })}>
           <Save className="w-4 h-4" /> Save changes
         </button>
-        {editable && (
-          <button type="button" className={`${button} text-red-600 dark:text-red-400`} onClick={() => onRemove(row)}>
-            <CalendarX className="w-4 h-4" /> Unschedule
-          </button>
-        )}
       </div>
     </div>
   );
@@ -146,7 +140,7 @@ export default function LinkedInQueue({ bank, showMessage, setSaving }: {
   const due = rows.find((r) => r.day === dateKey(addDays(now, -1)));
   const dueQuestion = due && byId.get(due.question_id);
   const next = upcoming.find((r) => !r.posted_at && isUpcoming(r.day, r.post_time, now));
-  const bulk = rows.filter((r) => isEditable(r, today) && r.day >= (bulkFrom || tomorrow));
+  const bulk = rows.filter((r) => isEditable(r, today) && r.day > today && r.day >= (bulkFrom || tomorrow));
 
   const copy = async (text: string, what: string) => {
     try {
@@ -172,15 +166,23 @@ export default function LinkedInQueue({ bank, showMessage, setSaving }: {
       showMessage('error', 'That time has passed today. Choose a later time.');
       return;
     }
-    const note = plan[0].day === today ? ' Today’s question goes on /daily straight away and can’t be changed afterwards.' : '';
+    const note = plan[0].day === today ? ' Today’s question goes on /daily straight away.' : '';
     if (!confirm(`Schedule ${plan.length} questions from ${dayLabel(plan[0].day)} to ${dayLabel(plan[plan.length - 1].day)}? Everyone gets the same question on those days.${note}`)) return;
     run(() => addDailySchedule(plan), `Scheduled ${plan.length} days.`);
   };
 
+  /** What the admin should know before changing or deleting days people may have seen or Buffer may hold. */
+  const warnings = (affected: DailyScheduleRow[], action: 'change' | 'delete') => [
+    affected.some((r) => r.day === today) && 'Players may already have seen today’s question on /daily, so using it again on another day would repeat it.',
+    affected.some((r) => mayBeInBuffer(r.day, r.post_time, new Date())) && `This post may already be in Buffer. If it is, ${action} it there too.`,
+  ].filter(Boolean).join('\n\n');
+
   const save = (row: DailyScheduleRow, changed: ScheduledDay) => {
     const edit = editDay(rows, row, changed, new Date());
-    if (edit.kind !== 'refused' && changed.day === today && row.day !== today) {
-      if (!confirm('Use this question today? It goes on /daily straight away and can’t be changed afterwards.')) return;
+    if (edit.kind !== 'refused') {
+      const days = edit.kind === 'save' ? edit.rows.map((r) => r.day) : [edit.from, edit.to];
+      const warning = warnings(rows.filter((r) => days.includes(r.day)), 'change');
+      if (warning && !confirm(`${warning}\n\nSave this change?`)) return;
     }
     if (edit.kind === 'refused') showMessage('error', edit.reason);
     else if (edit.kind === 'move') run(() => moveScheduleDay(edit.from, edit.to, edit.post_time), `Moved to ${dayLabel(edit.to)}.`);
@@ -188,13 +190,14 @@ export default function LinkedInQueue({ bank, showMessage, setSaving }: {
   };
 
   const remove = (row: DailyScheduleRow) => {
-    if (!confirm(`Unschedule ${row.question_id} from ${dayLabel(row.day)}? The day stays empty until you fill it, and the question can be used again.`)) return;
-    run(() => removeScheduleDays([row.day]), 'Unscheduled.');
+    const warning = warnings([row], 'delete');
+    if (!confirm(`Delete the post for ${dayLabel(row.day)} (${row.question_id})? The day becomes empty. The question stays in your bank and can be scheduled again.${warning ? `\n\n${warning}` : ''}`)) return;
+    run(() => removeScheduleDays([row.day]), 'Deleted from the calendar.');
   };
 
   const removeBulk = () => {
-    if (!confirm(`Unschedule ${bulk.length} days, from ${dayLabel(bulk[0].day)} to ${dayLabel(bulk[bulk.length - 1].day)}? Their questions can be used again.`)) return;
-    run(() => removeScheduleDays(bulk.map((r) => r.day)), `Unscheduled ${bulk.length} days.`);
+    if (!confirm(`Delete ${bulk.length} scheduled posts, from ${dayLabel(bulk[0].day)} to ${dayLabel(bulk[bulk.length - 1].day)}? The questions stay in your bank and can be scheduled again.`)) return;
+    run(() => removeScheduleDays(bulk.map((r) => r.day)), `Deleted ${bulk.length} scheduled posts.`);
   };
 
   return (
@@ -255,7 +258,7 @@ export default function LinkedInQueue({ bank, showMessage, setSaving }: {
         </div>
       )}
 
-      {rows.some((r) => isEditable(r, today)) && (
+      {rows.some((r) => isEditable(r, today) && r.day > today) && (
         <details className="p-4 rounded-lg border border-card">
           <summary className="cursor-pointer text-sm font-semibold">Change many days at once</summary>
           <div className="mt-3 space-y-3">
@@ -277,7 +280,7 @@ export default function LinkedInQueue({ bank, showMessage, setSaving }: {
                 <Clock className="w-4 h-4" /> Set time for {bulk.length} days
               </button>
               <button type="button" className={`${button} text-red-600 dark:text-red-400`} disabled={bulk.length === 0} onClick={removeBulk}>
-                <CalendarX className="w-4 h-4" /> Unschedule {bulk.length} days
+                <Trash2 className="w-4 h-4" /> Delete {bulk.length} days
               </button>
             </div>
           </div>
@@ -304,13 +307,22 @@ export default function LinkedInQueue({ bank, showMessage, setSaving }: {
         const clearDraft = () => setDrafts(({ [draftKey]: _done, ...rest }) => rest);
         const label = dayLabel(r.day);
         return (
-          <details key={r.day} open={r.day === today} className="p-4 rounded-lg border border-card">
-            <summary className="cursor-pointer text-sm">
+          <div key={r.day} className="relative">
+          <details open={r.day === today} className="p-4 rounded-lg border border-card">
+            <summary className={`cursor-pointer text-sm min-h-[1.75rem] ${isEditable(r, today) ? 'pr-24 sm:pr-56' : ''}`}>
               <span className="font-semibold">{r.day === today ? `Today, ${label}` : label}</span> · {timeLabel(r.post_time)} · {r.question_id} ·{' '}
               {q ? q.topic : 'hidden or deleted'}
               {r.posted_at ? ' · Posted' : ''}
             </summary>
             <div className="mt-3 space-y-3">
+              <DayOptions
+                key={`${draftKey} ${r.post_time}`}
+                row={r}
+                bank={bank}
+                rows={rows}
+                today={today}
+                onSave={save}
+              />
               {q && (
                 <>
                   {beforeQuestion && (
@@ -367,17 +379,29 @@ export default function LinkedInQueue({ bank, showMessage, setSaving }: {
                   </div>
                 </>
               )}
-              <DayOptions
-                key={`${draftKey} ${r.post_time}`}
-                row={r}
-                bank={bank}
-                rows={rows}
-                today={today}
-                onSave={save}
-                onRemove={remove}
-              />
             </div>
           </details>
+          {isEditable(r, today) && (
+            <div className="absolute top-2.5 right-3 flex gap-2">
+              <button
+                type="button"
+                className={button}
+                aria-label={`Change date of ${label}`}
+                onClick={(e) => {
+                  const details = e.currentTarget.parentElement?.parentElement?.querySelector('details');
+                  if (!details) return;
+                  details.open = true;
+                  details.querySelector<HTMLInputElement>('input[type="date"]')?.focus();
+                }}
+              >
+                <CalendarDays className="w-4 h-4" /> <span className="hidden sm:inline">Change date</span>
+              </button>
+              <button type="button" className={`${button} text-red-600 dark:text-red-400`} aria-label={`Delete ${label}`} onClick={() => remove(r)}>
+                <Trash2 className="w-4 h-4" /> <span className="hidden sm:inline">Delete</span>
+              </button>
+            </div>
+          )}
+          </div>
         );
       })}
 

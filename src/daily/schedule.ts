@@ -25,12 +25,17 @@ export function isUpcoming(day: string, post_time: string, now: Date): boolean {
   return day > today || (day === today && post_time > timeKey(now));
 }
 
-/**
- * A day's question can change only while nobody can have seen it: after today, and not
- * already posted (LinkedIn's own scheduler lets the admin post ahead).
- */
+/** The job sends posts to Buffer this long before their time. Keep in step with scripts/linkedin-buffer.mjs. */
+const BUFFER_HOURS = 4;
+
+/** True when a day's post may already be in Buffer, so changing it here isn't enough. */
+export function mayBeInBuffer(day: string, post_time: string, now: Date): boolean {
+  return new Date(`${day}T${post_time}:00`).getTime() - now.getTime() <= BUFFER_HOURS * 3_600_000;
+}
+
+/** Past days and days marked as posted are history. Today can change, but the admin is warned first. */
 export function isEditable(r: { day: string; posted_at: string | null }, today: string): boolean {
-  return r.day > today && !r.posted_at;
+  return r.day >= today && !r.posted_at;
 }
 
 /**
@@ -75,30 +80,28 @@ export function editDay(
   now: Date,
 ): ScheduleEdit {
   const today = dateKey(now);
-  const moving = next.day !== row.day;
-  if (moving) {
+  const passed = { kind: 'refused', reason: 'That time has passed today. Choose a later time.' } as const;
+  const used = { kind: 'refused', reason: 'That day has already been posted.' } as const;
+  const saved: ScheduledDay[] = [];
+
+  if (next.day !== row.day) {
     if (next.day < today) return { kind: 'refused', reason: 'That date has passed.' };
-    if (!isUpcoming(next.day, next.post_time, now)) return { kind: 'refused', reason: 'That time has passed today. Choose a later time.' };
+    if (!isUpcoming(next.day, next.post_time, now)) return passed;
     const other = rows.find((r) => r.day === next.day);
     if (!other) return { kind: 'move', from: row.day, to: next.day, post_time: next.post_time };
-    if (!isEditable(other, today)) {
-      return { kind: 'refused', reason: other.day === today ? 'Today already has a question, and players may have seen it.' : 'That day has already been posted.' };
-    }
-    return {
-      kind: 'save',
-      rows: [
-        { day: next.day, question_id: row.question_id, post_time: next.post_time, caption: row.caption },
-        { day: row.day, question_id: other.question_id, post_time: row.post_time, caption: other.caption },
-      ],
-    };
+    if (!isEditable(other, today)) return used;
+    saved.push(
+      { day: next.day, question_id: row.question_id, post_time: next.post_time, caption: row.caption },
+      { day: row.day, question_id: other.question_id, post_time: row.post_time, caption: other.caption },
+    );
+  } else {
+    const holder = next.question_id === row.question_id ? undefined : rows.find((r) => r.question_id === next.question_id);
+    if (holder && !isEditable(holder, today)) return used;
+    const caption = holder ? holder.caption : next.question_id === row.question_id ? row.caption : null;
+    saved.push({ ...next, caption });
+    if (holder) saved.push({ day: holder.day, question_id: row.question_id, post_time: holder.post_time, caption: row.caption });
   }
-  if (next.post_time !== row.post_time && next.day === today && !isUpcoming(next.day, next.post_time, now)) {
-    return { kind: 'refused', reason: 'That time has passed today. Choose a later time.' };
-  }
-  const holder = next.question_id === row.question_id ? undefined : rows.find((r) => r.question_id === next.question_id);
-  if (holder && !isEditable(holder, today)) return { kind: 'refused', reason: 'That question has already been used.' };
-  const caption = holder ? holder.caption : next.question_id === row.question_id ? row.caption : null;
-  const saved: ScheduledDay[] = [{ ...next, caption }];
-  if (holder) saved.push({ day: holder.day, question_id: row.question_id, post_time: holder.post_time, caption: row.caption });
+  // A question or time put on today must still have time to be posted.
+  if (saved.some((r) => r.day === today && !isUpcoming(r.day, r.post_time, now))) return passed;
   return { kind: 'save', rows: saved };
 }
