@@ -500,3 +500,37 @@ export async function upsertQaQuestions(rows: Omit<QaQuestionRow, 'created_at'>[
 }
 
 export const deleteQaQuestion = (id: string) => deleteItem('qa_questions', id);
+
+// ── QA Daily calendar: one shared question per date ──
+
+export interface DailyScheduleRow {
+  /** "YYYY-MM-DD" */
+  day: string;
+  question_id: string;
+  posted_at: string | null;
+}
+
+/** The calendar in date order, or null when the table is missing or offline. */
+export async function fetchDailySchedule(): Promise<DailyScheduleRow[] | null> {
+  // Newest first, so the API's row limit can only ever cut off the oldest days.
+  const { data, error } = await supabase.from('daily_schedule').select('day, question_id, posted_at').order('day', { ascending: false });
+  return error ? null : ((data ?? []) as DailyScheduleRow[]).reverse();
+}
+
+/** Adds all the days or none. Fails if a day or a question is already scheduled. */
+export async function addDailySchedule(rows: Pick<DailyScheduleRow, 'day' | 'question_id'>[]): Promise<boolean> {
+  const { error } = await supabase.from('daily_schedule').insert(rows);
+  if (error) console.error('Error saving daily_schedule:', error);
+  return !error;
+}
+
+export async function setSchedulePosted(day: string, posted: boolean): Promise<boolean> {
+  const { data, error } = await supabase
+    .from('daily_schedule')
+    .update({ posted_at: posted ? new Date().toISOString() : null })
+    .eq('day', day)
+    .select('day');
+  if (error) console.error('Error updating daily_schedule:', error);
+  // Row level security hides the row from a non-admin instead of raising an error.
+  return !error && data.length === 1;
+}

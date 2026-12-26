@@ -9,6 +9,9 @@ import { STARTER_QUESTIONS, type DailyQuestion } from './questions';
  * browser under a key per player, so two people on one browser never see
  * each other's progress. With nobody signed in there is no progress at all.
  *
+ * From the shared calendar (daily_schedule), everyone gets the same question on
+ * a date. Dates it doesn't cover use each player's own order.
+ *
  * The question for each day is assigned once and stored. History therefore
  * never shifts when the question bank changes (questions added, hidden or
  * reordered in Supabase), and the streak, the stats, the 14-day dots and the
@@ -48,6 +51,9 @@ export interface Store {
   /** Latest practice attempt at a past day's question. Never affects the streak. */
   practice: Record<string, PracticeRecord>;
 }
+
+/** The shared calendar: date key to question id. */
+export type Schedule = Record<string, string>;
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -215,13 +221,15 @@ export function mergeStores(local: Store, server: Store): Store {
 
 /**
  * Gives every day from Day 1 to today a question, in date order, and saves it.
- * Each new day takes the bank question this visitor has seen the fewest times
+ * A day in the shared calendar takes its scheduled question. Any other new day
+ * takes the bank question this visitor has seen the fewest times
  * (so no repeats until the bank is used up), earliest in the bank first.
  * Already-assigned days never change, except an unanswered day whose question
- * has since been removed from the bank.
+ * has since been removed from the bank or differs from the calendar (the
+ * calendar may not have loaded when the day was assigned).
  * Call it only with the final bank (after useQuestionBank says ready).
  */
-export function syncDays(bank: DailyQuestion[], today: Date = new Date()): Store {
+export function syncDays(bank: DailyQuestion[], today: Date = new Date(), schedule: Schedule = {}): Store {
   const store = loadStore(today);
   if (bank.length === 0) return store;
   const todayKey = dateKey(today);
@@ -244,13 +252,13 @@ export function syncDays(bank: DailyQuestion[], today: Date = new Date()): Store
   for (let i = 0; i <= total; i++) {
     const k = dateKey(addDays(keyToDate(start), i));
     const d = days[k];
-    if (!d) {
-      days[k] = { qid: next() };
-      changed = true;
-    } else if (d.choice === undefined && !store.practice[k] && !inBank.has(d.qid)) {
-      days[k] = { qid: next() };
-      changed = true;
-    }
+    if (d && (d.choice !== undefined || store.practice[k])) continue;
+    const planned = inBank.has(schedule[k]) ? schedule[k] : undefined;
+    if (d && inBank.has(d.qid) && (!planned || planned === d.qid)) continue;
+    if (d && uses.has(d.qid)) uses.set(d.qid, uses.get(d.qid)! - 1);
+    if (planned) uses.set(planned, uses.get(planned)! + 1);
+    days[k] = { qid: planned ?? next() };
+    changed = true;
   }
   return changed ? write({ ...store, start, days }) : store;
 }

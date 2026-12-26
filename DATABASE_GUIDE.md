@@ -280,6 +280,18 @@ VALUES (
 
 ---
 
+### 10. **daily_schedule** - QA Daily Calendar
+One shared question per date, used by `/daily` and the LinkedIn posts in the admin's questions tab.
+
+**Fields:**
+- `day` - Date (primary key)
+- `question_id` - Question id, from `qa_questions` or the built-in set. Unique, so a question is never scheduled twice
+- `posted_at` - When the LinkedIn post was marked as posted
+
+Fill it with **Fill calendar** in the admin. Dates without a row use each player's own question order.
+
+---
+
 ## How to Update Content
 
 ### Via Supabase Dashboard

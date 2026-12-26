@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { fetchQaQuestions, type QaQuestionRow } from '../lib/supabase';
+import { fetchDailySchedule, fetchQaQuestions, type QaQuestionRow } from '../lib/supabase';
 import { STARTER_QUESTIONS, type DailyQuestion } from './questions';
+import type { Schedule } from './daily';
 
 export function rowToQuestion(r: QaQuestionRow): DailyQuestion {
   return {
@@ -35,9 +36,10 @@ export function mergeBank(rows: QaQuestionRow[] | null): DailyQuestion[] {
   return merged.length > 0 ? merged : STARTER_QUESTIONS;
 }
 
-/** Returns the starter bank at once, then the merged bank when Supabase answers. */
+/** Returns the starter bank at once, then the merged bank and the shared calendar when Supabase answers. */
 export function useQuestionBank() {
   const [bank, setBank] = useState<DailyQuestion[]>(STARTER_QUESTIONS);
+  const [schedule, setSchedule] = useState<Schedule>({});
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -49,9 +51,11 @@ export function useQuestionBank() {
       settled = true;
       if (alive) setReady(true);
     }, 4000);
-    fetchQaQuestions()
-      .then((rows) => {
-        if (alive && !settled) setBank(mergeBank(rows));
+    Promise.all([fetchQaQuestions(), fetchDailySchedule()])
+      .then(([rows, days]) => {
+        if (!alive || settled) return;
+        setBank(mergeBank(rows));
+        setSchedule(Object.fromEntries((days ?? []).map((d) => [d.day, d.question_id])));
       })
       .catch(() => undefined)
       .finally(() => {
@@ -64,5 +68,5 @@ export function useQuestionBank() {
     };
   }, []);
 
-  return { bank, ready };
+  return { bank, schedule, ready };
 }

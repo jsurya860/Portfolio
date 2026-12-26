@@ -3,6 +3,7 @@ import { Plus, Save, Trash2, Upload, EyeOff, Eye } from 'lucide-react';
 import { deleteQaQuestion, fetchQaQuestions, upsertQaQuestions, type QaQuestionRow } from '../lib/supabase';
 import { STARTER_QUESTIONS } from '../daily/questions';
 import { mergeBank } from '../daily/useQuestionBank';
+import LinkedInQueue from './LinkedInQueue';
 
 type ShowMessage = (type: 'success' | 'error', text: string) => void;
 
@@ -30,7 +31,7 @@ const starterRow = (id: string): QaQuestionRow | null => {
 /**
  * Admin tab for the QA Daily question bank. Starter questions ship with
  * the site; saving one here stores an override row with the same id. New
- * questions get new ids and join the rotation after the starter set.
+ * questions get new ids and can be added to the calendar.
  */
 export default function QuestionsAdmin({ showMessage, setSaving }: { showMessage: ShowMessage; setSaving: (s: boolean) => void }) {
   const [rows, setRows] = useState<QaQuestionRow[] | null>(null);
@@ -49,7 +50,6 @@ export default function QuestionsAdmin({ showMessage, setSaving }: { showMessage
   }, []);
 
   const bank = useMemo(() => mergeBank(rows), [rows]);
-  const first = bank[0];
   const rowById = useMemo(() => new Map((rows ?? []).map((r) => [r.id, r])), [rows]);
 
   // Every question an admin can see: starters (possibly overridden) + custom rows.
@@ -128,14 +128,11 @@ export default function QuestionsAdmin({ showMessage, setSaving }: { showMessage
         </div>
       )}
 
-      <div className="bg-secondary rounded-xl p-6 border border-card space-y-3">
-        <p className={fieldLabel}>Day 1 for new visitors</p>
-        <p className="font-semibold">{first.id}: {first.question}</p>
-        <p className="text-sm text-secondary">
-          Every visitor starts on Day 1 with this question and gets the next unseen one each day after, so the bank lasts {bank.length} days per
-          visitor before anything repeats. A visitor’s past days keep their questions even if you reorder or hide questions later.
-        </p>
-      </div>
+      <LinkedInQueue bank={bank} showMessage={showMessage} setSaving={setSaving} />
+      <p className="text-sm text-secondary">
+        On a day with nothing scheduled, each player gets the next question they haven’t seen. Answered days keep their questions even if you
+        hide or reschedule them later.
+      </p>
 
       <div className="flex flex-wrap gap-3 items-center">
         <button onClick={() => setEditing(blank(nextId()))} className="flex items-center gap-2 px-4 py-2 rounded-lg bg-brand text-[var(--on-accent)] font-semibold">
