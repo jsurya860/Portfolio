@@ -83,8 +83,15 @@ const due = rows.filter((r) => {
   const wait = dueAt(r).getTime() - now;
   return !r.posted_at && wait >= MINUTES_NEEDED * 60_000 && wait <= HOURS_AHEAD * 3_600_000;
 });
+// A green tick alone would look as if the post went out, so say when it was missed.
+for (const r of rows) {
+  const wait = dueAt(r).getTime() - now;
+  if (!r.posted_at && r.day === nepalDay(now) && wait < MINUTES_NEEDED * 60_000) {
+    console.log(`::warning::Today's post (${r.question_id}) was set for ${r.post_time.slice(0, 5)}, which has passed or is under ${MINUTES_NEEDED} minutes away. If it isn't in Buffer yet, choose a later time in the admin and run this again.`);
+  }
+}
 if (due.length === 0) {
-  console.log(`Nothing to send: no unposted day is due in the next ${HOURS_AHEAD} hours.`);
+  console.log(`::notice::Nothing to send: no unposted day is due between ${MINUTES_NEEDED} minutes and ${HOURS_AHEAD} hours from now.`);
   process.exit(0);
 }
 
