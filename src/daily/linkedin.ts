@@ -1,8 +1,9 @@
 import type { DailyQuestion } from './daily';
 
 /*
- * LinkedIn text for the scheduled QA Daily question. The admin copies it and
- * posts it by hand: LinkedIn's API terms don't allow automated posting.
+ * LinkedIn text for the scheduled QA Daily question. scripts/linkedin-buffer.mjs
+ * sends it to Buffer, or the admin copies it and posts it by hand. The site
+ * never calls LinkedIn itself: LinkedIn's API terms don't allow automated posting.
  */
 
 const URL = 'https://joshisurya.com.np/daily';
@@ -29,7 +30,7 @@ const TOPIC_TAGS: Record<string, string> = {
   'Security basics': '#SecurityTesting',
 };
 
-/** The post for a date. Never says which option is correct. */
+/** The standard post for a date. Never says which option is correct. */
 export function linkedInPost(q: DailyQuestion, day: string): string {
   const dayIndex = Math.floor(Date.parse(`${day}T00:00:00Z`) / 86_400_000);
   const tags = ['#SoftwareTesting', '#QA', '#ISTQB', TOPIC_TAGS[q.topic]].filter(Boolean);
@@ -43,7 +44,18 @@ export function linkedInPost(q: DailyQuestion, day: string): string {
   ].join('\n\n');
 }
 
-/** The comment to add under the post the next day. */
+/** Opens a post with the previous day's answer. */
+export function yesterdaysAnswer(q: DailyQuestion): string {
+  return [`Yesterday’s answer: ${LETTERS[q.answer]}) ${q.options[q.answer]}`, q.explanation].filter(Boolean).join('\n');
+}
+
+/** Exactly what goes on LinkedIn: yesterday's answer, when there was a question, then the day's post. */
+export function fullPost(q: DailyQuestion, day: string, caption: string | null, yesterday?: DailyQuestion): string {
+  const body = caption?.trim() || linkedInPost(q, day);
+  return yesterday ? `${yesterdaysAnswer(yesterday)}\n\n———\n\n${body}` : body;
+}
+
+/** The comment to add under the post, when no post follows the next day. */
 export function linkedInAnswer(q: DailyQuestion): string {
   return [`Correct answer: ${LETTERS[q.answer]}) ${q.options[q.answer]}`, q.explanation, `Today’s question: ${URL}`]
     .filter(Boolean)

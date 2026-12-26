@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Plus, Save, Trash2, Upload, EyeOff, Eye } from 'lucide-react';
 import { deleteQaQuestion, fetchQaQuestions, upsertQaQuestions, type QaQuestionRow } from '../lib/supabase';
 import { STARTER_QUESTIONS } from '../daily/questions';
-import { mergeBank } from '../daily/useQuestionBank';
+import { mergeBank } from '../daily/bank';
 import LinkedInQueue from './LinkedInQueue';
 
 type ShowMessage = (type: 'success' | 'error', text: string) => void;

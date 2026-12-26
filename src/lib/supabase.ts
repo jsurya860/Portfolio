@@ -508,8 +508,10 @@ export interface DailyScheduleRow {
   day: string;
   question_id: string;
   posted_at: string | null;
-  /** "HH:MM", the admin's local time. A plan for posting by hand; nothing is sent at this time. */
+  /** "HH:MM", the admin's local time. Buffer publishes the post at this time when it is connected. */
   post_time: string;
+  /** The admin's own LinkedIn text, or null for the standard text. */
+  caption: string | null;
 }
 
 /** What /daily needs: each date's question. Null when the table is missing or offline. */
@@ -523,14 +525,14 @@ export async function fetchDailySchedule(): Promise<Pick<DailyScheduleRow, 'day'
 export async function fetchScheduleRows(): Promise<DailyScheduleRow[] | null> {
   const { data, error } = await supabase
     .from('daily_schedule')
-    .select('day, question_id, posted_at, post_time')
+    .select('day, question_id, posted_at, post_time, caption')
     .order('day', { ascending: false });
   if (error) return null;
   // Postgres returns times as HH:MM:SS.
   return ((data ?? []) as DailyScheduleRow[]).map((r) => ({ ...r, post_time: r.post_time.slice(0, 5) })).reverse();
 }
 
-type ScheduleInput = Pick<DailyScheduleRow, 'day' | 'question_id' | 'post_time'>;
+type ScheduleInput = Pick<DailyScheduleRow, 'day' | 'question_id' | 'post_time' | 'caption'>;
 
 /**
  * True when exactly the expected number of days changed. Row level security
@@ -558,6 +560,11 @@ export async function moveScheduleDay(from: string, to: string, post_time: strin
 
 export async function setScheduleTime(days: string[], post_time: string): Promise<boolean> {
   return changed(await supabase.from('daily_schedule').update({ post_time }).in('day', days).select('day'), days.length);
+}
+
+/** Saves the admin's own post text; null goes back to the standard text. */
+export async function setScheduleCaption(day: string, caption: string | null): Promise<boolean> {
+  return changed(await supabase.from('daily_schedule').update({ caption }).eq('day', day).select('day'), 1);
 }
 
 export async function removeScheduleDays(days: string[]): Promise<boolean> {

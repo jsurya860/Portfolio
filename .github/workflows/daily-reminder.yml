@@ -15,6 +15,10 @@ permissions:
 jobs:
   remind:
     runs-on: ubuntu-latest
+    # The EmailJS and Buffer keys are secrets of the Production environment.
+    environment:
+      name: Production
+      deployment: false
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

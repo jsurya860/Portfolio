@@ -3,7 +3,9 @@
  * writes a static HTML file (dist/<route>.html, served by Vercel's cleanUrls)
  * with the right <title>, description, canonical and Open Graph tags plus
  * readable content inside #root, so search engines and link previews get real
- * HTML. React replaces that content when the app starts.
+ * HTML. React replaces that content when the app starts. Until then visitors
+ * see a spinner instead of the text (public/boot.js and the styles in
+ * index.html); without JavaScript they see the text.
  *
  * Also writes sitemap.xml.
  */
@@ -22,11 +24,10 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 // Same list as the site's menus (src/content/hub.json).
 const HUB = [['/', 'Portfolio'], ...JSON.parse(readFileSync(join(root, 'src/content/hub.json'), 'utf8')).map((a) => [a.to, a.name])];
 
-const shellStyle = 'max-width:760px;margin:0 auto;padding:96px 24px;color:#d4d4d8;font-family:system-ui,sans-serif;line-height:1.6;background:#050506';
-const nav = `<nav aria-label="Site">${HUB.map(([href, label]) => `<a href="${href}" style="color:#4ade80;margin-right:16px">${esc(label)}</a>`).join('')}</nav>`;
+const nav = `<nav aria-label="Site">${HUB.map(([href, label]) => `<a href="${href}">${esc(label)}</a>`).join('')}</nav>`;
 
 function staticBody({ heading, description, extra = '' }) {
-  return `<div style="${shellStyle}">${nav}<h1 style="color:#f5f5f7;font-size:2.2rem;line-height:1.15;margin:32px 0 16px">${esc(heading)}</h1><p>${esc(description)}</p>${extra}</div>`;
+  return `<div class="boot-spinner" aria-hidden="true"></div><div class="boot-text">${nav}<h1>${esc(heading)}</h1><p>${esc(description)}</p>${extra}</div>`;
 }
 
 function replaceOnce(html, pattern, replacement, label) {
@@ -62,7 +63,7 @@ for (const p of pages) {
   if (p.path === '/tools') {
     extra = `<ul>${pages
       .filter((x) => x.path.startsWith('/tools/'))
-      .map((x) => `<li><a href="${x.path}" style="color:#4ade80">${esc(x.heading)}</a> — ${esc(x.description)}</li>`)
+      .map((x) => `<li><a href="${x.path}">${esc(x.heading)}</a> — ${esc(x.description)}</li>`)
       .join('')}</ul>`;
   }
   write(p.path, render(p, staticBody({ heading: p.heading ?? p.title, description: p.description, extra })));
