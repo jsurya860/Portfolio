@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Menu, Send, X } from 'lucide-react';
+import ThemeToggle from './ThemeToggle';
 
 const LINKS = [
   { label: 'Home', id: 'home' },
@@ -90,6 +91,7 @@ export default function Navbar() {
         </div>
 
         <div className="flex items-center gap-2">
+          <ThemeToggle />
           <a href="#contact" onClick={pick('contact')} className="home-btn home-btn--primary home-btn--sm hidden sm:inline-flex">
             Let's talk <Send className="w-3.5 h-3.5" />
           </a>

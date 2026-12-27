@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ensureProfile, fetchMyResults, getPlayer, REQUIRE_SIGN_IN, submitResult, watchPlayer, type Player } from '../lib/huntApi';
+import { ensureProfile, fetchMyResults, getPlayer, saveHuntReport, submitResult, watchPlayer, type Player } from '../lib/huntApi';
 import { adoptServerBests, allBests, GUEST, PROGRESS_EVENT, setProgressOwner } from './progress';
+import { takeGuestReports } from './history';
+import { endGuest, GUEST_EVENT, isGuest } from '../lib/guest';
 import { DIFFICULTIES, type Difficulty, type WorldId } from './types';
 
 /*
@@ -8,6 +10,7 @@ import { DIFFICULTIES, type Difficulty, type WorldId } from './types';
  * player's results; this browser keeps a per-player cache so the map shows at
  * once. On sign-in (or a page load with a session) the cache is replaced by
  * the database copy, and better runs only this browser knows about are sent up.
+ * A guest's progress stays in this browser and moves to the account they sign in to.
  * With nobody signed in there's no progress: the journey starts fresh.
  */
 
@@ -41,15 +44,30 @@ async function syncFromServer(player: Player): Promise<void> {
   if (sent) window.dispatchEvent(new Event(PROGRESS_EVENT));
 }
 
-export function usePlayer(): { player: Player | null; ready: boolean; syncing: boolean; refresh: () => void } {
+export function usePlayer(): { player: Player | null; guest: boolean; ready: boolean; syncing: boolean; refresh: () => void } {
   const [player, setPlayer] = useState<Player | null>(null);
+  const [guest, setGuest] = useState(false);
   const [ready, setReady] = useState(false);
   const [syncing, setSyncing] = useState(false);
 
   const adopt = useCallback(async (p: Player | null) => {
     // Verified players are put on the board straight away.
     const full = p ? await ensureProfile(p).catch(() => p) : null;
-    setProgressOwner(full ? full.userId : REQUIRE_SIGN_IN ? null : GUEST);
+    if (full) {
+      // Moves a guest's hunts to the account; the sync below sends them to the database.
+      setProgressOwner(full.userId);
+      for (const report of takeGuestReports()) void saveHuntReport(report);
+      if (isGuest()) {
+        // QA Daily and the exams too, even if they aren't opened before signing out again.
+        // If this fails to load, each page moves its own part when it opens.
+        await Promise.all([
+          import('../daily/daily').then((m) => m.setDailyOwner(full.userId)),
+          import('../exam/storage').then((m) => m.setExamOwner(full.userId)),
+        ]).catch(() => undefined);
+      }
+      endGuest();
+    } else setProgressOwner(isGuest() ? GUEST : null);
+    setGuest(!full && isGuest());
     setPlayer(full);
     setReady(true);
     if (!full) return;
@@ -65,6 +83,15 @@ export function usePlayer(): { player: Player | null; ready: boolean; syncing: b
   }, []);
 
   useEffect(() => watchPlayer((p) => void adopt(p)), [adopt]);
+
+  useEffect(() => {
+    const onGuest = () => {
+      setProgressOwner(GUEST);
+      setGuest(true);
+    };
+    window.addEventListener(GUEST_EVENT, onGuest);
+    return () => window.removeEventListener(GUEST_EVENT, onGuest);
+  }, []);
 
   // Reload from the database after each submitted run, and when the tab comes back.
   useEffect(() => {
@@ -83,5 +110,5 @@ export function usePlayer(): { player: Player | null; ready: boolean; syncing: b
     getPlayer().then((p) => adopt(p));
   }, [adopt]);
 
-  return { player, ready, syncing, refresh };
+  return { player, guest: guest && !player, ready, syncing, refresh };
 }

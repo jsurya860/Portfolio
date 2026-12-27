@@ -8,7 +8,9 @@ import { useQuestionBank } from '../daily/useQuestionBank';
 import { CHAPTERS, loadHistory } from '../exam/exam';
 import { usePlayer } from '../hunt/usePlayer';
 import SignInModal from '../hunt/SignInModal';
-import { needsNickname, REQUIRE_SIGN_IN } from '../lib/huntApi';
+import { needsNickname } from '../lib/huntApi';
+import { startGuest } from '../lib/guest';
+import GuestBar from '../hunt/GuestBar';
 import SignOutButton from '../hunt/SignOutButton';
 import { flushDaily, pullDaily, pushDaily } from '../lib/dailyApi';
 import {
@@ -92,11 +94,15 @@ export default function Daily() {
   const { bank, schedule, ready } = useQuestionBank();
   const [today] = useState(() => new Date());
   const todayKey = dateKey(today);
-  const { player, ready: playerReady, refresh } = usePlayer();
-  // QA Daily needs the same one-time email check as Bug Hunt.
-  const allowed = !REQUIRE_SIGN_IN || (!!player && !needsNickname(player));
-  const ownerId = player?.userId ?? (REQUIRE_SIGN_IN ? null : 'guest');
+  const { player, guest, ready: playerReady, refresh } = usePlayer();
+  // The same one-time email check as Bug Hunt, or the choice to continue as a guest.
+  const signedIn = !!player && !needsNickname(player);
+  const allowed = signedIn || guest;
+  const ownerId = player?.userId ?? (guest ? 'guest' : null);
   const [asking, setAsking] = useState(false);
+  useEffect(() => {
+    if (signedIn) setAsking(false);
+  }, [signedIn]);
   const [store, setStore] = useState<Store>(() => loadStore(today));
   /** The player's progress has been loaded from the database (or it can't be reached). */
   const [loaded, setLoaded] = useState(false);
@@ -200,7 +206,7 @@ export default function Daily() {
     .filter((d) => dateKey(d) >= store.start && questionOf(store, dateKey(d), bank));
   const practiceQ = practice ? questionOf(store, practice.key, bank) ?? null : null;
 
-  const examRuns = loadHistory();
+  const examRuns = loadHistory(ownerId);
   const examBest = examRuns.length ? Math.max(...examRuns.map((r) => Math.round((r.score / r.total) * 100))) : null;
   // A past question is cleared once it was answered correctly on the day or later in practice.
   const toClear = archive.filter((d) => !isCleared(store, dateKey(d)));
@@ -214,6 +220,7 @@ export default function Daily() {
     >
       <div className="daily-layout">
         <main className="daily-main">
+          {guest && <GuestBar onSignIn={() => setAsking(true)} />}
           <div className="card">
             {!playerReady ? (
               <p className="muted">Loading…</p>
@@ -225,9 +232,13 @@ export default function Daily() {
                   QA Daily keeps your Day 1, answers and streak in your own account, so they follow you to any device and nobody else can see them.
                   It’s a one-time check with a code sent to your email. The same account plays Bug Hunt.
                 </p>
-                <button type="button" className="btn btn--primary" onClick={() => setAsking(true)}>
-                  <ShieldCheck className="w-4 h-4" aria-hidden="true" /> {player ? 'Pick a nickname' : 'Verify my email'}
-                </button>
+                <div className="toolbar">
+                  <button type="button" className="btn btn--primary" onClick={() => setAsking(true)}>
+                    <ShieldCheck className="w-4 h-4" aria-hidden="true" /> {player ? 'Pick a nickname' : 'Verify my email'}
+                  </button>
+                  {!player && <button type="button" className="btn btn--ghost" onClick={startGuest}>Continue as guest</button>}
+                </div>
+                {!player && <p className="muted small">As a guest, your streak stays in this browser only.</p>}
               </div>
             ) : !synced || !q ? (
               <p className="muted">Loading today’s question…</p>
@@ -397,8 +408,8 @@ export default function Daily() {
         </aside>
       </div>
 
-      {asking && !allowed && (
-        <SignInModal player={player} purpose="daily" onClose={() => setAsking(false)} onSignedIn={refresh} />
+      {asking && !signedIn && (
+        <SignInModal player={player} purpose="daily" onClose={() => setAsking(false)} onGuest={() => setAsking(false)} onSignedIn={refresh} />
       )}
     </PageShell>
   );

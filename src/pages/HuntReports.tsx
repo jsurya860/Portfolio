@@ -74,7 +74,7 @@ export default function HuntReports() {
         <section className="hr-empty">
           <Inbox className="w-6 h-6" aria-hidden="true" />
           <h2>Sign in to report bugs</h2>
-          <p className="muted">Verify your email once. Your reports, their status and any points stay with your Bug Hunt name.</p>
+          <p className="muted">Reports need an account, so guests can’t send them. Verify your email once: your reports, their status and any points stay with your Bug Hunt name.</p>
           <button type="button" className="btn btn--primary" onClick={() => setSignIn(true)}>Sign in</button>
         </section>
       ) : (
@@ -108,7 +108,7 @@ export default function HuntReports() {
       )}
 
       {signIn && (
-        <SignInModal player={player} onClose={() => setSignIn(false)} onSignedIn={() => { refresh(); setSignIn(false); }} />
+        <SignInModal player={player} allowGuest={false} onClose={() => setSignIn(false)} onSignedIn={() => { refresh(); setSignIn(false); }} />
       )}
     </PageShell>
   );

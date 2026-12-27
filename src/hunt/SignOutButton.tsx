@@ -43,7 +43,7 @@ export default function SignOutButton({ className, children }: { className?: str
           <div className="hb-modal__card hb-confirm">
             <h2 id="hb-signout-title" className="hm-panel__title">Sign out?</h2>
             <p id="hb-signout-text" className="hb-player__text">
-              Your journey, points and streak are saved to your account. Sign in again with the same email to pick up where you left off.
+              Your journey, points, streak and exam results are saved to your account. Sign in again with the same email to pick up where you left off.
             </p>
             <div className="hb-confirm__actions">
               <button ref={cancel} type="button" className="btn btn--ghost btn--sm" onClick={close} disabled={busy}>Stay signed in</button>

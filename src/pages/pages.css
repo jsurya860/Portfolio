@@ -781,6 +781,53 @@
 .site .exam-grid--small {
   grid-template-columns: repeat(auto-fill, 38px);
 }
+.site .exam-account {
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.site .level-facts {
+  margin-top: 8px;
+}
+.site .level-list {
+  display: grid;
+  gap: 10px;
+  margin: 16px 0;
+}
+.site .level-choice {
+  flex-direction: column;
+  gap: 4px;
+  color: var(--fg);
+  text-decoration: none;
+}
+.site .level-choice__name {
+  font-weight: 600;
+}
+
+.site .exam-levels {
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+}
+.site .exam-levels__or {
+  margin: 24px 0 12px;
+}
+.site .hub-card.is-empty {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.site .exam-hint {
+  margin-top: 10px;
+}
+.site .exam-note {
+  display: block;
+  margin-top: 4px;
+}
+.site .quiz-opt[aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .site .exam-grid__btn {
   position: relative;
   height: 38px;
@@ -854,6 +901,8 @@
   width: min(520px, 100%);
   max-height: calc(100vh - 40px);
   overflow: auto;
+  /* Solid: --surface is see-through in dark mode and would show the question behind. */
+  background: var(--ink-2);
 }
 
 .site .exam-score__main {
@@ -1382,16 +1431,6 @@
   border-color: color-mix(in srgb, var(--fg) 28%, transparent);
   background: var(--surface-2);
   box-shadow: none;
-}
-.site.page .site-nav__cta {
-  border-color: color-mix(in srgb, var(--fg) 16%, transparent);
-  color: var(--fg);
-  font-weight: 500;
-  border-radius: 10px;
-}
-.site.page .site-nav__cta:hover {
-  border-color: color-mix(in srgb, var(--fg) 28%, transparent);
-  background: var(--surface-2);
 }
 .site.page .site-nav__links a {
   border-radius: 8px;

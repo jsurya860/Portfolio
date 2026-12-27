@@ -15,7 +15,7 @@ import { WORLDS, findWorld } from '../hunt/worlds';
 import { DIFFICULTIES, type Difficulty, type WorldId } from '../hunt/types';
 import { CITIES, HUNTS, findHunt } from '../hunt/journey';
 import { blocker, huntLabel } from '../hunt/unlock';
-import { needsNickname, REQUIRE_SIGN_IN } from '../lib/huntApi';
+import { needsNickname } from '../lib/huntApi';
 import { pageMeta } from '../lib/seo';
 import '../hunt/hunt.css';
 import '../hunt/map/map.css';
@@ -31,9 +31,12 @@ export default function Playground() {
   const levelParam = params.get('l') as Difficulty | null;
   const level: Difficulty = levelParam && LEVELS.includes(levelParam) ? levelParam : 'easy';
   const lock = requested ? blocker(requested.id, level) : null;
-  const { player, ready, syncing, refresh } = usePlayer();
-  // Before a hunt: a verified email (once per browser session) and, for a new player, a nickname.
-  const needsSignIn = REQUIRE_SIGN_IN && (!player || needsNickname(player));
+  const { player, guest, ready, syncing, refresh } = usePlayer();
+  const signedIn = !!player && !needsNickname(player);
+  // Before a hunt: a verified email and, for a new player, a nickname. Or the choice to play as a guest.
+  const needsSignIn = !signedIn && !guest;
+  /** A guest asked to move their progress to an account. */
+  const [joining, setJoining] = useState(false);
   const settled = ready && !syncing;
   const world = requested && !lock && !needsSignIn ? requested : undefined;
   const focus = params.get('c');
@@ -97,6 +100,10 @@ export default function Playground() {
   }, [pending, needsSignIn, settled, setParams]);
 
   useEffect(() => {
+    if (signedIn) setJoining(false);
+  }, [signedIn]);
+
+  useEffect(() => {
     if (world) window.scrollTo({ top: 0 });
   }, [world]);
 
@@ -131,7 +138,7 @@ export default function Playground() {
       {/* Main column: you, how to play and the map. Sidebar: Top Testers and the map's city panel. */}
       <div className="hz">
         <div className="hz-main">
-          <PlayerBar player={player} ready={ready} syncing={syncing} onChange={refresh} />
+          <PlayerBar player={player} guest={guest} onSignIn={() => setJoining(true)} ready={ready} syncing={syncing} onChange={refresh} />
           <HowToPlay />
 
           {note && (
@@ -168,8 +175,8 @@ export default function Playground() {
         </div>
       </div>
 
-      {pending && needsSignIn && (
-        <SignInModal player={player} onClose={() => setPending(null)} onSignedIn={refresh} />
+      {((pending && needsSignIn) || (joining && !signedIn)) && (
+        <SignInModal player={player} onClose={() => { setPending(null); setJoining(false); }} onSignedIn={refresh} />
       )}
     </PageShell>
   );

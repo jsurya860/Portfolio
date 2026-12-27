@@ -3,8 +3,8 @@ import type { Difficulty, WorldId } from './types';
 /*
  * Best result per world and level. The database is the source of truth for a
  * signed-in player; this browser keeps a cache per player so the map shows at
- * once. With nobody signed in there is no progress (a fresh journey), unless
- * the site is built to allow guest play, which uses a 'guest' cache.
+ * once. A guest's progress is kept only here, in a 'guest' cache. With nobody
+ * signed in and no guest there is no progress (a fresh journey).
  */
 const LEGACY_KEY = 'bug-hunt-v2';
 const LEGACY_OWNER_KEY = 'bug-hunt-owner';
@@ -45,7 +45,8 @@ function write(all: Store): void {
 /**
  * Whose progress the game shows: a player's user id, GUEST, or null (nobody).
  * Progress saved here before per-player caches existed goes to the first
- * player who signs in (or to the player who already owned it).
+ * player who signs in (or to the player who already owned it). So does a
+ * guest's, keeping the better result per level.
  */
 export function setProgressOwner(id: string | null): void {
   if (id === owner) return;
@@ -61,6 +62,16 @@ export function setProgressOwner(id: string | null): void {
         localStorage.removeItem(LEGACY_KEY);
         localStorage.removeItem(LEGACY_OWNER_KEY);
       }
+      const guest = JSON.parse(localStorage.getItem(PREFIX + GUEST) || '{}') as Store;
+      const all = read();
+      for (const [w, levels] of Object.entries(guest) as [WorldId, Partial<Record<Difficulty, LevelBest>>][]) {
+        for (const [l, best] of Object.entries(levels ?? {}) as [Difficulty, LevelBest][]) {
+          const mine = all[w]?.[l];
+          if (!mine || beats(best, mine)) all[w] = { ...all[w], [l]: best };
+        }
+      }
+      if (Object.keys(guest).length) localStorage.setItem(PREFIX + id, JSON.stringify(all));
+      localStorage.removeItem(PREFIX + GUEST);
     } catch {
       /* storage blocked */
     }
