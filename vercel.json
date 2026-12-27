@@ -32,6 +32,24 @@
           "value": "geolocation=(), camera=(), microphone=()"
         }
       ]
+    },
+    {
+      "source": "/assets/(.*)\\.(js|css|woff2)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/assets/(icons|hunt)/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=604800"
+        }
+      ]
     }
   ]
 }

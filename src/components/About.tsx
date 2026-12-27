@@ -1,4 +1,4 @@
-import { CheckCircle2, Code2, Shield, Zap, Bug, BarChart3, Loader, FlaskConical } from 'lucide-react';
+import { CheckCircle2, Code2, Shield, Zap, Bug, BarChart3, FlaskConical } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { fetchAboutContent, fetchSkills, fetchTechStack, AboutContent, Skill, TechStack } from '../lib/supabase';
 import { motion } from 'framer-motion';
@@ -103,7 +103,6 @@ export default function About() {
   const [aboutContent, setAboutContent] = useState<AboutContent>(defaultAboutContent);
   const [skills, setSkills] = useState<Skill[]>(defaultSkills);
   const [techStack, setTechStack] = useState<TechStack[]>([]);
-  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const loadContent = async () => {
@@ -116,22 +115,10 @@ export default function About() {
       if (about) setAboutContent(about);
       if (skillsData && skillsData.length > 0) setSkills(skillsData);
       if (techData && techData.length > 0) setTechStack(techData);
-
-      setLoading(false);
     };
 
     loadContent();
   }, []);
-
-  if (loading) {
-    return (
-      <section id="about" className="py-12 sm:py-14 md:py-16 px-6 relative">
-        <div className="max-w-6xl mx-auto relative z-10 flex items-center justify-center">
-          <Loader className="w-8 h-8 text-brand animate-spin" />
-        </div>
-      </section>
-    );
-  }
 
   const defaultTechStack = ['Selenium', 'Java', 'TestNG', 'JUnit', 'REST Assured', 'Postman', 'JIRA', 'Zoho Sprints', 'Jenkins', 'Git'];
   const displayTechStack = techStack.length > 0 ? techStack.map((t) => t.name) : defaultTechStack;
@@ -267,15 +254,21 @@ export default function About() {
                               <img 
                                 src={tech === 'Jenkins' || tech === 'Selenium' ? (devIconUrl || "") : (simpleIconUrl || "")} 
                                 alt={tech} 
+                                loading="lazy"
+                                decoding="async"
                                 className="absolute inset-0 w-full h-full object-contain group-hover:scale-110 transition-all duration-300"
                                 onError={(e) => {
                                     (e.target as HTMLImageElement).style.display = 'none';
                                     const nextImg = (e.target as HTMLImageElement).nextElementSibling as HTMLImageElement;
-                                    if (nextImg) nextImg.style.opacity = '1';
+                                    if (nextImg?.dataset.src) {
+                                        nextImg.src = nextImg.dataset.src;
+                                        nextImg.style.opacity = '1';
+                                    }
                                 }}
                               />
+                              {/* Second source: downloaded only if the first one fails */}
                               <img 
-                                src={tech === 'Jenkins' || tech === 'Selenium' ? (simpleIconUrl || "") : (devIconUrl || "")} 
+                                data-src={tech === 'Jenkins' || tech === 'Selenium' ? (simpleIconUrl || "") : (devIconUrl || "")} 
                                 alt="" 
                                 className="absolute inset-0 w-full h-full object-contain opacity-0 group-hover:scale-110 transition-transform duration-300"
                                 style={{ opacity: 0 }}

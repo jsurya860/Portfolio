@@ -13,16 +13,16 @@ import PracticeSection from './components/PracticeSection';
 import Certifications from './components/Certifications';
 import Contact from './components/Contact';
 import Footer from './components/Footer';
-import Admin from './components/Admin';
-import AdminLogin from './components/AdminLogin';
-import ResetPassword from './components/ResetPassword';
 import SystemIntro from './components/SystemIntro';
 import Navbar from './components/Navbar';
 import Experience from './components/Experience';
 import PracticeDock from './components/PracticeDock';
 import Analytics from './components/Analytics';
 
-// The learning hub pages are lazy-loaded so the homepage bundle is unchanged.
+// Only the homepage is in the first download; every other page loads when it is opened.
+const Admin = lazy(() => import('./components/Admin'));
+const AdminLogin = lazy(() => import('./components/AdminLogin'));
+const ResetPassword = lazy(() => import('./components/ResetPassword'));
 const Daily = lazy(() => import('./pages/Daily'));
 const Tools = lazy(() => import('./pages/tools/ToolsIndex'));
 const TestCaseGenerator = lazy(() => import('./pages/tools/TestCaseGenerator'));
