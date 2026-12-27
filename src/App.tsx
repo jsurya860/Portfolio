@@ -19,7 +19,6 @@ import ResetPassword from './components/ResetPassword';
 import SystemIntro from './components/SystemIntro';
 import Navbar from './components/Navbar';
 import Experience from './components/Experience';
-import ThemeToggle from './components/ThemeToggle';
 import PracticeDock from './components/PracticeDock';
 import Analytics from './components/Analytics';
 
@@ -65,7 +64,6 @@ function Home() {
         ))}
       </div>
       <Navbar />
-      <ThemeToggle />
       <PracticeDock />
       {introOnLoad && <SystemIntro />}
       {!mobile && <SmoothScroll />}

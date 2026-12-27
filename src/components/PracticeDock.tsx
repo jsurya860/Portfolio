@@ -9,7 +9,7 @@ import { HUB } from '../content/hub';
 const LINKS = HUB.filter((a) => a.id !== 'daily');
 
 /**
- * Homepage shortcut to the learning pages. Sits above the theme toggle and
+ * Homepage shortcut to the learning pages, in the bottom right corner. It
  * appears once the hero (which has its own Daily / Mock Exam buttons) is
  * scrolled out of view, so the pages are one click away from anywhere.
  */
@@ -63,7 +63,7 @@ export default function PracticeDock() {
   return (
     <div
       ref={root}
-      className={`practice-dock fixed right-4 sm:right-6 bottom-16 sm:bottom-[76px] z-50 flex flex-col items-end gap-2
+      className={`practice-dock fixed right-4 sm:right-6 bottom-4 sm:bottom-6 z-50 flex flex-col items-end gap-2
         transition-[opacity,transform] duration-300 ease-out
         ${shown ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2 pointer-events-none'}`}
       aria-hidden={!shown}

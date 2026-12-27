@@ -169,7 +169,7 @@ export default function ExamResources() {
         <div className="res-content">
           <Section id="format" title="Exam format">
             <p>
-              {EXAM.questions} multiple-choice questions, one correct answer each, {EXAM.minutes} minutes ({EXAM.extendedMinutes} if you take it in a second
+              {EXAM.questions} multiple-choice questions, {EXAM.minutes} minutes ({EXAM.extendedMinutes} if you take it in a second
               language). Pass mark: {EXAM.passMark}/{EXAM.questions} (65%). No negative marking, so never leave a question blank.
             </p>
             <div className="res-chapters">

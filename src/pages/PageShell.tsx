@@ -36,9 +36,7 @@ function ShellNav() {
             </li>
           ))}
         </ul>
-        <a className="site-nav__cta" href="/assets/docs/surya-cv.pdf" download="surya-cv.pdf">
-          Résumé
-        </a>
+        <ThemeToggle />
         <button
           type="button"
           className="site-nav__toggle"
@@ -178,7 +176,6 @@ export default function PageShell({ meta, intro, art, children, wide = false, hi
         </div>
       </main>
       <ShellFooter />
-      <ThemeToggle />
     </div>
   );
 }

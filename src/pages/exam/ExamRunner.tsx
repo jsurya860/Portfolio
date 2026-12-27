@@ -1,19 +1,34 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Check, Copy, Flag, Linkedin, RotateCcw } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Copy, Flag, Linkedin, RotateCcw, ShieldCheck } from 'lucide-react';
 import PageShell from '../PageShell';
 import NotFound from '../NotFound';
+import LevelChoices from './LevelChoices';
+import SignInModal from '../../hunt/SignInModal';
+import GuestBar from '../../hunt/GuestBar';
+import { startGuest } from '../../lib/guest';
+import { useExamAccount, type ExamAccount } from '../../exam/useExamAccount';
+import { pushAttempt, pushResults } from '../../lib/examApi';
 import { pageMeta, SITE, type PageMeta } from '../../lib/seo';
 import { track } from '../../lib/analytics';
 import {
   buildPaper,
   CHAPTERS,
   clearSession,
+  drawPaper,
   EXAM,
   formatClock,
+  isAnswered,
+  GUEST,
+  isCorrect,
+  LEVELS,
+  loadAttempt,
   loadSession,
   paperInfo,
+  paperRev,
   passMarkFor,
+  POOL,
+  practicePool,
   saveResult,
   saveSession,
   score,
@@ -22,7 +37,7 @@ import {
   type PaperInfo,
 } from '../../exam/exam';
 
-const KEYS = ['A', 'B', 'C', 'D'];
+const KEYS = ['A', 'B', 'C', 'D', 'E'];
 const LOW_TIME_MS = 5 * 60_000;
 
 function metaFor(info: PaperInfo): PageMeta {
@@ -41,11 +56,47 @@ export default function ExamRunner() {
   const { paperId = '' } = useParams();
   // Memoised so the object identity stays stable for the runner's hooks.
   const info = useMemo(() => paperInfo(paperId), [paperId]);
+  const account = useExamAccount();
+  const [asking, setAsking] = useState(false);
+  const { signedIn } = account;
+  useEffect(() => {
+    if (signedIn) setAsking(false);
+  }, [signedIn]);
   if (!info) return <NotFound />;
-  return <Runner key={info.id} info={info} />;
+  if (!account.loaded) {
+    return (
+      <PageShell meta={metaFor(info)} intro={<IntroText info={info} />}>
+        <div className="card" aria-busy="true"><p className="muted">Loading your progress…</p></div>
+      </PageShell>
+    );
+  }
+  return (
+    <Runner
+      key={`${info.id}:${account.ownerId}`}
+      info={info}
+      account={account}
+      onSignIn={() => setAsking(true)}
+      signIn={asking && !signedIn && (
+        <SignInModal player={account.player} purpose="exam" onClose={() => setAsking(false)} onGuest={() => setAsking(false)} onSignedIn={account.refresh} />
+      )}
+    />
+  );
 }
 
-function Runner({ info }: { info: PaperInfo }) {
+/** Sends the attempt just saved in this browser to the learner's account. */
+function syncAttempt(ownerId: string | null) {
+  const attempt = loadAttempt();
+  if (ownerId && ownerId !== GUEST && attempt) pushAttempt(ownerId, attempt);
+}
+
+function Runner({ info, account, onSignIn, signIn }: {
+  info: PaperInfo;
+  account: ExamAccount;
+  onSignIn: () => void;
+  /** The sign-in dialog while it is open. */
+  signIn: ReactNode;
+}) {
+  const { ownerId } = account;
   const meta = metaFor(info);
   const [session, setSession] = useState<ExamSession | null>(() => loadSession(info.id));
   const [extended, setExtended] = useState(false);
@@ -54,28 +105,42 @@ function Runner({ info }: { info: PaperInfo }) {
   const [confirming, setConfirming] = useState(false);
 
   const seed = session?.seed;
-  const questions = useMemo(() => (seed ? buildPaper(info, seed) : []), [info, seed]);
+  const drawn = session?.questions;
+  const questions = useMemo(() => (seed ? buildPaper(info, seed, drawn) : []), [info, seed, drawn]);
   const view = !session ? 'intro' : session.submittedAt ? 'result' : 'exam';
   const endsAt = session && session.durationMs ? session.startedAt + session.durationMs : null;
   const remaining = endsAt === null ? null : endsAt - now;
 
+  // When the question on screen was opened, to measure the time spent on it.
+  const openedAt = useRef(Date.now());
+  const withTime = useCallback((s: ExamSession, id: string, until = Date.now()): ExamSession => {
+    const ms = Math.max(0, until - openedAt.current);
+    openedAt.current = until;
+    return { ...s, spent: { ...s.spent, [id]: (s.spent?.[id] ?? 0) + ms } };
+  }, []);
+
   const persist = useCallback((next: ExamSession) => {
     saveSession(next);
+    syncAttempt(ownerId);
     setSession(next);
-  }, []);
+  }, [ownerId]);
 
   const start = () => {
     const minutes = extended ? EXAM.extendedMinutes : EXAM.minutes;
+    // New question and option order on every attempt; fixed papers keep the same 40 questions.
+    const newSeed = Date.now().toString(36);
     const next: ExamSession = {
       paperId: info.id,
-      // New question and option order on every attempt; fixed papers keep the same 40 questions.
-      seed: Date.now().toString(36),
+      seed: newSeed,
+      questions: drawPaper(info, newSeed),
+      rev: paperRev(info.id),
       startedAt: Date.now(),
       durationMs: info.timed ? minutes * 60_000 : 0,
       answers: {},
       flags: [],
     };
     persist(next);
+    openedAt.current = next.startedAt;
     setCurrent(0);
     setNow(Date.now());
     window.scrollTo(0, 0);
@@ -86,14 +151,20 @@ function Runner({ info }: { info: PaperInfo }) {
     (auto: boolean) => {
       if (!session || session.submittedAt) return;
       const end = endsAt === null ? Date.now() : Math.min(Date.now(), endsAt);
-      persist({ ...session, submittedAt: end });
+      const done = { ...withTime(session, questions[current].id, end), submittedAt: end };
+      persist(done);
       setConfirming(false);
-      const result = score(questions, session.answers, info, end - session.startedAt);
+      const result = {
+        ...score(questions, done.answers, info, end - done.startedAt, done.spent),
+        startedAt: done.startedAt,
+        rev: done.rev ?? 1,
+      };
       saveResult(result);
+      if (ownerId && ownerId !== GUEST) void pushResults(ownerId, [result]);
       track('exam_finish', { paper: info.id, score: result.score, total: result.total, passed: result.passed, auto });
       window.scrollTo(0, 0);
     },
-    [session, endsAt, persist, questions, info],
+    [session, endsAt, persist, questions, current, withTime, info, ownerId],
   );
 
   // Clock: ticks while the exam runs and submits automatically at zero (also after a reload past the deadline).
@@ -110,7 +181,16 @@ function Runner({ info }: { info: PaperInfo }) {
     (i: number) => {
       if (!session || session.submittedAt) return;
       const q = questions[current];
-      persist({ ...session, answers: { ...session.answers, [q.id]: i } });
+      if (i >= q.options.length) return;
+      const before = session.answers[q.id] ?? [];
+      let next = [i];
+      if (q.answer.length > 1) {
+        if (before.includes(i)) next = before.filter((x) => x !== i);
+        // Both choices used: one has to be cleared before another is accepted.
+        else if (before.length === q.answer.length) return;
+        else next = [...before, i];
+      }
+      persist({ ...session, answers: { ...session.answers, [q.id]: next } });
     },
     [session, questions, current, persist],
   );
@@ -122,7 +202,13 @@ function Runner({ info }: { info: PaperInfo }) {
     persist({ ...session, flags });
   }, [session, questions, current, persist]);
 
-  const go = useCallback((i: number) => setCurrent(Math.max(0, Math.min(questions.length - 1, i))), [questions.length]);
+  const go = useCallback(
+    (i: number) => {
+      if (session && !session.submittedAt) persist(withTime(session, questions[current].id));
+      setCurrent(Math.max(0, Math.min(questions.length - 1, i)));
+    },
+    [session, questions, current, persist, withTime],
+  );
 
   // Option buttons are reused between questions; drop focus so the ring does not look like a chosen answer.
   useEffect(() => {
@@ -130,7 +216,7 @@ function Runner({ info }: { info: PaperInfo }) {
     if (el?.classList.contains('quiz-opt')) el.blur();
   }, [current]);
 
-  // Keyboard: 1–4 or A–D answer, arrows move, F flags, Esc closes the submit dialog.
+  // Keyboard: 1–5 or A–E answer, arrows move, F flags, Esc closes the submit dialog.
   useEffect(() => {
     if (view !== 'exam') return;
     const onKey = (e: KeyboardEvent) => {
@@ -142,7 +228,7 @@ function Runner({ info }: { info: PaperInfo }) {
         return;
       }
       const k = e.key.toLowerCase();
-      const idx = ['1', '2', '3', '4'].indexOf(k) >= 0 ? Number(k) - 1 : ['a', 'b', 'c', 'd'].indexOf(k);
+      const idx = /^[1-5]$/.test(k) ? Number(k) - 1 : KEYS.indexOf(e.key.toUpperCase());
       if (idx >= 0) {
         e.preventDefault();
         pick(idx);
@@ -163,6 +249,7 @@ function Runner({ info }: { info: PaperInfo }) {
 
   const retake = () => {
     clearSession();
+    syncAttempt(ownerId);
     setSession(null);
     setCurrent(0);
     window.scrollTo(0, 0);
@@ -171,7 +258,8 @@ function Runner({ info }: { info: PaperInfo }) {
   if (view === 'intro') {
     return (
       <PageShell meta={meta} intro={<IntroText info={info} />}>
-        <Intro info={info} extended={extended} setExtended={setExtended} onStart={start} />
+        {needsLevel(info) ? <ChooseLevel info={info} /> : <Intro info={info} extended={extended} setExtended={setExtended} onStart={start} account={account} onSignIn={onSignIn} />}
+        {signIn}
       </PageShell>
     );
   }
@@ -187,9 +275,14 @@ function Runner({ info }: { info: PaperInfo }) {
   // Exam in progress.
   const s = session!;
   const q = questions[current];
-  const answered = questions.filter((x) => s.answers[x.id] !== undefined).length;
+  const picked = s.answers[q.id] ?? [];
+  const selectTwo = q.answer.length > 1;
+  const full = selectTwo && picked.length === q.answer.length;
+  const state = (x: ExamQuestion) => (isAnswered(x, s.answers[x.id]) ? 'answered' : s.answers[x.id]?.length ? 'half answered' : '');
+  const answered = questions.filter((x) => state(x) === 'answered').length;
   const flagged = s.flags.includes(q.id);
-  const unanswered = questions.map((x, i) => (s.answers[x.id] === undefined ? i : -1)).filter((i) => i >= 0);
+  const unanswered = questions.map((x, i) => (state(x) === '' ? i : -1)).filter((i) => i >= 0);
+  const half = questions.map((x, i) => (state(x) === 'half answered' ? i : -1)).filter((i) => i >= 0);
   const flaggedIdx = questions.map((x, i) => (s.flags.includes(x.id) ? i : -1)).filter((i) => i >= 0);
   const chapter = CHAPTERS[q.chapter - 1];
 
@@ -216,20 +309,32 @@ function Runner({ info }: { info: PaperInfo }) {
         <section className="card exam-question" aria-labelledby="exam-q">
           <div className="quiz-meta">
             <span className="tag tag--accent">Question {current + 1} of {questions.length}</span>
-            <span className="tag">Ch.{q.chapter} {chapter.short}</span>
-            <span className="tag">{q.k_level}</span>
+            {/* The real exam does not show these, so timed papers leave them to the review. */}
+            {!info.timed && (
+              <>
+                <span className="tag">Ch.{q.chapter} {chapter.short}</span>
+                <span className="tag">{q.k_level}</span>
+                <span className="tag">{LEVELS[q.difficulty - 1].name}</span>
+              </>
+            )}
           </div>
           <h2 id="exam-q" className="quiz-q exam-q">{q.question}</h2>
-          <div className="quiz-options" role="radiogroup" aria-labelledby="exam-q">
+          {selectTwo && (
+            <p id="exam-hint" className="muted small exam-hint" role="status">
+              Select TWO options.{full && ' To change your answer, clear one first.'}
+            </p>
+          )}
+          <div className="quiz-options" role={selectTwo ? 'group' : 'radiogroup'} aria-labelledby="exam-q" aria-describedby={selectTwo ? 'exam-hint' : undefined}>
             {q.options.map((opt, i) => {
-              const picked = s.answers[q.id] === i;
+              const on = picked.includes(i);
               return (
                 <button
                   key={i}
                   type="button"
-                  role="radio"
-                  aria-checked={picked}
-                  className={`quiz-opt ${picked ? 'is-picked' : ''}`}
+                  role={selectTwo ? 'checkbox' : 'radio'}
+                  aria-checked={on}
+                  aria-disabled={(full && !on) || undefined}
+                  className={`quiz-opt ${on ? 'is-picked' : ''}`}
                   onClick={() => pick(i)}
                 >
                   <span className="quiz-opt__key">{KEYS[i]}</span>
@@ -260,7 +365,7 @@ function Runner({ info }: { info: PaperInfo }) {
               </button>
             )}
           </div>
-          <p className="muted small exam-keys">Keys: 1–4 or A–D to answer · ← → to move · F to flag</p>
+          <p className="muted small exam-keys">Keys: {selectTwo ? '1–5 or A–E' : '1–4 or A–D'} to answer · ← → to move · F to flag</p>
         </section>
 
         <aside className="card exam-side" aria-label="Question navigator">
@@ -269,7 +374,7 @@ function Runner({ info }: { info: PaperInfo }) {
             {questions.map((x, i) => {
               const cls = [
                 'exam-grid__btn',
-                s.answers[x.id] !== undefined ? 'is-answered' : '',
+                state(x) === 'answered' ? 'is-answered' : '',
                 s.flags.includes(x.id) ? 'is-flagged' : '',
                 i === current ? 'is-current' : '',
               ].join(' ');
@@ -279,7 +384,7 @@ function Runner({ info }: { info: PaperInfo }) {
                   type="button"
                   className={cls}
                   onClick={() => go(i)}
-                  aria-label={`Question ${i + 1}${s.answers[x.id] !== undefined ? ', answered' : ''}${s.flags.includes(x.id) ? ', flagged' : ''}`}
+                  aria-label={`Question ${i + 1}${state(x) && `, ${state(x)}`}${s.flags.includes(x.id) ? ', flagged' : ''}`}
                   aria-current={i === current ? 'step' : undefined}
                 >
                   {i + 1}
@@ -300,11 +405,12 @@ function Runner({ info }: { info: PaperInfo }) {
           <div className="exam-modal__box card" role="dialog" aria-modal="true" aria-labelledby="submit-title" onClick={(e) => e.stopPropagation()}>
             <p id="submit-title" className="card-title">Submit your answers?</p>
             <p className="muted" style={{ marginTop: 10 }}>
-              {unanswered.length === 0
-                ? 'You have answered every question.'
-                : `${unanswered.length} question${unanswered.length === 1 ? ' is' : 's are'} not answered. Unanswered questions score zero.`}
+              {unanswered.length > 0 && `${unanswered.length} question${unanswered.length === 1 ? ' is' : 's are'} not answered. Unanswered questions score zero.`}
+              {half.length > 0 && ` ${half.length} "Select TWO" question${half.length === 1 ? ' has' : 's have'} only one option chosen and will score zero.`}
+              {unanswered.length + half.length === 0 && 'You have answered every question.'}
             </p>
             {unanswered.length > 0 && <JumpList label="Not answered" items={unanswered} onJump={(i) => { go(i); setConfirming(false); }} />}
+            {half.length > 0 && <JumpList label="Half answered" items={half} onJump={(i) => { go(i); setConfirming(false); }} />}
             {flaggedIdx.length > 0 && <JumpList label="Flagged" items={flaggedIdx} onJump={(i) => { go(i); setConfirming(false); }} />}
             {remaining !== null && <p className="muted small" style={{ marginTop: 12 }}>Time left: <span className="mono">{formatClock(remaining)}</span></p>}
             <div className="toolbar" style={{ marginTop: 20 }}>
@@ -332,8 +438,14 @@ function JumpList({ label, items, onJump }: { label: string; items: number[]; on
 }
 
 function IntroText({ info }: { info: PaperInfo }) {
-  if (info.kind === 'chapter') {
-    return <p>Every question in the pool for this chapter, in a random order. There is no timer; you see the score and explanations at the end.</p>;
+  if (!info.timed) {
+    const level = info.level ? `${LEVELS[info.level - 1].name} ` : '';
+    return (
+      <p>
+        {info.chapter ? `Every ${level}question in the pool for this chapter, in a random order.` : `Random ${level}questions from the whole pool, with the chapters mixed.`}{' '}
+        There is no timer; you see the score and explanations at the end.
+      </p>
+    );
   }
   return (
     <p>
@@ -343,26 +455,57 @@ function IntroText({ info }: { info: PaperInfo }) {
   );
 }
 
-function Intro({ info, extended, setExtended, onStart }: {
+/** A mock exam's own address has no level. It only continues attempts started before levels existed. */
+function needsLevel(info: PaperInfo): boolean {
+  return info.timed && !info.level;
+}
+
+function ChooseLevel({ info }: { info: PaperInfo }) {
+  return (
+    <div className="card">
+      <p className="card-title">Choose your difficulty</p>
+      <LevelChoices paperId={info.id} />
+      <div className="toolbar">
+        <Link className="btn btn--ghost" to="/exam">All exams</Link>
+        <Link className="btn btn--ghost" to="/exam/resources">Revise first</Link>
+      </div>
+    </div>
+  );
+}
+
+function Intro({ info, extended, setExtended, onStart, account, onSignIn }: {
   info: PaperInfo;
   extended: boolean;
   setExtended: (v: boolean) => void;
   onStart: () => void;
+  account: ExamAccount;
+  onSignIn: () => void;
 }) {
-  const total = info.kind === 'chapter' ? buildPaper(info, 'count').length : EXAM.questions;
+  const sample = drawPaper(info, 'count');
+  const total = sample.length;
+  // Random questions are drawn at the start, so look at everything that could be drawn.
+  const possible = info.kind === 'level' && !info.mock ? POOL : info.timed ? POOL.filter((q) => sample.includes(q.id)) : practicePool(info.chapter, info.level);
+  const twos = possible.some((q) => q.answer.length > 1);
   return (
     <div className="card">
       <p className="card-title">Before you start</p>
       <ul className="exam-rules">
-        <li>{total} single-best-answer questions, 1 mark each, no negative marking. Pass mark: {passMarkFor(total)}.</li>
+        <li>
+          {total} {twos ? 'questions' : 'single-best-answer questions'}, 1 mark each, no negative marking. Pass mark: {passMarkFor(total)}.
+          {twos && ' If a question asks you to select TWO options, both must be right for the mark.'}
+        </li>
         {info.timed ? (
           <li>The timer starts when you press Start and the paper is submitted automatically when it reaches zero.</li>
         ) : (
           <li>No time limit. Submit whenever you are ready.</li>
         )}
         <li>Questions and answer options are shuffled on every attempt. You can change answers, skip questions and flag them to come back to later.</li>
-        <li>Your progress is saved in this browser, so a reload or closed tab does not lose your answers.</li>
-        <li>Keyboard: 1–4 or A–D to answer, ← → to move, F to flag.</li>
+        <li>
+          {account.guest
+            ? 'Your answers and score are saved in this browser, so a reload or closed tab does not lose them.'
+            : 'Your answers and score are saved to your account, so a reload or closed tab does not lose them, and you can continue on another device.'}
+        </li>
+        <li>Keyboard: {twos ? '1–5 or A–E' : '1–4 or A–D'} to answer, ← → to move, F to flag.</li>
       </ul>
       {info.timed && (
         <label className="exam-check">
@@ -372,15 +515,39 @@ function Intro({ info, extended, setExtended, onStart }: {
           </span>
         </label>
       )}
+      {account.guest && <div style={{ marginTop: 20 }}><GuestBar onSignIn={onSignIn} /></div>}
+      {!account.allowed && (
+        <p className="muted small" style={{ marginTop: 20 }}>
+          It’s a one-time check with a code sent to your email. Only you can see your results. The same account works for Bug Hunt and QA Daily.
+          {!account.player && ' Or continue as a guest, and your results stay in this browser only.'}
+        </p>
+      )}
       <div className="toolbar" style={{ marginTop: 24 }}>
-        <button type="button" className="btn btn--primary" onClick={onStart}>
-          {info.timed ? `Start the ${extended ? EXAM.extendedMinutes : EXAM.minutes}-minute exam` : 'Start practice'}
-        </button>
+        {account.allowed ? (
+          <button type="button" className="btn btn--primary" onClick={onStart}>
+            {info.timed ? `Start the ${extended ? EXAM.extendedMinutes : EXAM.minutes}-minute exam` : 'Start practice'}
+          </button>
+        ) : (
+          <button type="button" className="btn btn--primary" onClick={onSignIn}>
+            <ShieldCheck className="w-4 h-4" aria-hidden="true" /> {account.player ? 'Pick a nickname to start' : 'Verify my email to start'}
+          </button>
+        )}
+        {!account.allowed && !account.player && (
+          <button type="button" className="btn btn--ghost" onClick={startGuest}>Continue as guest</button>
+        )}
         <Link className="btn btn--ghost" to="/exam">All exams</Link>
         <Link className="btn btn--ghost" to="/exam/resources">Revise first</Link>
       </div>
     </div>
   );
+}
+
+function passMessage(info: PaperInfo): string {
+  if (info.level === 1) return 'Pass at Foundation level. Try Exam level next.';
+  if (info.timed) return `Pass on this paper. Aim for ${EXAM.bookingScore} or more on papers you have not seen before you book.`;
+  if (info.level) return `Pass on the ${LEVELS[info.level - 1].name} questions. Try a full mock exam next.`;
+  if (info.chapter) return 'Pass on this chapter. Try a full mock exam when you have practised them all.';
+  return 'Pass on this mix. Try a full mock exam next.';
 }
 
 type Filter = 'all' | 'wrong' | 'flagged';
@@ -395,17 +562,18 @@ function Result({ info, session, questions, onRetake }: {
   const r = useMemo(() => score(questions, session.answers, info, timeMs), [questions, session.answers, info, timeMs]);
   const pct = Math.round((r.score / r.total) * 100);
   const pass = passMarkFor(r.total);
+  const passText = passMessage(info);
   const [filter, setFilter] = useState<Filter>('all');
   const [copied, setCopied] = useState(false);
 
   const shown = questions
     .map((q, i) => ({ q, i }))
     .filter(({ q }) => {
-      if (filter === 'wrong') return session.answers[q.id] !== q.answer;
+      if (filter === 'wrong') return !isCorrect(q, session.answers[q.id]);
       if (filter === 'flagged') return session.flags.includes(q.id);
       return true;
     });
-  const wrongCount = questions.filter((q) => session.answers[q.id] !== q.answer).length;
+  const wrongCount = questions.filter((q) => !isCorrect(q, session.answers[q.id])).length;
 
   const shareUrl = `${SITE.url}/exam`;
   const shareText = `I scored ${r.score}/${r.total} (${pct}%) on ${info.title}, a free ISTQB CTFL-style mock exam. ${r.passed ? 'Passed.' : 'Still revising.'} ${shareUrl}`;
@@ -430,7 +598,7 @@ function Result({ info, session, questions, onRetake }: {
             <p className="muted mono">{pct}% · pass mark {pass} · time {formatClock(timeMs)}{session.durationMs ? ` of ${formatClock(session.durationMs)}` : ''}</p>
           </div>
           <div className={`notice ${r.passed ? 'notice--ok' : 'notice--bad'} exam-verdict`}>
-            {r.passed ? 'Pass. You are on track for the real exam.' : `Not yet. You needed ${pass - r.score} more correct answer${pass - r.score === 1 ? '' : 's'}.`}
+            {r.passed ? passText : `Not yet. You needed ${pass - r.score} more correct answer${pass - r.score === 1 ? '' : 's'}.`}
           </div>
         </div>
 
@@ -457,7 +625,7 @@ function Result({ info, session, questions, onRetake }: {
         )}
 
         <div className="toolbar" style={{ marginTop: 24 }}>
-          <button type="button" className="btn btn--primary" onClick={onRetake}><RotateCcw className="w-4 h-4" /> {info.kind === 'fixed' ? 'Retake this paper' : 'New attempt'}</button>
+          <button type="button" className="btn btn--primary" onClick={onRetake}><RotateCcw className="w-4 h-4" /> {info.mock ? 'Retake this paper' : 'New attempt'}</button>
           <button type="button" className="btn btn--ghost" onClick={copy}>{copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />} {copied ? 'Copied' : 'Copy result'}</button>
           <a
             className="btn btn--ghost"
@@ -488,24 +656,27 @@ function Result({ info, session, questions, onRetake }: {
 
       {shown.length === 0 && <p className="muted">Nothing to show here.</p>}
       {shown.map(({ q, i }) => {
-        const picked = session.answers[q.id];
-        const correct = picked === q.answer;
+        const picked = session.answers[q.id] ?? [];
+        const correct = isCorrect(q, picked);
         return (
           <article key={q.id} className="card exam-review">
             <div className="quiz-meta">
-              <span className={`tag ${correct ? 'tag--ok' : 'tag--bug'}`}>Q{i + 1} · {picked === undefined ? 'Not answered' : correct ? 'Correct' : 'Wrong'}</span>
+              <span className={`tag ${correct ? 'tag--ok' : 'tag--bug'}`}>Q{i + 1} · {picked.length === 0 ? 'Not answered' : correct ? 'Correct' : isAnswered(q, picked) ? 'Wrong' : 'Half answered'}</span>
               <span className="tag">Ch.{q.chapter}</span>
               <span className="tag">{q.k_level}</span>
+              <span className="tag">{LEVELS[q.difficulty - 1].name}</span>
               {session.flags.includes(q.id) && <span className="tag"><Flag className="w-3 h-3" style={{ marginRight: 4 }} />Flagged</span>}
             </div>
             <p className="quiz-q exam-q">{q.question}</p>
+            {q.answer.length > 1 && <p className="muted small exam-hint">Select TWO options.</p>}
             <div className="quiz-options">
               {q.options.map((opt, j) => (
-                <div key={j} className={`quiz-opt ${j === q.answer ? 'is-correct' : j === picked ? 'is-wrong' : ''}`}>
+                <div key={j} className={`quiz-opt ${q.answer.includes(j) ? 'is-correct' : picked.includes(j) ? 'is-wrong' : ''}`}>
                   <span className="quiz-opt__key">{KEYS[j]}</span>
                   <span>
                     {opt}
-                    {j === picked && <span className="exam-yours"> · your answer</span>}
+                    {picked.includes(j) && <span className="exam-yours"> · your answer</span>}
+                    {q.optionNotes && <span className="muted small exam-note">{q.optionNotes[j]}</span>}
                   </span>
                 </div>
               ))}

@@ -1,5 +1,5 @@
 import type { Difficulty, WorldId } from './types';
-import { progressOwner } from './progress';
+import { GUEST, progressOwner } from './progress';
 import type { HuntReport } from '../lib/huntApi';
 
 /*
@@ -29,6 +29,24 @@ function write(all: Store): void {
     localStorage.setItem(PREFIX + owner, JSON.stringify(all));
   } catch {
     /* storage blocked */
+  }
+}
+
+/** Moves a guest's reports to the player who just signed in, and returns them so they can be sent to the database. */
+export function takeGuestReports(): HuntReport[] {
+  const owner = progressOwner();
+  if (!owner || owner === GUEST) return [];
+  try {
+    const guest = JSON.parse(localStorage.getItem(PREFIX + GUEST) || '{}') as Store;
+    const rows = Object.entries(guest).flatMap(([key, level]) => {
+      const [world, difficulty] = key.split(':') as [WorldId, Difficulty];
+      return Object.values(level).map((r) => ({ ...r, world, level: difficulty }));
+    });
+    rememberReports(rows);
+    localStorage.removeItem(PREFIX + GUEST);
+    return rows;
+  } catch {
+    return [];
   }
 }
 

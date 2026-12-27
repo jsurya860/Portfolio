@@ -7,7 +7,9 @@ import { STARTER_QUESTIONS, type DailyQuestion } from './questions';
  * player's Day 1, questions, answers and streak are saved in their own row in
  * the database (daily_progress, readable only by them) and cached in this
  * browser under a key per player, so two people on one browser never see
- * each other's progress. With nobody signed in there is no progress at all.
+ * each other's progress. A guest's progress is kept only in this browser and
+ * moves to the account they sign in to. With nobody signed in and no guest
+ * there is no progress at all.
  *
  * From the shared calendar (daily_schedule), everyone gets the same question on
  * a date. Dates it doesn't cover use each player's own order.
@@ -99,8 +101,7 @@ export function dailyStoreKey(): string | null {
 }
 
 /**
- * Whose progress QA Daily shows: a player's user id, 'guest' (when the site
- * is built to allow play without signing in), or null (nobody).
+ * Whose progress QA Daily shows: a player's user id, 'guest', or null (nobody).
  */
 export function setDailyOwner(id: string | null): void {
   if (id === owner) return;
@@ -109,7 +110,6 @@ export function setDailyOwner(id: string | null): void {
   if (!id) return;
   try {
     localStorage.setItem(LAST_OWNER, id);
-    if (id === 'guest') return;
     // Progress saved here before sign-in belongs to the first player who signs in.
     const legacy = localStorage.getItem(LEGACY_KEY);
     if (!localStorage.getItem(PREFIX + id)) {
@@ -120,6 +120,14 @@ export function setDailyOwner(id: string | null): void {
       }
     }
     [LEGACY_KEY, V1_ANSWERS, V1_PRACTICE, V1_START].forEach((k) => localStorage.removeItem(k));
+    if (id === 'guest') return;
+    // So does a guest's progress, once they have answered something.
+    const guest = readJson<unknown>(PREFIX + 'guest');
+    if (isStore(guest) && (Object.values(guest.days).some(answeredOnDay) || Object.keys(guest.practice).length)) {
+      const mine = readJson<unknown>(PREFIX + id);
+      localStorage.setItem(PREFIX + id, JSON.stringify(isStore(mine) ? mergeStores(guest, mine) : guest));
+    }
+    localStorage.removeItem(PREFIX + 'guest');
   } catch {
     /* storage blocked */
   }

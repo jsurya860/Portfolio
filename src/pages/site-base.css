@@ -409,22 +409,6 @@ html {
 .site .site-nav__links button.is-active {
   color: var(--fg);
 }
-.site .site-nav__cta {
-  display: none;
-  height: 32px;
-  align-items: center;
-  padding: 0 14px;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--accent-2) 50%, transparent);
-  color: var(--accent-2);
-  font-size: 13px;
-  font-weight: 700;
-  transition: background-color 0.2s, border-color 0.2s;
-}
-.site .site-nav__cta:hover {
-  border-color: var(--accent-2);
-  background: color-mix(in srgb, var(--accent-2) 8%, transparent);
-}
 .site .site-nav__learn {
   display: none;
   height: 32px;
@@ -462,7 +446,6 @@ html {
 }
 @media (min-width: 900px) {
   .site .site-nav__links { display: flex; }
-  .site .site-nav__cta { display: inline-flex; }
   .site .site-nav__learn { display: inline-flex; }
   .site .site-nav__toggle, .site .site-nav__sheet { display: none; }
 }

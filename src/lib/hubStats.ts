@@ -1,5 +1,7 @@
 import { supabase } from './supabase';
 import { dailySummary } from '../daily/daily';
+import { GUEST, loadHistory } from '../exam/storage';
+import { isGuest } from './guest';
 
 /*
  * Small, read-only facts for the homepage Practice cards. Only the browser
@@ -47,13 +49,14 @@ export async function loadPracticeStats(): Promise<PracticeStats> {
   } catch {
     /* offline */
   }
-  const history = readJson<{ score: number; total: number; passed: boolean }[]>('qa-exam-history-v1');
+  const owner = userId ?? (isGuest() ? GUEST : null);
+  const [last] = loadHistory(owner);
   const studied = readJson<string[]>('qa-theory-studied-v1');
   return {
     signedIn: !!userId,
-    daily: userId ? dailySummary(userId) : null,
+    daily: owner ? dailySummary(owner) : null,
     hunt: await huntSummary(!!userId),
-    exam: Array.isArray(history) && history[0] ? { score: history[0].score, total: history[0].total, passed: history[0].passed } : null,
+    exam: last ? { score: last.score, total: last.total, passed: last.passed } : null,
     studied: Array.isArray(studied) ? studied.length : 0,
   };
 }

@@ -2,17 +2,24 @@
  * Mock exam engine for the ISTQB CTFL v4.0-style papers on /exam.
  *
  * The pool is the Foundation-level part of the daily starter bank plus the
- * exam banks. Papers 1–3 are fixed (same questions for everyone, so scores can
- * be compared); "random" draws a new paper each time. Every paper follows the
- * real exam's chapter weighting. Each attempt shuffles the question order and
- * the options with a seeded generator, so the order stays the same on a reload.
+ * exam banks. Papers 1–3 are fixed lists in papers.ts (same questions for
+ * everyone, so scores can be compared); "random" draws a new paper each time.
+ * Every paper follows the real exam's chapter weighting. Each attempt shuffles
+ * the question order and the options with a seeded generator, so the order
+ * stays the same on a reload.
  */
 import { STARTER_QUESTIONS } from '../daily/questions';
 import { BANK_A } from './bank-a';
 import { BANK_B } from './bank-b';
-import type { Chapter, ExamQuestion } from './types';
+import { BANK_C } from './bank-c';
+import { BANK_G } from './bank-g';
+import { DAILY_META } from './daily-meta';
+import { LEGACY_POOL, PAPERS } from './papers';
+import type { ExamResult } from './storage';
+import type { Chapter, Difficulty, ExamQuestion } from './types';
 
-export type { Chapter, ExamQuestion };
+export type { Chapter, Difficulty, ExamQuestion };
+export * from './storage';
 
 export const EXAM = {
   questions: 40,
@@ -20,6 +27,8 @@ export const EXAM = {
   /** +25% for candidates not taking the exam in their native language. */
   extendedMinutes: 75,
   passMark: 26,
+  /** Suggested score on unseen papers before booking the real exam: our advice, not an ISTQB rule. */
+  bookingScore: 32,
 } as const;
 
 export const CHAPTERS: { n: Chapter; title: string; short: string; weight: number }[] = [
@@ -31,41 +40,45 @@ export const CHAPTERS: { n: Chapter; title: string; short: string; weight: numbe
   { n: 6, title: 'Test Tools', short: 'Tools', weight: 2 },
 ];
 
-export const FIXED_PAPERS = ['paper-1', 'paper-2', 'paper-3'] as const;
+export const LEVELS: { n: Difficulty; name: string; about: string }[] = [
+  { n: 1, name: 'Foundation', about: 'Direct questions with one idea each. Start here if a topic is new to you.' },
+  { n: 2, name: 'Exam level', about: 'Short scenarios, with options that are closer together.' },
+  { n: 3, name: 'Challenge', about: 'Several steps, or options that look right until you read them closely.' },
+];
 
-// Daily questions outside the CTFL syllabus (API, security, smoke testing) stay out of the exam.
-const DAILY_CHAPTER: Record<string, Chapter> = {
-  Fundamentals: 1,
-  SDLC: 2,
-  'Static testing': 3,
-  'Test techniques': 4,
-  'Test management': 5,
-  Tools: 6,
-};
-const DAILY_EXCLUDED = new Set(['q059']);
+/** Most questions in one mixed practice, so that it fits in a short sitting. */
+export const MIXED_SIZE = 20;
+
+export const FIXED_PAPERS: readonly string[] = PAPERS.map((p) => p.id);
 
 function fromDaily(): ExamQuestion[] {
-  const out: ExamQuestion[] = [];
-  for (const q of STARTER_QUESTIONS) {
-    const chapter = DAILY_CHAPTER[q.topic];
-    if (!chapter || DAILY_EXCLUDED.has(q.id) || q.options.length !== 4) continue;
-    out.push({
+  return STARTER_QUESTIONS.flatMap((q) => {
+    const meta = DAILY_META[q.id];
+    if (!meta) return [];
+    return {
+      ...meta,
       id: q.id,
-      chapter,
+      chapter: Number(meta.lo[0]) as Chapter,
       k_level: q.k_level,
       question: q.question,
-      options: q.options as ExamQuestion['options'],
-      answer: q.answer as ExamQuestion['answer'],
+      options: q.options,
+      answer: [q.answer],
       explanation: q.explanation,
-    });
-  }
-  return out;
+    };
+  });
 }
 
-export const POOL: ExamQuestion[] = [...fromDaily(), ...BANK_A, ...BANK_B];
+export const POOL: ExamQuestion[] = [...fromDaily(), ...BANK_A, ...BANK_B, ...BANK_C, ...BANK_G];
+
+const BY_ID = new Map(POOL.map((q) => [q.id, q]));
 
 export function chapterPool(ch: Chapter): ExamQuestion[] {
-  return POOL.filter((q) => q.chapter === ch);
+  return practicePool(ch);
+}
+
+/** Questions for untimed practice: one chapter or all of them, at one difficulty or all. */
+export function practicePool(chapter?: Chapter, level?: Difficulty): ExamQuestion[] {
+  return POOL.filter((q) => (!chapter || q.chapter === chapter) && (!level || q.difficulty === level));
 }
 
 // ── Seeded randomness ───────────────────────────────────────────
@@ -102,17 +115,18 @@ function shuffle<T>(items: readonly T[], seed: string): T[] {
 
 /** Question with its options in the order shown in this paper. */
 function withShuffledOptions(q: ExamQuestion, seed: string): ExamQuestion {
-  const order = shuffle([0, 1, 2, 3], `${seed}:${q.id}`);
+  const order = shuffle(q.options.map((_, i) => i), `${seed}:${q.id}`);
   return {
     ...q,
-    options: order.map((i) => q.options[i]) as ExamQuestion['options'],
-    answer: order.indexOf(q.answer) as ExamQuestion['answer'],
+    options: order.map((i) => q.options[i]),
+    answer: q.answer.map((i) => order.indexOf(i)).sort((a, b) => a - b),
+    optionNotes: q.optionNotes && order.map((i) => q.optionNotes![i]),
   };
 }
 
 // ── Papers ──────────────────────────────────────────────────────
 
-export type PaperKind = 'fixed' | 'random' | 'chapter';
+export type PaperKind = 'fixed' | 'random' | 'chapter' | 'practice' | 'level';
 
 export interface PaperInfo {
   id: string;
@@ -120,123 +134,131 @@ export interface PaperInfo {
   title: string;
   timed: boolean;
   chapter?: Chapter;
+  /** Practice at one difficulty only; missing means all of them. */
+  level?: Difficulty;
+  /** For a mock exam at one level: 1–3, or missing for the random one. */
+  mock?: number;
+}
+
+/** Permanent, like all paper ids: 'paper-1-level-3', 'random-level-3'. */
+export function levelPaperId(id: string, level: Difficulty): string {
+  return `${id}-level-${level}`;
+}
+
+/** Permanent, like all paper ids: 'chapter-4', 'chapter-4-level-2', 'practice', 'practice-level-2'. */
+export function practiceId(chapter?: Chapter, level?: Difficulty): string {
+  return `${chapter ? `chapter-${chapter}` : 'practice'}${level ? `-level-${level}` : ''}`;
 }
 
 export function paperInfo(id: string): PaperInfo | null {
-  const fixed = FIXED_PAPERS.indexOf(id as (typeof FIXED_PAPERS)[number]);
+  const fixed = FIXED_PAPERS.indexOf(id);
   if (fixed >= 0) return { id, kind: 'fixed', title: `Mock exam ${fixed + 1}`, timed: true };
   if (id === 'random') return { id, kind: 'random', title: 'Random mock exam', timed: true };
-  const m = /^chapter-([1-6])$/.exec(id);
-  if (m) {
-    const n = Number(m[1]) as Chapter;
-    return { id, kind: 'chapter', title: `Chapter ${n}: ${CHAPTERS[n - 1].title}`, timed: false, chapter: n };
+  const mock = /^(?:paper-([1-3])|random)-level-([1-3])$/.exec(id);
+  if (mock) {
+    const level = Number(mock[2]) as Difficulty;
+    const n = mock[1] ? Number(mock[1]) : undefined;
+    return { id, kind: 'level', title: `${n ? `Mock exam ${n}` : 'Random mock exam'} (${LEVELS[level - 1].name})`, timed: true, level, mock: n };
   }
-  return null;
+  const m = /^(?:chapter-([1-6])|practice)(?:-level-([1-3]))?$/.exec(id);
+  if (!m) return null;
+  const chapter = m[1] ? (Number(m[1]) as Chapter) : undefined;
+  const level = m[2] ? (Number(m[2]) as Difficulty) : undefined;
+  if (practicePool(chapter, level).length === 0) return null;
+  const name = chapter ? `Chapter ${chapter}: ${CHAPTERS[chapter - 1].title}` : 'Mixed practice';
+  return {
+    id,
+    kind: chapter ? 'chapter' : 'practice',
+    title: level ? `${name} (${LEVELS[level - 1].name})` : name,
+    timed: false,
+    chapter,
+    level,
+  };
 }
 
-/** Fixed papers take disjoint slices of each chapter's pool; with more questions than needed the slices simply move on. */
-function fixedPaper(index: number): ExamQuestion[] {
-  const out: ExamQuestion[] = [];
-  for (const c of CHAPTERS) {
-    const pool = shuffle(chapterPool(c.n), `pool-${c.n}`);
-    for (let i = 0; i < c.weight; i++) out.push(pool[(index * c.weight + i) % pool.length]);
-  }
-  return out;
+/** Revision of a fixed paper's question list. Results saved before revisions existed are revision 1. */
+export function paperRev(id: string): number {
+  // Papers at one level change whenever questions are added, so the size of the pool is their revision.
+  if (paperInfo(id)?.kind === 'level') return POOL.length;
+  return PAPERS.find((p) => p.id === id)?.rev ?? 1;
 }
 
-function randomPaper(seed: string): ExamQuestion[] {
-  return CHAPTERS.flatMap((c) => shuffle(chapterPool(c.n), `${seed}-${c.n}`).slice(0, c.weight));
+function randomDraw(pool: ExamQuestion[], seed: string): ExamQuestion[] {
+  return CHAPTERS.flatMap((c) => shuffle(pool.filter((q) => q.chapter === c.n), `${seed}-${c.n}`).slice(0, c.weight));
 }
 
-/** Builds the questions for a paper; the seed fixes the draw and option order. */
-export function buildPaper(info: PaperInfo, seed: string): ExamQuestion[] {
+/**
+ * A full paper at one level, with the real chapter weighting. A chapter with too
+ * few questions at that level is filled from the nearest level, the easier one first.
+ * Mock exams 1–3 start at different places in the same order, to share as few questions as possible.
+ */
+function levelDraw(level: Difficulty, seed: string, mock?: number): ExamQuestion[] {
+  const nearest = LEVELS.map((l) => l.n).sort((a, b) => Math.abs(a - level) - Math.abs(b - level) || a - b);
+  return CHAPTERS.flatMap((c) => {
+    const picked: ExamQuestion[] = [];
+    for (const l of nearest) {
+      const pool = shuffle(practicePool(c.n, l), `${mock ? 'level' : seed}-${c.n}-${l}`);
+      const from = mock ? ((mock - 1) * c.weight) % (pool.length || 1) : 0;
+      picked.push(...[...pool.slice(from), ...pool.slice(0, from)].slice(0, c.weight - picked.length));
+    }
+    return picked;
+  });
+}
+
+/** How many questions of each level a paper at this level has, its own level first. */
+export function levelMix(level: Difficulty): { name: string; count: number }[] {
+  const qs = levelDraw(level, 'mix');
+  return LEVELS.map((l) => ({ n: l.n, name: l.name, count: qs.filter((q) => q.difficulty === l.n).length }))
+    .filter((m) => m.count > 0)
+    .sort((a, b) => Math.abs(a.n - level) - Math.abs(b.n - level));
+}
+
+/** True while a level has only enough questions for one paper, so that all its mock exams are the same. */
+export function hasOnePaper(level: Difficulty): boolean {
+  return CHAPTERS.every((c) => practicePool(c.n, level).length === c.weight);
+}
+
+/** Question ids for a new attempt. Saved with the attempt, so later changes to the banks or papers cannot alter it. */
+export function drawPaper(info: PaperInfo, seed: string): string[] {
+  if (info.kind === 'fixed') return [...PAPERS.find((p) => p.id === info.id)!.questions];
+  if (info.kind === 'random') return randomDraw(POOL, seed).map((q) => q.id);
+  if (info.kind === 'level') return levelDraw(info.level!, seed, info.mock).map((q) => q.id);
+  const ids = practicePool(info.chapter, info.level).map((q) => q.id);
+  return info.kind === 'practice' ? shuffle(ids, `${seed}-mixed`).slice(0, MIXED_SIZE) : ids;
+}
+
+/** Question ids for an attempt saved without its list: the original draw, from the original pool. */
+function legacyDraw(info: PaperInfo, seed: string): string[] {
+  const pool = LEGACY_POOL.flatMap((id) => BY_ID.get(id) ?? []);
   let qs: ExamQuestion[];
-  if (info.kind === 'fixed') qs = fixedPaper(FIXED_PAPERS.indexOf(info.id as (typeof FIXED_PAPERS)[number]));
-  else if (info.kind === 'random') qs = randomPaper(seed);
-  else qs = chapterPool(info.chapter!);
+  if (info.kind === 'random') qs = randomDraw(pool, seed);
+  else if (info.kind === 'chapter') qs = pool.filter((q) => q.chapter === info.chapter);
+  else {
+    const index = FIXED_PAPERS.indexOf(info.id);
+    qs = CHAPTERS.flatMap((c) =>
+      shuffle(pool.filter((q) => q.chapter === c.n), `pool-${c.n}`).slice(index * c.weight, (index + 1) * c.weight),
+    );
+  }
+  return qs.map((q) => q.id);
+}
+
+/** Builds the questions of an attempt; the seed fixes the question and option order. */
+export function buildPaper(info: PaperInfo, seed: string, ids: readonly string[] = legacyDraw(info, seed)): ExamQuestion[] {
+  const qs = ids.flatMap((id) => BY_ID.get(id) ?? []);
   // Every attempt gets its own question order and option order; the seed keeps them stable across a reload.
   return shuffle(qs, `${info.id}:${seed}:order`).map((q) => withShuffledOptions(q, `${info.id}:${seed}`));
 }
 
-// ── Session (survives a reload) and history ────────────────────
+// ── Scoring ─────────────────────────────────────────────────────
 
-export interface ExamSession {
-  paperId: string;
-  seed: string;
-  startedAt: number;
-  /** 0 when untimed. */
-  durationMs: number;
-  answers: Record<string, number>;
-  flags: string[];
-  submittedAt?: number;
+/** A "Select TWO" question counts as answered only once both options are chosen. */
+export function isAnswered(q: ExamQuestion, picked: readonly number[] | undefined): boolean {
+  return picked?.length === q.answer.length;
 }
 
-export interface ChapterScore {
-  chapter: Chapter;
-  correct: number;
-  total: number;
-}
-
-export interface ExamResult {
-  paperId: string;
-  title: string;
-  at: number;
-  score: number;
-  total: number;
-  passed: boolean;
-  timeMs: number;
-  byChapter: ChapterScore[];
-}
-
-const SESSION_KEY = 'qa-exam-session-v1';
-const HISTORY_KEY = 'qa-exam-history-v1';
-
-function read<T>(key: string, fallback: T): T {
-  try {
-    const raw = localStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-function write(key: string, value: unknown) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    /* storage full or blocked: the exam still works for this visit */
-  }
-}
-
-export function loadSession(paperId: string): ExamSession | null {
-  const s = read<ExamSession | null>(SESSION_KEY, null);
-  return s && s.paperId === paperId ? s : null;
-}
-
-/** Any unfinished attempt, whichever paper it belongs to. */
-export function currentSession(): ExamSession | null {
-  const s = read<ExamSession | null>(SESSION_KEY, null);
-  return s && !s.submittedAt ? s : null;
-}
-
-export function saveSession(s: ExamSession) {
-  write(SESSION_KEY, s);
-}
-
-export function clearSession() {
-  try {
-    localStorage.removeItem(SESSION_KEY);
-  } catch {
-    /* ignore */
-  }
-}
-
-export function loadHistory(): ExamResult[] {
-  return read<ExamResult[]>(HISTORY_KEY, []);
-}
-
-export function saveResult(r: ExamResult) {
-  write(HISTORY_KEY, [r, ...loadHistory()].slice(0, 50));
+/** The mark needs every right option and no wrong one: there is no partial credit. */
+export function isCorrect(q: ExamQuestion, picked: readonly number[] | undefined): boolean {
+  return picked !== undefined && isAnswered(q, picked) && q.answer.every((i) => picked.includes(i));
 }
 
 /** Pass mark scales with paper length: 65%, as in the real exam. */
@@ -244,10 +266,16 @@ export function passMarkFor(total: number): number {
   return Math.ceil(total * (EXAM.passMark / EXAM.questions));
 }
 
-export function score(questions: ExamQuestion[], answers: Record<string, number>, info: PaperInfo, timeMs: number): ExamResult {
+export function score(
+  questions: ExamQuestion[],
+  answers: Record<string, number[]>,
+  info: PaperInfo,
+  timeMs: number,
+  spent: Record<string, number> = {},
+): ExamResult {
   const byChapter = CHAPTERS.map((c) => {
     const qs = questions.filter((q) => q.chapter === c.n);
-    return { chapter: c.n, total: qs.length, correct: qs.filter((q) => answers[q.id] === q.answer).length };
+    return { chapter: c.n, total: qs.length, correct: qs.filter((q) => isCorrect(q, answers[q.id])).length };
   }).filter((c) => c.total > 0);
   const correct = byChapter.reduce((n, c) => n + c.correct, 0);
   return {
@@ -259,6 +287,7 @@ export function score(questions: ExamQuestion[], answers: Record<string, number>
     passed: correct >= passMarkFor(questions.length),
     timeMs,
     byChapter,
+    items: questions.map((q) => ({ id: q.id, ok: isCorrect(q, answers[q.id]), seconds: Math.round((spent[q.id] ?? 0) / 1000) })),
   };
 }
 

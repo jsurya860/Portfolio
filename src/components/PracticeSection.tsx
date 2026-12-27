@@ -34,7 +34,7 @@ export default function PracticeSection() {
     <section ref={root} id="practice" className="relative py-10 sm:py-14 md:py-20 px-5 sm:px-6">
       <div className="max-w-6xl mx-auto">
         <SectionHeading lead="Practice" accent="With Me">
-          Free QA practice I built for testers and ISTQB learners. Look around without signing up; verify your email once to save your streak and points.
+          Free QA practice I built for testers and ISTQB learners. Play as a guest, or verify your email once to save your streak and points.
         </SectionHeading>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">

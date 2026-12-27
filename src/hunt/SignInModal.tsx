@@ -1,22 +1,34 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Mail, Shuffle, ShieldCheck, X } from 'lucide-react';
+import { Mail, Shuffle, ShieldCheck, UserRound, X } from 'lucide-react';
 import { AUTO_NAME, BOARD_EVENT, NICKNAME_RULE, saveNickname, sendCode, suggestNickname, verifyCode, type Player } from '../lib/huntApi';
+import { isGuest, startGuest } from '../lib/guest';
 import { track } from '../lib/analytics';
 import './map/map.css';
 
 /*
- * The only way into Bug Hunt and QA Daily (one account for both). Three steps:
+ * Sign-in for Bug Hunt, QA Daily and the mock exams (one account for all). Three steps:
  *   1. email  → we email a one-time code (OTP), no link
  *   2. code   → typed here; this browser then stays signed in
  *   3. name   → only for a new player, who still has the automatic tester_ name
  * Returning players skip step 3 and go straight into the hunt they picked.
+ * Or they skip all of it and continue as a guest.
  */
 
-export default function SignInModal({ player, onClose, onSignedIn, purpose = 'hunt' }: {
+const TITLES = {
+  hunt: 'Verify your email to start hunting',
+  daily: 'Verify your email to start your streak',
+  exam: 'Verify your email to save your progress',
+};
+
+export default function SignInModal({ player, onClose, onSignedIn, onGuest, allowGuest = true, purpose = 'hunt' }: {
   player: Player | null;
   onClose: () => void;
   /** Where the player is signing in from, for the wording. */
-  purpose?: 'hunt' | 'daily';
+  purpose?: 'hunt' | 'daily' | 'exam';
+  /** After choosing to continue as a guest. */
+  onGuest?: () => void;
+  /** False where an account is really needed. */
+  allowGuest?: boolean;
   /** Re-read the player after verifying or naming. */
   onSignedIn: () => void;
 }) {
@@ -84,9 +96,16 @@ export default function SignInModal({ player, onClose, onSignedIn, purpose = 'hu
     }
   };
 
+  const offerGuest = allowGuest && !player && !isGuest();
+  const guest = () => {
+    track('guest_start', { from: purpose });
+    startGuest();
+    onGuest?.();
+  };
+
   // Closing is allowed, but the hunt only starts once the player has a name.
   const kicker = step === 'name' ? 'Almost there' : 'One-time check';
-  const title = step === 'name' ? 'Pick the name shown on Top Testers' : purpose === 'daily' ? 'Verify your email to start your streak' : 'Verify your email to start hunting';
+  const title = step === 'name' ? 'Pick the name shown on Top Testers' : TITLES[purpose];
 
   return (
     <div className="hb-modal" role="dialog" aria-modal="true" aria-labelledby="hb-modal-title" onKeyDown={(e) => e.key === 'Escape' && onClose()}>
@@ -98,7 +117,7 @@ export default function SignInModal({ player, onClose, onSignedIn, purpose = 'hu
         {step === 'email' && (
           <form className="hb-signin" onSubmit={send}>
             <p className="hb-player__text">
-              Enter your email once. We email you a one-time code. After that this browser remembers you. The same account keeps your QA Daily streak and your Bug Hunt points, and only you can see your progress. Your email is never shown.
+              Enter your email once. We email you a one-time code. After that this browser remembers you. The same account keeps your mock exam results, QA Daily streak and Bug Hunt points, and only you can see your progress. Your email is never shown.
             </p>
             <label className="hb-field">
               <span>Email</span>
@@ -126,6 +145,17 @@ export default function SignInModal({ player, onClose, onSignedIn, purpose = 'hu
               <button type="button" className="hb-link" disabled={busy} onClick={() => send()}>Send a new code</button>
               <button type="button" className="hb-link" onClick={() => { setSent(false); setCode(''); }}>Use another email</button>
             </div>
+          </div>
+        )}
+
+        {offerGuest && (
+          <div className="hb-or">
+            <button type="button" className="btn btn--ghost btn--sm" onClick={guest}>
+              <UserRound className="w-4 h-4" aria-hidden="true" /> Continue as guest
+            </button>
+            <p className="muted small">
+              No email needed. Your progress stays in this browser only{purpose === 'hunt' && ', and you’re not on Top Testers'}. You can verify your email later and keep it.
+            </p>
           </div>
         )}
 
@@ -162,7 +192,7 @@ export default function SignInModal({ player, onClose, onSignedIn, purpose = 'hu
               {nick ? '3 to 20 letters, digits or _. You can change it later.' : <>Press <kbd>Tab</kbd> to use <strong>{idea}</strong>, or type your own.</>}
             </p>
             <button type="submit" className="btn btn--primary btn--sm" disabled={busy || (!!nick.trim() && !NICKNAME_RULE.test(nick.trim()))}>
-              {busy ? 'Saving…' : nick.trim() ? 'Start hunting' : `Start as ${idea}`}
+              {busy ? 'Saving…' : nick.trim() ? (purpose === 'hunt' ? 'Start hunting' : 'Save nickname') : `Start as ${idea}`}
             </button>
             {error && <p className="hb-error" role="alert">{error}</p>}
           </form>

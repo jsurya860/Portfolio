@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node scripts/postbuild.mjs",
+    "check:exam": "esbuild scripts/check-exam-bank.mjs --bundle --platform=node --format=esm --outfile=node_modules/.cache/check-exam-bank.mjs --log-level=warning && node node_modules/.cache/check-exam-bank.mjs",
+    "build": "npm run check:exam && vite build && node scripts/postbuild.mjs",
     "lint": "eslint .",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit -p tsconfig.app.json"

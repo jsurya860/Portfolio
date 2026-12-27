@@ -62,7 +62,7 @@ export const STARTER_QUESTIONS: DailyQuestion[] = [
   {
     id: 'q004',
     topic: 'Fundamentals',
-    k_level: 'K1',
+    k_level: 'K2',
     question: 'What is the main difference between testing and debugging?',
     options: [
       'Testing is done by developers, debugging by testers',
@@ -76,7 +76,7 @@ export const STARTER_QUESTIONS: DailyQuestion[] = [
   {
     id: 'q005',
     topic: 'Fundamentals',
-    k_level: 'K2',
+    k_level: 'K1',
     question: 'Which of these is an example of VALIDATION rather than verification?',
     options: [
       'Checking the code against the coding standard',
@@ -104,7 +104,7 @@ export const STARTER_QUESTIONS: DailyQuestion[] = [
   {
     id: 'q007',
     topic: 'Fundamentals',
-    k_level: 'K1',
+    k_level: 'K2',
     question: 'Which test activity defines the test objectives and the approach for meeting them within the project constraints?',
     options: ['Test analysis', 'Test planning', 'Test implementation', 'Test completion'],
     answer: 1,
@@ -122,7 +122,7 @@ export const STARTER_QUESTIONS: DailyQuestion[] = [
   {
     id: 'q009',
     topic: 'Fundamentals',
-    k_level: 'K1',
+    k_level: 'K2',
     question: 'What is a test oracle?',
     options: [
       'A tool that generates test data automatically',
@@ -196,7 +196,7 @@ export const STARTER_QUESTIONS: DailyQuestion[] = [
   {
     id: 'q015',
     topic: 'SDLC',
-    k_level: 'K2',
+    k_level: 'K1',
     question: 'What is the main purpose of TDD (test-driven development)?',
     options: [
       'Testers write acceptance tests after development',
@@ -210,7 +210,7 @@ export const STARTER_QUESTIONS: DailyQuestion[] = [
   {
     id: 'q016',
     topic: 'SDLC',
-    k_level: 'K2',
+    k_level: 'K1',
     question: 'In BDD, acceptance criteria are often written in which format?',
     options: [
       'Given / When / Then',
@@ -224,7 +224,7 @@ export const STARTER_QUESTIONS: DailyQuestion[] = [
   {
     id: 'q017',
     topic: 'SDLC',
-    k_level: 'K1',
+    k_level: 'K2',
     question: 'Which test type is triggered by a change to the system’s operational environment, such as an OS upgrade?',
     options: ['Maintenance testing', 'Alpha testing', 'Component testing', 'Exploratory testing'],
     answer: 0,
@@ -261,7 +261,7 @@ export const STARTER_QUESTIONS: DailyQuestion[] = [
   {
     id: 'q020',
     topic: 'Static testing',
-    k_level: 'K1',
+    k_level: 'K2',
     question: 'Which review type is the most formal, with defined roles, entry/exit criteria and metrics collection?',
     options: ['Informal review', 'Walkthrough', 'Technical review', 'Inspection'],
     answer: 3,
@@ -371,7 +371,7 @@ export const STARTER_QUESTIONS: DailyQuestion[] = [
   {
     id: 'q030',
     topic: 'Test techniques',
-    k_level: 'K3',
+    k_level: 'K2',
     question: 'Code: IF (a > 10) THEN print("big") ENDIF. What is the minimum number of tests for 100% branch coverage?',
     options: ['1', '2', '3', '4'],
     answer: 1,
@@ -403,7 +403,7 @@ export const STARTER_QUESTIONS: DailyQuestion[] = [
   {
     id: 'q033',
     topic: 'Test techniques',
-    k_level: 'K1',
+    k_level: 'K2',
     question: 'What is a test charter used for?',
     options: [
       'Recording defects found in production',
@@ -445,7 +445,7 @@ export const STARTER_QUESTIONS: DailyQuestion[] = [
   {
     id: 'q036',
     topic: 'Test techniques',
-    k_level: 'K1',
+    k_level: 'K2',
     question: 'In collaborative user story writing, the "3 Cs" stand for:',
     options: [
       'Code, Commit, Check',
@@ -468,7 +468,7 @@ export const STARTER_QUESTIONS: DailyQuestion[] = [
   {
     id: 'q038',
     topic: 'Test management',
-    k_level: 'K2',
+    k_level: 'K1',
     question: 'Risk level is usually determined by which two factors?',
     options: [
       'Cost and schedule',
@@ -524,7 +524,7 @@ export const STARTER_QUESTIONS: DailyQuestion[] = [
   {
     id: 'q042',
     topic: 'Test management',
-    k_level: 'K2',
+    k_level: 'K1',
     question: 'In the test pyramid, which tests should be the most numerous?',
     options: ['UI end-to-end tests', 'Manual exploratory tests', 'Low-level unit/component tests', 'Acceptance tests'],
     answer: 2,
@@ -579,7 +579,7 @@ export const STARTER_QUESTIONS: DailyQuestion[] = [
   {
     id: 'q047',
     topic: 'Test management',
-    k_level: 'K1',
+    k_level: 'K2',
     question: 'What does configuration management support in testing?',
     options: [
       'Writing test cases faster',
@@ -602,7 +602,7 @@ export const STARTER_QUESTIONS: DailyQuestion[] = [
   {
     id: 'q049',
     topic: 'Tools',
-    k_level: 'K2',
+    k_level: 'K1',
     question: 'Which is a realistic RISK of test automation?',
     options: [
       'Tests run faster and more consistently',
@@ -616,7 +616,7 @@ export const STARTER_QUESTIONS: DailyQuestion[] = [
   {
     id: 'q050',
     topic: 'Tools',
-    k_level: 'K1',
+    k_level: 'K2',
     question: 'Which tool category best supports managing requirements, tests, defects and traceability?',
     options: ['Static analysis tools', 'Test management tools', 'Performance tools', 'Containerisation tools'],
     answer: 1,
