@@ -49,12 +49,37 @@ const WASH = [
   { top: '84%', left: '70%', size: 640 },
 ];
 
+
+
+
+// The splash screen plays once per visit (browser tab), not on every load or return to the homepage.
+const INTRO_KEY = 'intro-seen';
+
+function introSeen(): boolean {
+  try {
+    return sessionStorage.getItem(INTRO_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function markIntroSeen() {
+  try {
+    sessionStorage.setItem(INTRO_KEY, '1');
+  } catch {
+    /* storage blocked: it plays each time, as before */
+  }
+}
+
 /** The portfolio homepage. Sections share one background; see docs/design-standards.md. */
 function Home() {
   // Phones: no slide/scale reveals (MotionConfig turns transform animations off; fades stay),
   // no splash screen and no smooth-scroll loop.
   const mobile = useIsMobile();
-  const [introOnLoad] = useState(() => !window.matchMedia('(max-width: 767px)').matches);
+  const [introOnLoad] = useState(() => !window.matchMedia('(max-width: 767px)').matches && !introSeen());
+  useEffect(() => {
+    if (introOnLoad) markIntroSeen();
+  }, [introOnLoad]);
   return (
     <MotionConfig reducedMotion={mobile ? 'always' : 'user'}>
     <div className="home min-h-screen bg-primary text-primary selection:bg-accent-primary/30">
