@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Send, CheckCircle, AlertCircle, Mail, User, MessageSquare, ChevronDown } from 'lucide-react';
-import emailjs from '@emailjs/browser';
 import { motion } from 'framer-motion';
 import { SOCIAL_ICONS, useSocialLinks } from '../lib/useSocialLinks';
 
@@ -49,6 +48,7 @@ export default function Contact() {
     }
 
     try {
+      const { default: emailjs } = await import('@emailjs/browser');
       await emailjs.send(serviceId, templateId, {
         from_name:  formData.name,
         from_email: formData.email,

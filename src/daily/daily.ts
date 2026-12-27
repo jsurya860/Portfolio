@@ -1,4 +1,5 @@
-import { STARTER_QUESTIONS, type DailyQuestion } from './questions';
+// Types only: the homepage uses this file, and the question bank is large.
+import type { DailyQuestion } from './questions';
 
 /*
  * QA Daily: one question a day, per player.
@@ -379,5 +380,4 @@ export function msUntilTomorrow(now: Date): number {
   return next.getTime() - now.getTime();
 }
 
-export { STARTER_QUESTIONS };
 export type { DailyQuestion };

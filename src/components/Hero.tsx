@@ -171,15 +171,16 @@ export default function Hero() {
   return (
     <section id="home" className="relative xl:min-h-screen flex items-center overflow-hidden px-4 sm:px-6 pt-16">
 
-      <img src="/assets/hunt/himalaya.webp" alt="" aria-hidden="true" className="hero-mountains max-md:hidden" width={1600} height={534} />
+      <img src="/assets/hunt/himalaya.webp" alt="" aria-hidden="true" className="hero-mountains max-md:hidden" loading="lazy" decoding="async" width={1600} height={534} />
 
       <div className="relative z-10 w-full max-w-7xl mx-auto pt-8 pb-8 sm:pt-16 sm:pb-24 xl:py-0 xl:min-h-screen xl:flex xl:items-center">
         <div className="grid grid-cols-1 md:grid-cols-[1fr_auto] xl:grid-cols-2 gap-8 md:gap-6 lg:gap-10 xl:gap-16 w-full items-center md:items-start xl:items-center">
 
           {/* ── LEFT: Identity ── */}
           <motion.div
-            initial={{ opacity: 0, x: -30 }}
-            animate={{ opacity: 1, x: 0 }}
+            // Slides without fading: this is the first text people read, so it must be visible at once.
+            initial={{ x: -30 }}
+            animate={{ x: 0 }}
             transition={{ duration: 0.7 }}
             className="flex flex-col gap-6"
           >

@@ -66,7 +66,13 @@ export function initAnalytics() {
   const s = document.createElement('script');
   s.async = true;
   s.src = `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(GTM_ID)}`;
-  document.head.appendChild(s);
+  // The tag script is large, so it waits until the page is up. Events pushed before then are kept in the dataLayer.
+  const load = () => {
+    if ('requestIdleCallback' in window) window.requestIdleCallback(() => document.head.appendChild(s), { timeout: 3000 });
+    else setTimeout(() => document.head.appendChild(s), 1500);
+  };
+  if (document.readyState === 'complete') load();
+  else window.addEventListener('load', load, { once: true });
 }
 
 export function setConsent(value: Consent) {
