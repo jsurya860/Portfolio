@@ -1,7 +1,8 @@
 name: LinkedIn Posts via Buffer
 
-# Every hour, sends QA Daily posts due in the next 4 hours to Buffer, which
+# Sends QA Daily posts due in the next 24 hours to Buffer, which
 # publishes them on LinkedIn at the time set in the admin calendar.
+# GitHub skips many of the hourly runs, so the window is a full day.
 # See scripts/linkedin-buffer.mjs. Does nothing until BUFFER_API_KEY is set.
 
 on:

@@ -206,7 +206,7 @@ export default function LinkedInQueue({ bank, showMessage, setSaving }: {
         <p className="font-bold">Daily calendar and LinkedIn posts</p>
         <p className="text-sm text-secondary">
           Everyone gets the scheduled question on /daily, and the post below uses the same one. With Buffer connected, each
-          post is sent to Buffer about 4 hours before its time, and Buffer publishes it on LinkedIn. After that, change or cancel it in Buffer
+          post is sent to Buffer up to 24 hours before its time, and Buffer publishes it on LinkedIn. After that, change or cancel it in Buffer
           too. To post one yourself, copy it and click Mark posted so it isn’t sent again.
         </p>
         {next && (
