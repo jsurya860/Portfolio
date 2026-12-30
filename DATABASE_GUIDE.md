@@ -292,7 +292,7 @@ One shared question per date, used by `/daily` and the LinkedIn posts in the adm
 
 Fill it with **Fill calendar** in the admin. Dates without a row use each player's own question order.
 
-**Automatic LinkedIn posts:** `.github/workflows/linkedin-buffer.yml` runs every hour and sends posts due in the next 4 hours to Buffer, which publishes them. It needs a `BUFFER_API_KEY` secret in the GitHub **Production** environment (Buffer → Settings → API) and a LinkedIn profile connected in Buffer. Set `BUFFER_CHANNEL_ID` only if Buffer has several LinkedIn profiles. Without the key, copy and post by hand. After a post has gone to Buffer, change or cancel it in Buffer as well.
+**Automatic LinkedIn posts:** `.github/workflows/linkedin-buffer.yml` sends posts due in the next 24 hours to Buffer, which publishes them. It is set to run every hour, but GitHub skips many runs (often only 3 a day), so the window must stay much longer than an hour. It needs a `BUFFER_API_KEY` secret in the GitHub **Production** environment (Buffer → Settings → API) and a LinkedIn profile connected in Buffer. Set `BUFFER_CHANNEL_ID` only if Buffer has several LinkedIn profiles. Without the key, copy and post by hand. After a post has gone to Buffer, change or cancel it in Buffer as well.
 
 **Reminder email:** `.github/workflows/daily-reminder.yml` checks the calendar every morning and emails you when 14, 7, 3, 1 or 0 scheduled questions are left. It needs these secrets in the GitHub **Production** environment: `EMAILJS_SERVICE_ID`, `EMAILJS_TEMPLATE_ID` (the contact form's template), `EMAILJS_PUBLIC_KEY` and `EMAILJS_PRIVATE_KEY`, plus the two `VITE_SUPABASE_*` repository secrets. Use **Run workflow** in the Actions tab to send a test email.
 

@@ -26,7 +26,7 @@ export function isUpcoming(day: string, post_time: string, now: Date): boolean {
 }
 
 /** The job sends posts to Buffer this long before their time. Keep in step with scripts/linkedin-buffer.mjs. */
-const BUFFER_HOURS = 4;
+const BUFFER_HOURS = 24;
 
 /** True when a day's post may already be in Buffer, so changing it here isn't enough. */
 export function mayBeInBuffer(day: string, post_time: string, now: Date): boolean {

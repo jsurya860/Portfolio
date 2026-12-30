@@ -1,7 +1,7 @@
 // Sends QA Daily LinkedIn posts to Buffer, which publishes them at the time set
-// in the admin calendar. Run every hour by .github/workflows/linkedin-buffer.yml.
+// in the admin calendar. Run by .github/workflows/linkedin-buffer.yml.
 //
-// Only posts due within the next few hours are sent, so the calendar can be
+// Only posts due within the next 24 hours are sent, so the calendar can be
 // changed until then. A post is never sent twice: Buffer is asked first whether
 // it already has the question. Days marked as posted are skipped.
 //
@@ -12,7 +12,7 @@
 import { mergeBank } from '../src/daily/bank.ts';
 import { fullPost } from '../src/daily/linkedin.ts';
 
-const HOURS_AHEAD = 4;
+const HOURS_AHEAD = 24; // GitHub skips many hourly runs: gaps of 11 hours are normal. Same as BUFFER_HOURS in src/daily/schedule.ts
 const MINUTES_NEEDED = 2; // Buffer needs a time that is still ahead
 const UTC_OFFSET = '+05:45'; // Nepal: calendar times are the admin's local time
 const TIME_ZONE = 'Asia/Kathmandu';
