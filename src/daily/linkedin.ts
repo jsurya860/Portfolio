@@ -30,10 +30,20 @@ const TOPIC_TAGS: Record<string, string> = {
   'Security basics': '#SecurityTesting',
 };
 
+/** Added after the fixed and topic tags, one set a day, so posts reach different readers. */
+const EXTRA_TAGS = [
+  ['#QualityAssurance', '#TestAutomation', '#AITesting', '#QACommunity'],
+  ['#CTFL', '#QualityEngineering', '#ManualTesting', '#TechCareers'],
+  ['#QAEngineer', '#AutomationTesting', '#GenAI', '#InterviewPreparation'],
+  ['#SoftwareQuality', '#ISTQBFoundation', '#FutureOfTesting', '#LearningInPublic','ISTQB','NSTQB'],
+];
+
 /** The standard post for a date. Never says which option is correct. */
 export function linkedInPost(q: DailyQuestion, day: string): string {
   const dayIndex = Math.floor(Date.parse(`${day}T00:00:00Z`) / 86_400_000);
-  const tags = ['#SoftwareTesting', '#QA', '#ISTQB', TOPIC_TAGS[q.topic]].filter(Boolean);
+  const tags = [
+    ...new Set(['#SoftwareTesting', '#QA', '#ISTQB', TOPIC_TAGS[q.topic], ...EXTRA_TAGS[dayIndex % EXTRA_TAGS.length]].filter(Boolean)),
+  ];
   return [
     OPENERS[dayIndex % OPENERS.length],
     q.question,
