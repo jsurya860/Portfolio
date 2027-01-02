@@ -35,7 +35,7 @@ const EXTRA_TAGS = [
   ['#QualityAssurance', '#TestAutomation', '#AITesting', '#QACommunity'],
   ['#CTFL', '#QualityEngineering', '#ManualTesting', '#TechCareers'],
   ['#QAEngineer', '#AutomationTesting', '#GenAI', '#InterviewPreparation'],
-  ['#SoftwareQuality', '#ISTQBFoundation', '#FutureOfTesting', '#LearningInPublic','ISTQB','NSTQB'],
+  ['#SoftwareQuality', '#ISTQBFoundation', '#FutureOfTesting', '#LearningInPublic','NSTQB'],
 ];
 
 /** The standard post for a date. Never says which option is correct. */
